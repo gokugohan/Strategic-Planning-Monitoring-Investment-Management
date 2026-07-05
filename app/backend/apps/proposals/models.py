@@ -1,6 +1,5 @@
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
-from django.contrib.gis.db.models import PointField
 from django.db import models
 
 from apps.common.models import SoftDeleteModel
@@ -41,8 +40,9 @@ class ProjectProposal(SoftDeleteModel):
     )
     feasibility_notes = models.TextField(blank=True)
 
-    # Geo-tag of the project site (Spec §8.11). SRID 4326 (lng/lat), geography type.
-    location = PointField(null=True, blank=True, geography=True)
+    # Geo-tag of the project site (Spec §8.11). Fallback to lat/lng since PostGIS is not available on Railway.
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

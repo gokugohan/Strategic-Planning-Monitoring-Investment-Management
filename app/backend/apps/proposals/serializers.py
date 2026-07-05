@@ -15,8 +15,6 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
     current_state_name = serializers.SerializerMethodField()
     is_approved = serializers.SerializerMethodField()
     available_transitions = serializers.SerializerMethodField()
-    latitude = serializers.SerializerMethodField()
-    longitude = serializers.SerializerMethodField()
 
     class Meta:
         model = ProjectProposal
@@ -45,12 +43,6 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["ministry", "created_by", "created_at", "updated_at"]
-
-    def get_latitude(self, obj):
-        return obj.location.y if obj.location else None
-
-    def get_longitude(self, obj):
-        return obj.location.x if obj.location else None
 
     def get_current_state_code(self, obj):
         inst = obj.instance
