@@ -294,3 +294,110 @@ class RecycleBinViewSet(ViewSet):
             return Response({'status': 'permanently_deleted'})
         except Exception as e:
             return Response({'error': str(e)}, status=400)
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+def dashboard_sdp(request):
+    """Aggregated dashboard data for the Strategic Development Plan 2011–2030."""
+    user = request.user
+    goals = scope_queryset_to_user(
+        StrategicGoal.objects.filter(framework=Framework.SDP), user
+    ).order_by("code")
+
+    status_labels = {"draft": "Draft", "on_track": "On Track", "at_risk": "At Risk",
+                     "delayed": "Delayed", "completed": "Completed", "cancelled": "Cancelled"}
+
+    goal_data = []
+    for g in goals:
+        # Count proposals linked (through outcomes→objectives→programs→proposals)
+        linked_indicators = Indicator.objects.filter(
+            strategic_goal=g
+        ).values_list("id", flat=True)
+        indicator_count = len(linked_indicators)
+
+        actuals_count = IndicatorValue.objects.filter(
+            indicator_id__in=linked_indicators
+        ).count()
+
+        goal_data.append({
+            "id": g.id,
+            "code": g.code,
+            "title": g.title,
+            "status": g.status,
+            "status_label": status_labels.get(g.status, g.status),
+            "target_year": g.target_year,
+            "indicator_count": indicator_count,
+            "actuals_recorded": actuals_count,
+            "ministry": g.ministry.name if g.ministry_id else None,
+        })
+
+    status_counts = {}
+    for g in goal_data:
+        status_counts[g["status_label"]] = status_counts.get(g["status_label"], 0) + 1
+
+    status_chart = [{"status": k, "count": v} for k, v in status_counts.items()]
+
+    return Response({
+        "framework": "SDP 2011–2030",
+        "total_goals": len(goal_data),
+        "goals": goal_data,
+        "status_summary": status_chart,
+    })
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+def dashboard_sdg(request):
+    """Aggregated dashboard data for the Sustainable Development Goals."""
+    user = request.user
+    goals = scope_queryset_to_user(
+        StrategicGoal.objects.filter(framework=Framework.SDG), user
+    ).order_by("code")
+
+    SDG_ICONS = {
+        "SDG-1": "🏚️", "SDG-2": "🌾", "SDG-3": "❤️", "SDG-4": "📚",
+        "SDG-5": "⚧️", "SDG-6": "💧", "SDG-7": "⚡", "SDG-8": "💼",
+        "SDG-9": "🏭", "SDG-10": "⚖️", "SDG-11": "🏙️", "SDG-12": "♻️",
+        "SDG-13": "🌡️", "SDG-14": "🐟", "SDG-15": "🌲", "SDG-16": "🕊️",
+        "SDG-17": "🤝",
+    }
+    SDG_COLORS = {
+        "SDG-1": "#E5243B", "SDG-2": "#DDA63A", "SDG-3": "#4C9F38", "SDG-4": "#C5192D",
+        "SDG-5": "#FF3A21", "SDG-6": "#26BDE2", "SDG-7": "#FCC30B", "SDG-8": "#A21942",
+        "SDG-9": "#FD6925", "SDG-10": "#DD1367", "SDG-11": "#FD9D24", "SDG-12": "#BF8B2E",
+        "SDG-13": "#3F7E44", "SDG-14": "#0A97D9", "SDG-15": "#56C02B", "SDG-16": "#00689D",
+        "SDG-17": "#19486A",
+    }
+
+    goal_data = []
+    for g in goals:
+        linked_indicators = Indicator.objects.filter(
+            strategic_goal=g
+        ).values_list("id", flat=True)
+        indicator_count = len(linked_indicators)
+        actuals_count = IndicatorValue.objects.filter(
+            indicator_id__in=linked_indicators
+        ).count()
+
+        goal_data.append({
+            "id": g.id,
+            "code": g.code,
+            "title": g.title,
+            "status": g.status,
+            "indicator_count": indicator_count,
+            "actuals_recorded": actuals_count,
+            "icon": SDG_ICONS.get(g.code, "🎯"),
+            "color": SDG_COLORS.get(g.code, "#6c757d"),
+        })
+
+    tracked = sum(1 for g in goal_data if g["actuals_recorded"] > 0)
+    total = len(goal_data)
+
+    return Response({
+        "framework": "SDG 2030 Agenda",
+        "total_goals": total,
+        "goals_with_actuals": tracked,
+        "coverage_pct": round(tracked / total * 100, 1) if total else 0,
+        "goals": goal_data,
+    })
