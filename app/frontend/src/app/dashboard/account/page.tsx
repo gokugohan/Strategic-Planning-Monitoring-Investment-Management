@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 export default function AccountPage() {
@@ -70,7 +70,7 @@ function ProfileTab() {
     setSaving(true);
     setMessage("");
     try {
-      const updated = await apiFetch("/api/auth/me/", {
+      const updated = await apiFetch<User>("/api/auth/me/", {
         method: "PUT",
         body: JSON.stringify({ ...user, full_name: fullName }),
       });
