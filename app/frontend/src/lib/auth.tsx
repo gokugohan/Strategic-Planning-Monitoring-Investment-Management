@@ -14,6 +14,7 @@ import { apiFetch, login as apiLogin, tokens, type User } from "./api";
 interface AuthState {
   user: User | null;
   loading: boolean;
+  setUser: (user: User | null) => void;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => void;
 }
@@ -56,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, loading, setUser, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );
