@@ -171,15 +171,16 @@ def dashboard_summary(request):
 from rest_framework import filters
 from rest_framework.decorators import action
 from rest_framework.viewsets import ReadOnlyModelViewSet, ViewSet
+from rest_framework.permissions import IsAuthenticated
 from django.apps import apps
 from apps.rbac.permissions import IsSystemAdmin
 from .models import AuditLog, SoftDeleteModel
 from .serializers import AuditLogSerializer
 
 class AuditLogViewSet(ReadOnlyModelViewSet):
-    """Read-only audit log viewer for system administrators."""
+    """Read-only audit log viewer for system administrators and users (restricted)."""
     serializer_class = AuditLogSerializer
-    permission_classes = [IsSystemAdmin]
+    permission_classes = [IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['entity', 'entity_id', 'actor__email', 'actor__first_name', 'ip_address']
     ordering_fields = ['created_at', 'action', 'entity']
@@ -187,6 +188,12 @@ class AuditLogViewSet(ReadOnlyModelViewSet):
 
     def get_queryset(self):
         qs = AuditLog.objects.select_related('actor').all()
+        
+        user = self.request.user
+        is_admin = user.is_superuser or (hasattr(user, 'role_codes') and "system_admin" in user.role_codes)
+        if not is_admin:
+            qs = qs.filter(actor=user)
+
         # Manual filters
         entity = self.request.query_params.get('entity')
         action_param = self.request.query_params.get('action')

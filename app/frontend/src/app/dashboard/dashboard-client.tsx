@@ -254,41 +254,47 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     style={{ zIndex: 1029 }}
                     onClick={() => setUserOpen(false)}
                   />
-                  <div className="user-menu-panel shadow-lg rounded-4 p-3 bg-white border-0 position-absolute end-0 mt-2" style={{ minWidth: "260px", top: "100%", zIndex: 1030 }}>
-                    <div className="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom border-light">
-                      <div className="avatar-circle-lg bg-primary-subtle text-primary flex-shrink-0">
+                  <div className="user-menu-panel shadow rounded-3 bg-white border position-absolute end-0 mt-2 p-0 overflow-hidden" style={{ minWidth: "260px", top: "100%", zIndex: 1030 }}>
+                    <div className="bg-primary text-white p-3 d-flex align-items-center gap-3">
+                      <div className="avatar-circle-lg bg-white text-primary flex-shrink-0 shadow-sm">
                         <span className="fs-4 fw-bold">{user.email.charAt(0).toUpperCase()}</span>
                       </div>
                       <div className="min-w-0">
-                        <p className="fw-bold mb-0 text-truncate">
+                        <p className="fw-bold mb-0 text-truncate text-white">
                           {user.full_name || "User"}
                         </p>
-                        <p className="text-muted small mb-0 text-truncate">{user.email}</p>
+                        <p className="small mb-0 text-truncate text-white-50">
+                          {user.role_codes.length > 0 ? user.role_codes[0].replace("_", " ") : user.email}
+                        </p>
                       </div>
                     </div>
                     
-                    <div className="mb-3">
-                      <p className="small mb-2 text-muted fw-medium text-uppercase">Role & Ministry</p>
-                      <p className="small mb-2 d-flex align-items-center gap-2">
-                        <i className="bi bi-building text-primary" />
-                        <span className="text-truncate">{user.ministry_name ?? "No Ministry Assigned"}</span>
-                      </p>
-                      <div className="d-flex flex-wrap gap-1 mt-2">
-                        {user.role_codes.map((r) => (
-                          <span key={r} className="badge bg-light text-dark border border-secondary-subtle">
-                            {r}
-                          </span>
-                        ))}
-                      </div>
+                    <div className="py-2">
+                      <Link href="/dashboard/account?tab=profile" className="dropdown-item py-2 d-flex align-items-center gap-3 text-secondary" onClick={() => setUserOpen(false)}>
+                        <i className="bi bi-person fs-5" />
+                        <span>My Profile</span>
+                      </Link>
+                      <Link href="/dashboard/account?tab=security" className="dropdown-item py-2 d-flex align-items-center gap-3 text-secondary" onClick={() => setUserOpen(false)}>
+                        <i className="bi bi-gear fs-5" />
+                        <span>Account Settings</span>
+                      </Link>
+                      <Link href="/dashboard/account?tab=activity" className="dropdown-item py-2 d-flex align-items-center gap-3 text-secondary" onClick={() => setUserOpen(false)}>
+                        <i className="bi bi-clock-history fs-5" />
+                        <span>Activity Log</span>
+                      </Link>
                     </div>
 
-                    <button
-                      onClick={signOut}
-                      className="btn btn-light w-100 text-start text-danger d-flex align-items-center gap-2 py-2 rounded-3 border-0"
-                    >
-                      <i className="bi bi-box-arrow-right" />
-                      {t("nav.signOut")}
-                    </button>
+                    <div className="border-top" />
+                    
+                    <div className="p-2">
+                      <button
+                        onClick={signOut}
+                        className="dropdown-item py-2 text-danger d-flex align-items-center justify-content-center gap-2 fw-medium rounded-2"
+                      >
+                        <i className="bi bi-box-arrow-right" />
+                        Sign Out
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
