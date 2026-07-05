@@ -13,7 +13,7 @@ export default function LoginPage() {
   const { t } = useI18n();
   const { settings } = useSettings();
   const router = useRouter();
-  const [email, setEmail] = useState("admin@spimis.gov.tl");
+  const [email, setEmail] = useState("admin@spimis.tl");
   const [password, setPassword] = useState("password");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
