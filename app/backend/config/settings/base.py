@@ -23,7 +23,6 @@ DJANGO_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.gis",
 ]
 
 THIRD_PARTY_APPS = [
@@ -51,8 +50,6 @@ LOCAL_APPS = [
     "apps.portal",
     "apps.admin_tools",
 ]
-
-INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
@@ -89,12 +86,22 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # ---------------------------------------------------------------------------
-# Database  (PostgreSQL; PostGIS extension is enabled in the DB image and can be
-# switched to the gis backend when the spatial module lands in Phase 3.)
+# Database  (Supports both standard PostgreSQL and PostGIS.
+# Set DB_ENGINE=django.contrib.gis.db.backends.postgis in environments where
+# PostGIS is installed (e.g. local Docker with postgis/postgis image).
+# Railway's managed Postgres does NOT have PostGIS, so we default to standard.)
 # ---------------------------------------------------------------------------
+_db_engine = env("DB_ENGINE", default="django.db.backends.postgresql")
+
+# Only include django.contrib.gis when using the postgis backend
+if _db_engine == "django.contrib.gis.db.backends.postgis":
+    DJANGO_APPS.append("django.contrib.gis")
+
+INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+
 DATABASES = {
     "default": {
-        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "ENGINE": _db_engine,
         "NAME": env("POSTGRES_DB", default="spimis"),
         "USER": env("POSTGRES_USER", default="spimis"),
         "PASSWORD": env("POSTGRES_PASSWORD", default="spimis"),
