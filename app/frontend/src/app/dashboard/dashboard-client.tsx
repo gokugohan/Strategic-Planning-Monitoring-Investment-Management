@@ -21,11 +21,21 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [unread, setUnread] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
+
+  useEffect(() => {
+    if (mounted && user) {
+      const hideInfo = localStorage.getItem("spimis_hide_info");
+      if (hideInfo !== "true") {
+        setShowInfoModal(true);
+      }
+    }
+  }, [mounted, user]);
 
   useEffect(() => {
     if (!user) return;
@@ -220,6 +230,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </button>
             )}
 
+            <button
+              className="navbar-icon-btn"
+              onClick={() => setShowInfoModal(true)}
+              aria-label="System Information"
+            >
+              <i className="bi bi-info-circle" />
+            </button>
+
             <select
               value={locale}
               onChange={(e) => setLocale(e.target.value as typeof locale)}
@@ -335,6 +353,65 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </div>
         </footer>
       </div>
+      
+      {showInfoModal && (
+        <>
+          <div className="modal-backdrop fade show" style={{ zIndex: 1050 }} onClick={() => setShowInfoModal(false)}></div>
+          <div className="modal fade show d-block" tabIndex={-1} style={{ zIndex: 1055 }} aria-hidden="false">
+            <div className="modal-dialog modal-dialog-centered modal-lg">
+              <div className="modal-content shadow-lg border-0 rounded-4">
+                <div className="modal-header bg-primary text-white border-0 rounded-top-4">
+                  <h5 className="modal-title fw-bold">
+                    <i className="bi bi-info-circle me-2"></i>
+                    Welcome to SPIMIS
+                  </h5>
+                  <button type="button" className="btn-close btn-close-white" onClick={() => setShowInfoModal(false)} aria-label="Close"></button>
+                </div>
+                <div className="modal-body p-4">
+                  <p className="lead fw-medium text-dark mb-4">
+                    Strategic Planning and Investment Management Information System
+                  </p>
+                  <p>
+                    SPIMIS is a centralized, digital platform developed to streamline the formulation, appraisal, and monitoring of national development initiatives.
+                  </p>
+                  <p>
+                    This system facilitates the alignment of state budgets with the Strategic Development Plan (SDP) and Sustainable Development Goals (SDGs), ensuring transparency, efficiency, and data-driven decision-making across all ministries.
+                  </p>
+                  <div className="bg-light p-3 rounded-3 mt-4 border">
+                    <h6 className="fw-bold mb-3"><i className="bi bi-star-fill text-warning me-2"></i>Key Features</h6>
+                    <ul className="mb-0">
+                      <li className="mb-2"><strong>Strategic Framework:</strong> Align and track SDP and SDG indicators.</li>
+                      <li className="mb-2"><strong>Project Management:</strong> Submit and appraise investment proposals.</li>
+                      <li><strong>Data Collection:</strong> Monitor progress efficiently across state organizations.</li>
+                    </ul>
+                  </div>
+                </div>
+                <div className="modal-footer bg-light border-0 rounded-bottom-4 d-flex justify-content-between align-items-center">
+                  <div className="form-check">
+                    <input 
+                      className="form-check-input" 
+                      type="checkbox" 
+                      id="hideInfoCheck" 
+                      defaultChecked={typeof window !== 'undefined' ? localStorage.getItem("spimis_hide_info") === "true" : false}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          localStorage.setItem("spimis_hide_info", "true");
+                        } else {
+                          localStorage.removeItem("spimis_hide_info");
+                        }
+                      }}
+                    />
+                    <label className="form-check-label small text-muted user-select-none" htmlFor="hideInfoCheck">
+                      Do not show this automatically on startup
+                    </label>
+                  </div>
+                  <button type="button" className="btn btn-primary px-4" onClick={() => setShowInfoModal(false)}>Understood</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
