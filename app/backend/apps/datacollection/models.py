@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 class DataSource(models.TextChoices):
@@ -10,7 +11,7 @@ class DataSource(models.TextChoices):
     IMPORT = "import", "Bulk import"
 
 
-class IndicatorValue(TimeStampedModel):
+class IndicatorValue(SoftDeleteModel):
     """An actual measured value for an indicator in a period, optionally
     disaggregated by one dimension/category (Spec §8.5/§8.6). A blank dimension
     denotes the aggregate ('total') value used for progress tracking."""
@@ -42,6 +43,9 @@ class IndicatorValue(TimeStampedModel):
     # Null for online/import rows (Postgres allows many NULLs under UNIQUE).
     client_uuid = models.UUIDField(null=True, blank=True, unique=True)
     source = models.CharField(max_length=16, choices=DataSource.choices, default=DataSource.ONLINE)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["-period_year", "-period_quarter"]

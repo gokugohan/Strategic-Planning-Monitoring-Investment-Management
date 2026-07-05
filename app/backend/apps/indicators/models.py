@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 class Frequency(models.TextChoices):
@@ -23,7 +24,7 @@ class IndicatorStatus(models.TextChoices):
     RETIRED = "retired", "Retired"
 
 
-class Indicator(TimeStampedModel):
+class Indicator(SoftDeleteModel):
     """A measurable indicator with metadata, baseline and target (Spec §8.4).
     Actual values are entered later via the Data Collection module."""
 
@@ -83,6 +84,9 @@ class Indicator(TimeStampedModel):
         blank=True,
         related_name="indicators_created",
     )
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["code"]

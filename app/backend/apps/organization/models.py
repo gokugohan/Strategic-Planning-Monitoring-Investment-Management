@@ -1,11 +1,15 @@
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
-class Sector(TimeStampedModel):
+class Sector(SoftDeleteModel):
     code = models.SlugField(max_length=64, unique=True)
     name = models.CharField(max_length=255)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["name"]
@@ -14,7 +18,7 @@ class Sector(TimeStampedModel):
         return self.name
 
 
-class Ministry(TimeStampedModel):
+class Ministry(SoftDeleteModel):
     code = models.SlugField(max_length=64, unique=True)
     name = models.CharField(max_length=255)
     sector = models.ForeignKey(
@@ -26,6 +30,9 @@ class Ministry(TimeStampedModel):
     )
     is_active = models.BooleanField(default=True)
 
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "ministries"
@@ -34,9 +41,12 @@ class Ministry(TimeStampedModel):
         return self.name
 
 
-class Municipality(TimeStampedModel):
+class Municipality(SoftDeleteModel):
     code = models.SlugField(max_length=64, unique=True)
     name = models.CharField(max_length=255)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["name"]

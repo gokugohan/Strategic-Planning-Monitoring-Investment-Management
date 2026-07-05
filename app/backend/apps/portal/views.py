@@ -74,3 +74,42 @@ class WorkflowAdminViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = WorkflowDefinitionSerializer
     filterset_fields = ["entity_type", "is_active"]
     search_fields = ["name", "code"]
+
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import permissions
+from .models import SystemSettings
+from .serializers import SystemSettingsSerializer
+
+
+class SystemSettingsPublicView(APIView):
+    """Public read-only endpoint for portal branding/settings."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request, *args, **kwargs):
+        settings = SystemSettings.load()
+        serializer = SystemSettingsSerializer(settings, context={"request": request})
+        return Response(serializer.data)
+
+
+class SystemSettingsAdminView(APIView):
+    """Admin read/write endpoint for portal branding/settings."""
+    permission_classes = [IsSystemAdmin]
+
+    def get(self, request, *args, **kwargs):
+        settings = SystemSettings.load()
+        serializer = SystemSettingsSerializer(settings, context={"request": request})
+        return Response(serializer.data)
+
+    def put(self, request, *args, **kwargs):
+        settings = SystemSettings.load()
+        serializer = SystemSettingsSerializer(settings, data=request.data, partial=True, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def patch(self, request, *args, **kwargs):
+        return self.put(request, *args, **kwargs)
+

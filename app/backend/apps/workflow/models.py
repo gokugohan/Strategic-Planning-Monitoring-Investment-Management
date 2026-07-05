@@ -3,10 +3,11 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel, TimeStampedModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
-class WorkflowDefinition(TimeStampedModel):
+class WorkflowDefinition(SoftDeleteModel):
     """A configurable workflow for a kind of entity (Spec §8.7). Admins define
     states and transitions in the DB rather than in code."""
 
@@ -19,6 +20,9 @@ class WorkflowDefinition(TimeStampedModel):
     )
     is_active = models.BooleanField(default=True)
 
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
     class Meta:
         ordering = ["name"]
 
@@ -26,7 +30,7 @@ class WorkflowDefinition(TimeStampedModel):
         return self.name
 
 
-class WorkflowState(TimeStampedModel):
+class WorkflowState(SoftDeleteModel):
     definition = models.ForeignKey(
         WorkflowDefinition, on_delete=models.CASCADE, related_name="states"
     )
@@ -36,6 +40,9 @@ class WorkflowState(TimeStampedModel):
     is_initial = models.BooleanField(default=False)
     is_final = models.BooleanField(default=False)
     is_approved = models.BooleanField(default=False, help_text="Marks a successful terminal state.")
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["definition", "order"]

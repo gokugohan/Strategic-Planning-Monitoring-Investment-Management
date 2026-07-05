@@ -1,5 +1,6 @@
 from rest_framework.routers import DefaultRouter
 
+from django.urls import path
 from .views import (
     FundingSourceAdminViewSet,
     MinistryAdminViewSet,
@@ -8,6 +9,8 @@ from .views import (
     SectorAdminViewSet,
     UserAdminViewSet,
     WorkflowAdminViewSet,
+    SystemSettingsAdminView,
+    SystemSettingsPublicView,
 )
 
 router = DefaultRouter()
@@ -19,4 +22,7 @@ router.register("municipalities", MunicipalityAdminViewSet, basename="portal-mun
 router.register("funding-sources", FundingSourceAdminViewSet, basename="portal-funding-source")
 router.register("workflows", WorkflowAdminViewSet, basename="portal-workflow")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("settings/", SystemSettingsAdminView.as_view(), name="portal-settings"),
+    path("settings/public/", SystemSettingsPublicView.as_view(), name="portal-settings-public"),
+] + router.urls

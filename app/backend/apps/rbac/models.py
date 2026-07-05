@@ -1,9 +1,10 @@
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
-class Role(TimeStampedModel):
+class Role(SoftDeleteModel):
     """A SPIMIS role. Seeded from rbac.constants.ROLE_DEFINITIONS."""
 
     code = models.SlugField(max_length=64, unique=True)
@@ -13,6 +14,9 @@ class Role(TimeStampedModel):
         default=False,
         help_text="If true, holders can read data across all ministries (not limited to their own).",
     )
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["name"]

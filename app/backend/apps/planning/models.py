@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 class Framework(models.TextChoices):
@@ -20,7 +21,7 @@ class PlanStatus(models.TextChoices):
     CANCELLED = "cancelled", "Cancelled"
 
 
-class PlanningItem(TimeStampedModel):
+class PlanningItem(SoftDeleteModel):
     """Shared fields for every node in the planning hierarchy. The ``ministry``
     FK is what the RBAC ministry-scoping mixin filters on."""
 
@@ -53,14 +54,23 @@ class StrategicGoal(PlanningItem):
     framework = models.CharField(max_length=8, choices=Framework.choices, default=Framework.SDP)
     code = models.CharField(max_length=32, blank=True)
 
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
 
 class Outcome(PlanningItem):
     goal = models.ForeignKey(StrategicGoal, on_delete=models.CASCADE, related_name="outcomes")
     code = models.CharField(max_length=32, blank=True)
 
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
 
 class Objective(PlanningItem):
     outcome = models.ForeignKey(Outcome, on_delete=models.CASCADE, related_name="objectives")
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
 
 class Program(PlanningItem):
@@ -72,3 +82,6 @@ class Program(PlanningItem):
         related_name="programs",
     )
     budget_ceiling = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()

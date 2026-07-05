@@ -8,11 +8,12 @@ from drf_spectacular.views import (
 from apps.common.views import dashboard_summary, health
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path("console/", admin.site.urls),
     path("api/health/", health, name="health"),
     path("api/dashboard/summary/", dashboard_summary, name="dashboard-summary"),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/portal/", include("apps.portal.urls")),
+    path("api/", include("apps.common.urls")),
     path("api/", include("apps.organization.urls")),
     path("api/", include("apps.planning.urls")),
     path("api/", include("apps.indicators.urls")),

@@ -65,3 +65,11 @@ class AdminUserSerializer(serializers.ModelSerializer):
         if roles is not None:
             instance.roles.set(roles)
         return instance
+
+
+class SystemSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import SystemSettings
+        model = SystemSettings
+        fields = ["portal_name", "portal_tagline", "logo"]
+
