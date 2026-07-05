@@ -5,8 +5,12 @@ import { apiFetch } from "./api";
 
 export interface SystemSettings {
   portal_name: string;
+  portal_short_name: string;
   portal_tagline: string;
   logo: string | null;
+  favicon: string | null;
+  support_email: string | null;
+  maintenance_mode: boolean;
 }
 
 interface SettingsContextType {
@@ -28,9 +32,13 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       console.error("Failed to load system settings:", err);
       // Fallback defaults if API fails
       setSettings({
-        portal_name: "SPIMIS",
-        portal_tagline: "Strategic Planning and Investment Management Information System",
+        portal_name: "Strategic Planning and Investment Management Information System",
+        portal_short_name: "SPIMIS",
+        portal_tagline: "Empowering National Development",
         logo: null,
+        favicon: null,
+        support_email: null,
+        maintenance_mode: false,
       });
     }
   };
@@ -38,6 +46,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     fetchSettings();
   }, []);
+
+
 
   if (!settings) {
     // Show a sleek loading state to prevent flash of wrong content

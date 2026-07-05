@@ -71,5 +71,13 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         from .models import SystemSettings
         model = SystemSettings
-        fields = ["portal_name", "portal_tagline", "logo"]
+        fields = [
+            "portal_name", 
+            "portal_short_name", 
+            "portal_tagline", 
+            "logo", 
+            "favicon", 
+            "support_email", 
+            "maintenance_mode"
+        ]
 
