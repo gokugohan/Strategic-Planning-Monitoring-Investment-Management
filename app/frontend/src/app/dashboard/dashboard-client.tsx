@@ -154,9 +154,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <aside className={`app-sidebar ${collapsed ? "collapsed" : ""}`}>
         <Link href="/dashboard" className="brand-link">
           {settings.logo || true ? (
-            <img src={settings.logo || "/logo.png"} alt="Logo" style={{ height: "32px", width: "32px", objectFit: "contain" }} />
+            <img src={settings.logo || "/logo.png"} alt="Logo" style={{ height: "32px", width: "32px", objectFit: "contain", flexShrink: 0 }} />
           ) : null}
-          <span>{settings.portal_name}</span>
+          <span className="brand-text">
+            <span className="brand-title">{settings.portal_short_name}</span>
+            {settings.institution && (
+              <span className="brand-institution">{settings.institution}</span>
+            )}
+          </span>
         </Link>
         <ul className="sidebar-nav">
           {groups.map((group) => (
@@ -302,7 +307,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </main>
 
         <footer className="app-footer text-center">
-          {settings.portal_name} — {settings.portal_tagline}
+          {settings.portal_short_name} — {settings.portal_tagline}
         </footer>
       </div>
     </div>
