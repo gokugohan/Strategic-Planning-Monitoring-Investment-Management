@@ -21,6 +21,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [unread, setUnread] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
 
   useEffect(() => {
@@ -238,19 +239,39 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <i className="bi bi-info-circle" />
             </button>
 
-            <select
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as typeof locale)}
-              className="form-select form-select-sm"
-              style={{ width: "auto" }}
-              aria-label="Language"
-            >
-              {LOCALES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
+            <div className="position-relative">
+              <button
+                className="navbar-icon-btn d-flex align-items-center gap-1 fs-6 fw-medium text-uppercase text-decoration-none"
+                onClick={() => setLangOpen((o) => !o)}
+                aria-label="Language"
+              >
+                {locale}
+              </button>
+              {langOpen && (
+                <>
+                  <div
+                    className="position-fixed top-0 start-0 w-100 h-100"
+                    style={{ zIndex: 1029 }}
+                    onClick={() => setLangOpen(false)}
+                  />
+                  <div className="user-menu-panel shadow rounded-3 bg-white border position-absolute end-0 mt-2 p-2" style={{ minWidth: "160px", top: "100%", zIndex: 1030 }}>
+                    {LOCALES.map((l) => (
+                      <button
+                        key={l.code}
+                        className={`dropdown-item py-2 px-3 d-flex align-items-center gap-3 rounded-2 border-0 bg-transparent text-start w-100 ${locale === l.code ? "bg-primary-subtle text-primary fw-medium" : "text-dark"}`}
+                        onClick={() => {
+                          setLocale(l.code as typeof locale);
+                          setLangOpen(false);
+                        }}
+                      >
+                        <span className={`small fw-bold ${locale === l.code ? "text-primary" : "text-muted"}`}>{l.code.toUpperCase()}</span>
+                        <span>{l.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
 
             <div className="user-menu">
               <button
