@@ -3,10 +3,9 @@
 Strategic Planning, Monitoring & Investment Management Information System for the
 Ministry of Planning and Strategic Investment (MPIE), Timor-Leste.
 
-This folder contains the application code. Requirements and the authoritative spec
-live one level up (`../SPIMIS-Unified-Spec.md`).
+This folder contains the application source code. High-level architecture and the authoritative specs live one level up (see `../README.md` and `../SPIMIS-Unified-Spec.md`).
 
-## Layout
+## 📁 Layout
 
 | Path | What |
 |---|---|
@@ -14,33 +13,66 @@ live one level up (`../SPIMIS-Unified-Spec.md`).
 | `frontend/` | Next.js (TypeScript) dashboard (Node 24, runs locally) |
 | `infra/` | `docker-compose.yml` + env templates (Postgres/PostGIS, Redis, MinIO, backend) |
 
-## Quick start
+## 🚀 Quick Start
+
+### 1. Backend & Infrastructure (from `app/infra`)
+
+Set up your environment and launch the backend services:
 
 ```bash
-# 1. Backend + infra (from app/infra)
 cp .env.example .env
 docker compose up -d --build
+```
+
+Run database migrations and seed the system with initial data. Note that seed commands should be run in this specific order to resolve dependencies:
+
+```bash
 docker compose exec backend python manage.py migrate
 docker compose exec backend python manage.py seed_roles
 docker compose exec backend python manage.py seed_org
-docker compose exec backend python manage.py seed_demo   # creates demo admin
+docker compose exec backend python manage.py seed_demo         # creates demo users
+docker compose exec backend python manage.py seed_proposals    # seeds proposals
+docker compose exec backend python manage.py seed_budget       # seeds budget & allocations
+docker compose exec backend python manage.py seed_indicators   # seeds indicators
+docker compose exec backend python manage.py seed_values       # seeds indicator actuals
+```
 
-# API:        http://localhost:8001/api/health/
-# Swagger UI:  http://localhost:8001/api/schema/swagger-ui/
-# Django admin: http://localhost:8001/admin/
-# MinIO console: http://localhost:9001
-# (backend is mapped to host port 8001 because 8000 is often taken)
+**Backend Services Available:**
+- **API Base:** `http://localhost:8001/api/`
+- **Health Check:** `http://localhost:8001/api/health/`
+- **Swagger UI:** `http://localhost:8001/api/schema/swagger-ui/`
+- **Django Console:** `http://localhost:8001/console/` (Note: `/admin/` was renamed to `/console/` for security)
+- **MinIO Console:** `http://localhost:9001`
 
-# 2. Frontend (from app/frontend)
+*(The backend is mapped to host port 8001 to avoid conflicts with port 8000.)*
+
+### 2. Frontend (from `app/frontend`)
+
+Set up the Next.js frontend:
+
+```bash
 cp .env.local.example .env.local
 npm install
 npm run dev
-# App: http://localhost:3000
 ```
 
-Demo admin credentials are printed by `seed_demo`.
+**Frontend Application:**
+- **URL:** `http://localhost:3000`
 
-## Status
+### 🔑 Default Credentials
 
-Phase 1, Iteration 1 — foundation + Strategic Planning vertical slice.
-See `../SPIMIS-Unified-Spec.md` §15 for the full roadmap.
+The `seed_demo` command generates a default administrator account. You can log in via the frontend with:
+- **Email:** `admin@spimis.tl`
+- **Password:** `password`
+
+## 🛠️ Status & Features
+
+Currently implementing **Phase 1, Iteration 1** of the SPIMIS roadmap. 
+
+Recent features include:
+- Soft Deletion and Data Recovery (Recycle Bin).
+- Immutable Audit Logging capturing all changes, actor IPs, and events.
+- Dependent data cascade warnings on deletion.
+- Enhanced user interface aesthetics for monitoring and dashboard tables.
+
+See `../SPIMIS-Unified-Spec.md` for the complete roadmap.
