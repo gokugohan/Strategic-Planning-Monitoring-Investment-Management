@@ -7,6 +7,7 @@ export interface SystemSettings {
   portal_name: string;
   portal_short_name: string;
   portal_tagline: string;
+  institution: string;
   logo: string | null;
   favicon: string | null;
   support_email: string | null;
@@ -35,6 +36,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         portal_name: "Strategic Planning and Investment Management Information System",
         portal_short_name: "SPIMIS",
         portal_tagline: "Empowering National Development",
+        institution: "Ministério do Planeamento e Investimento Estratégico",
         logo: null,
         favicon: null,
         support_email: null,

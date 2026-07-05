@@ -62,8 +62,11 @@ export default function LoginPage() {
             <h1 className="display-5 fw-bold mb-3" style={{ color: "#f8fafc", letterSpacing: "-0.02em" }}>
               {settings.portal_name}
             </h1>
-            <p className="fs-5 mx-auto" style={{ maxWidth: "450px", color: "#94a3b8", fontWeight: 400 }}>
+            <p className="fs-5 mx-auto mb-2" style={{ maxWidth: "450px", color: "#94a3b8", fontWeight: 400 }}>
               {settings.portal_tagline}
+            </p>
+            <p className="fs-6 mx-auto fw-medium" style={{ color: "#cbd5e1" }}>
+              {settings.institution}
             </p>
           </div>
         </div>
@@ -85,7 +88,8 @@ export default function LoginPage() {
               <h2 className="h3 fw-bold mb-1" style={{ color: "#1e293b", letterSpacing: "-0.02em" }}>
                 {settings.portal_name}
               </h2>
-              <p className="mb-0" style={{ color: "#64748b" }}>{settings.portal_tagline}</p>
+              <p className="mb-1" style={{ color: "#64748b" }}>{settings.portal_tagline}</p>
+              <p className="small fw-semibold" style={{ color: "#475569" }}>{settings.institution}</p>
             </div>
 
             {/* Desktop Header */}
