@@ -242,7 +242,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <div className="avatar-circle bg-primary-subtle text-primary">
                   <i className="bi bi-person-fill" />
                 </div>
-                <span className="d-none d-md-inline fw-semibold text-truncate text-dark" style={{ maxWidth: 140 }}>
+                <span className="d-none d-md-inline fw-semibold text-truncate" style={{ maxWidth: 140 }}>
                   {user.full_name || user.email.split("@")[0]}
                 </span>
                 <i className="bi bi-chevron-down small text-muted" />
@@ -260,7 +260,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                         <span className="fs-4 fw-bold">{user.email.charAt(0).toUpperCase()}</span>
                       </div>
                       <div className="min-w-0">
-                        <p className="fw-bold mb-0 text-dark text-truncate">
+                        <p className="fw-bold mb-0 text-truncate">
                           {user.full_name || "User"}
                         </p>
                         <p className="text-muted small mb-0 text-truncate">{user.email}</p>
@@ -269,7 +269,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     
                     <div className="mb-3">
                       <p className="small mb-2 text-muted fw-medium text-uppercase">Role & Ministry</p>
-                      <p className="small mb-2 d-flex align-items-center gap-2 text-dark">
+                      <p className="small mb-2 d-flex align-items-center gap-2">
                         <i className="bi bi-building text-primary" />
                         <span className="text-truncate">{user.ministry_name ?? "No Ministry Assigned"}</span>
                       </p>
