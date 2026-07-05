@@ -130,7 +130,7 @@ export default function PortalSettingsPage() {
                     placeholder="e.g., SPIMIS"
                     required 
                   />
-                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1"></i> Used for sidebar headers and mobile views.</div>
+                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1" />Appears as the <strong>main title in the sidebar</strong> and in the <strong>page footer</strong>.</div>
                 </div>
 
                 <div className="mb-4">
@@ -143,7 +143,7 @@ export default function PortalSettingsPage() {
                     placeholder="e.g., Strategic Planning and Investment Management Information System"
                     required 
                   />
-                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1"></i> The complete system name displayed in browser tabs and long-form text.</div>
+                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1" />Appears as the <strong>large title on the login page</strong>. Not shown in the sidebar (short name is used there instead).</div>
                 </div>
 
                 <div className="mb-4">
@@ -156,7 +156,7 @@ export default function PortalSettingsPage() {
                     placeholder="e.g., Strategic Planning..."
                     required 
                   />
-                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1"></i> Displayed on the login screen below the main portal name.</div>
+                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1" />Appears on the <strong>login page below the full name</strong>, and in the <strong>page footer</strong> next to the short name.</div>
                 </div>
 
                 <div className="mb-4">
@@ -168,7 +168,7 @@ export default function PortalSettingsPage() {
                     onChange={e => setInstitution(e.target.value)}
                     placeholder="e.g., Ministério do Planeamento..."
                   />
-                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1"></i> Displayed on the login screen below the tagline.</div>
+                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1" />Appears in <strong>small text below the short name in the sidebar</strong>, and on the <strong>login page</strong> below the tagline.</div>
                 </div>
 
                 <div className="mb-4">
