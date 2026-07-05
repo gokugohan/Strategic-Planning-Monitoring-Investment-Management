@@ -17,12 +17,35 @@ const roboto = Roboto({
   variable: "--font-roboto",
 });
 
-export const metadata: Metadata = {
-  title: "SPIMIS",
-  description: "Strategic Planning, Monitoring & Investment Management Information System",
-  manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  let favicon = "/logo.png";
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+    const res = await fetch(`${apiUrl}/api/portal/settings/public/`, { 
+      next: { revalidate: 60 } 
+    });
+    if (res.ok) {
+      const settings = await res.json();
+      if (settings.favicon) {
+        favicon = settings.favicon;
+      } else if (settings.logo) {
+        favicon = settings.logo;
+      }
+    }
+  } catch (err) {
+    console.error("Failed to fetch settings for metadata", err);
+  }
+
+  return {
+    title: {
+      template: "%s - Strategic Planning and Investment Management Information System",
+      default: "Strategic Planning and Investment Management Information System (SPIMIS)",
+    },
+    description: "Strategic Planning, Monitoring & Investment Management Information System",
+    manifest: "/manifest.webmanifest",
+    icons: { icon: favicon },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#ce1126",

@@ -6,12 +6,16 @@ from apps.common.models import TimeStampedModel
 class SystemSettings(TimeStampedModel):
     """Singleton model for dynamic portal branding and customization."""
     
-    portal_name = models.CharField(max_length=255, default="SPIMIS")
+    portal_name = models.CharField(max_length=255, default="Strategic Planning and Investment Management Information System")
+    portal_short_name = models.CharField(max_length=50, default="SPIMIS")
     portal_tagline = models.CharField(
         max_length=255, 
         default="Strategic Planning and Investment Management Information System"
     )
     logo = models.ImageField(upload_to="settings/", null=True, blank=True)
+    favicon = models.ImageField(upload_to="settings/favicons/", null=True, blank=True)
+    support_email = models.EmailField(max_length=255, null=True, blank=True)
+    maintenance_mode = models.BooleanField(default=False)
     
     class Meta:
         verbose_name_plural = "system settings"
