@@ -1,0 +1,67 @@
+from rest_framework import serializers
+
+from apps.accounts.models import User
+from apps.rbac.models import Role
+
+
+class RoleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Role
+        fields = ["id", "code", "name", "description", "national_scope"]
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    """Full user management for system admins (create/edit, roles, password)."""
+
+    role_codes = serializers.SerializerMethodField()
+    ministry_name = serializers.CharField(source="ministry.name", default=None, read_only=True)
+    roles = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Role.objects.all(), required=False
+    )
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "email",
+            "full_name",
+            "ministry",
+            "ministry_name",
+            "region",
+            "roles",
+            "role_codes",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "password",
+            "created_at",
+        ]
+        read_only_fields = ["role_codes", "ministry_name", "created_at"]
+
+    def get_role_codes(self, obj):
+        return sorted(obj.role_codes)
+
+    def create(self, validated_data):
+        password = validated_data.pop("password", "")
+        roles = validated_data.pop("roles", [])
+        user = User(**validated_data)
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unusable_password()
+        user.save()
+        user.roles.set(roles)
+        return user
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop("password", None)
+        roles = validated_data.pop("roles", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        if roles is not None:
+            instance.roles.set(roles)
+        return instance

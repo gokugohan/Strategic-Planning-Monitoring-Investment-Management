@@ -1,0 +1,33 @@
+from django.contrib import admin
+from django.urls import include, path
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularSwaggerView,
+)
+
+from apps.common.views import dashboard_summary, health
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/health/", health, name="health"),
+    path("api/dashboard/summary/", dashboard_summary, name="dashboard-summary"),
+    path("api/auth/", include("apps.accounts.urls")),
+    path("api/portal/", include("apps.portal.urls")),
+    path("api/", include("apps.organization.urls")),
+    path("api/", include("apps.planning.urls")),
+    path("api/", include("apps.indicators.urls")),
+    path("api/", include("apps.workflow.urls")),
+    path("api/", include("apps.proposals.urls")),
+    path("api/", include("apps.budget.urls")),
+    path("api/", include("apps.datacollection.urls")),
+    path("api/", include("apps.reporting.urls")),
+    path("api/", include("apps.documents.urls")),
+    path("api/", include("apps.notifications.urls")),
+    path("api/", include("apps.admin_tools.urls")),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path(
+        "api/schema/swagger-ui/",
+        SpectacularSwaggerView.as_view(url_name="schema"),
+        name="swagger-ui",
+    ),
+]
