@@ -236,14 +236,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
             <div className="user-menu">
               <button
-                className="btn btn-sm btn-light d-flex align-items-center gap-2"
+                className="user-profile-btn d-flex align-items-center gap-2"
                 onClick={() => setUserOpen((o) => !o)}
               >
-                <i className="bi bi-person-circle fs-5" />
-                <span className="d-none d-md-inline text-truncate" style={{ maxWidth: 140 }}>
-                  {user.full_name || user.email}
+                <div className="avatar-circle bg-primary-subtle text-primary">
+                  <i className="bi bi-person-fill" />
+                </div>
+                <span className="d-none d-md-inline fw-semibold text-truncate text-dark" style={{ maxWidth: 140 }}>
+                  {user.full_name || user.email.split("@")[0]}
                 </span>
-                <i className="bi bi-caret-down-fill small" />
+                <i className="bi bi-chevron-down small text-muted" />
               </button>
               {userOpen && (
                 <>
@@ -252,27 +254,39 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     style={{ zIndex: 1029 }}
                     onClick={() => setUserOpen(false)}
                   />
-                  <div className="user-menu-panel p-3">
-                    <p className="fw-semibold mb-0 text-truncate">
-                      {user.full_name || user.email}
-                    </p>
-                    <p className="text-secondary small mb-2 text-truncate">{user.email}</p>
-                    <p className="small mb-1">
-                      <span className="text-secondary">{t("dashboard.ministry")}:</span>{" "}
-                      {user.ministry_name ?? "—"}
-                    </p>
-                    <div className="mb-2">
-                      {user.role_codes.map((r) => (
-                        <span key={r} className="badge bg-secondary me-1 mb-1">
-                          {r}
-                        </span>
-                      ))}
+                  <div className="user-menu-panel shadow-lg rounded-4 p-3 bg-white border-0 position-absolute end-0 mt-2" style={{ minWidth: "260px", top: "100%", zIndex: 1030 }}>
+                    <div className="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom border-light">
+                      <div className="avatar-circle-lg bg-primary-subtle text-primary flex-shrink-0">
+                        <span className="fs-4 fw-bold">{user.email.charAt(0).toUpperCase()}</span>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="fw-bold mb-0 text-dark text-truncate">
+                          {user.full_name || "User"}
+                        </p>
+                        <p className="text-muted small mb-0 text-truncate">{user.email}</p>
+                      </div>
                     </div>
+                    
+                    <div className="mb-3">
+                      <p className="small mb-2 text-muted fw-medium text-uppercase">Role & Ministry</p>
+                      <p className="small mb-2 d-flex align-items-center gap-2 text-dark">
+                        <i className="bi bi-building text-primary" />
+                        <span className="text-truncate">{user.ministry_name ?? "No Ministry Assigned"}</span>
+                      </p>
+                      <div className="d-flex flex-wrap gap-1 mt-2">
+                        {user.role_codes.map((r) => (
+                          <span key={r} className="badge bg-light text-dark border border-secondary-subtle">
+                            {r}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
                     <button
                       onClick={signOut}
-                      className="btn btn-outline-secondary btn-sm w-100"
+                      className="btn btn-light w-100 text-start text-danger d-flex align-items-center gap-2 py-2 rounded-3 border-0"
                     >
-                      <i className="bi bi-box-arrow-right me-1" />
+                      <i className="bi bi-box-arrow-right" />
                       {t("nav.signOut")}
                     </button>
                   </div>
