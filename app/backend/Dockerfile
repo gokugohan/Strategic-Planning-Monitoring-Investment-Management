@@ -4,14 +4,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-# System libs: psycopg (libpq) and GDAL/GEOS/PROJ for GeoDjango (used from Phase 3).
+# System libs required for psycopg binary
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         libpq-dev \
-        gdal-bin \
-        libgdal-dev \
-        binutils \
-        libproj-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -27,6 +23,10 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
     DJANGO_DEBUG=False \
     python manage.py collectstatic --noinput
 
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
 EXPOSE 8000
 
+ENTRYPOINT ["/docker-entrypoint.sh"]
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]
