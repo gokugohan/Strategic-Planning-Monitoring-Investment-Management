@@ -459,7 +459,7 @@ export default function DashboardPage() {
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
                           <XAxis dataKey="name" hide />
                           <YAxis tickFormatter={(v) => `$${v / 1000}k`} width={60} stroke="#9ca3af" fontSize={12} />
-                          <RechartsTooltip formatter={(val: number) => `$${money(val)}`} />
+                          <RechartsTooltip formatter={(val) => `$${money(Number(val))}`} />
                           <Bar dataKey="Spent" stackId="a" fill="#10b981" radius={[0, 0, 4, 4]} />
                           <Bar dataKey="Remaining" stackId="a" fill="#e5e7eb" radius={[4, 4, 0, 0]} />
                         </BarChart>
