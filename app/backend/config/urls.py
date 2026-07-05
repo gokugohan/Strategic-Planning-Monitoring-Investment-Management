@@ -5,12 +5,14 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
-from apps.common.views import dashboard_summary, health
+from apps.common.views import dashboard_sdg, dashboard_sdp, dashboard_summary, health
 
 urlpatterns = [
     path("console/", admin.site.urls),
     path("api/health/", health, name="health"),
     path("api/dashboard/summary/", dashboard_summary, name="dashboard-summary"),
+    path("api/dashboard/sdp/", dashboard_sdp, name="dashboard-sdp"),
+    path("api/dashboard/sdg/", dashboard_sdg, name="dashboard-sdg"),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/portal/", include("apps.portal.urls")),
     path("api/", include("apps.common.urls")),
