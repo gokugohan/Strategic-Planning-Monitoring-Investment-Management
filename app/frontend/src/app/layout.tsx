@@ -19,6 +19,10 @@ const roboto = Roboto({
 
 export async function generateMetadata(): Promise<Metadata> {
   let favicon = "/logo.png";
+  let titleTemplate = "%s - Strategic Planning and Investment Management Information System";
+  let defaultTitle = "Strategic Planning and Investment Management Information System (SPIMIS)";
+  let description = "Strategic Planning, Monitoring & Investment Management Information System";
+
   try {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
     const res = await fetch(`${apiUrl}/api/portal/settings/public/`, { 
@@ -31,6 +35,13 @@ export async function generateMetadata(): Promise<Metadata> {
       } else if (settings.logo) {
         favicon = settings.logo;
       }
+      if (settings.portal_name) {
+        titleTemplate = `%s - ${settings.portal_name}`;
+        defaultTitle = `${settings.portal_name} (${settings.portal_short_name || 'SPIMIS'})`;
+      }
+      if (settings.portal_tagline) {
+        description = settings.portal_tagline;
+      }
     }
   } catch (err) {
     console.error("Failed to fetch settings for metadata", err);
@@ -38,10 +49,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: {
-      template: "%s - Strategic Planning and Investment Management Information System",
-      default: "Strategic Planning and Investment Management Information System (SPIMIS)",
+      template: titleTemplate,
+      default: defaultTitle,
     },
-    description: "Strategic Planning, Monitoring & Investment Management Information System",
+    description: description,
     manifest: "/manifest.webmanifest",
     icons: { icon: favicon },
   };
