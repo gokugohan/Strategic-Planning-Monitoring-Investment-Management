@@ -3,7 +3,8 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 def document_version_path(instance, filename):
@@ -19,7 +20,7 @@ class DocumentCategory(models.TextChoices):
     OTHER = "other", "Other"
 
 
-class Document(TimeStampedModel):
+class Document(SoftDeleteModel):
     """A logical document with metadata and one or more file versions
     (Spec §8.14). Optionally linked to another entity via a generic relation."""
 
@@ -45,6 +46,9 @@ class Document(TimeStampedModel):
         related_name="documents_uploaded",
     )
 
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
     class Meta:
         ordering = ["-created_at"]
 
@@ -56,7 +60,7 @@ class Document(TimeStampedModel):
         return self.versions.order_by("-version").first()
 
 
-class DocumentVersion(TimeStampedModel):
+class DocumentVersion(SoftDeleteModel):
     document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="versions")
     version = models.PositiveIntegerField()
     file = models.FileField(upload_to=document_version_path)
@@ -70,6 +74,9 @@ class DocumentVersion(TimeStampedModel):
         blank=True,
         related_name="document_versions_uploaded",
     )
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["-version"]

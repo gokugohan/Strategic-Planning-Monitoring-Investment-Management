@@ -1,0 +1,67 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { apiFetch } from "./api";
+
+export interface SystemSettings {
+  portal_name: string;
+  portal_tagline: string;
+  logo: string | null;
+}
+
+interface SettingsContextType {
+  settings: SystemSettings;
+  reloadSettings: () => Promise<void>;
+}
+
+const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
+
+export function SettingsProvider({ children }: { children: React.ReactNode }) {
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchSettings = async () => {
+    try {
+      const data = await apiFetch<SystemSettings>("/api/portal/settings/public/");
+      setSettings(data);
+    } catch (err) {
+      console.error("Failed to load system settings:", err);
+      // Fallback defaults if API fails
+      setSettings({
+        portal_name: "SPIMIS",
+        portal_tagline: "Strategic Planning and Investment Management Information System",
+        logo: null,
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  if (!settings) {
+    // Show a sleek loading state to prevent flash of wrong content
+    return (
+      <div className="min-vh-100 d-flex flex-column align-items-center justify-content-center" style={{ backgroundColor: "#0f172a" }}>
+        <div className="spinner-border text-light mb-3" role="status" style={{ width: "3rem", height: "3rem", borderWidth: "0.25em" }}>
+          <span className="visually-hidden">Loading...</span>
+        </div>
+        <p className="text-white-50 fw-light">Starting system...</p>
+      </div>
+    );
+  }
+
+  return (
+    <SettingsContext.Provider value={{ settings, reloadSettings: fetchSettings }}>
+      {children}
+    </SettingsContext.Provider>
+  );
+}
+
+export function useSettings() {
+  const context = useContext(SettingsContext);
+  if (context === undefined) {
+    throw new Error("useSettings must be used within a SettingsProvider");
+  }
+  return context;
+}

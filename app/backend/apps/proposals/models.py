@@ -3,10 +3,11 @@ from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.gis.db.models import PointField
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
-class ProjectProposal(TimeStampedModel):
+class ProjectProposal(SoftDeleteModel):
     """A project proposal submitted by a ministry (Spec §8.6). Its approval
     lifecycle is governed by a configurable workflow instance."""
 
@@ -52,6 +53,9 @@ class ProjectProposal(TimeStampedModel):
     )
 
     workflow = GenericRelation("workflow.WorkflowInstance", related_query_name="project_proposal")
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["-created_at"]

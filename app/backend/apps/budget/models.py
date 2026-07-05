@@ -1,10 +1,11 @@
 from django.conf import settings
 from django.db import models
 
-from apps.common.models import TimeStampedModel
+from apps.common.models import SoftDeleteModel
+from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
-class FundingSource(TimeStampedModel):
+class FundingSource(SoftDeleteModel):
     """Government or donor funding source (Spec §8.8 funding-source tagging)."""
 
     class SourceType(models.TextChoices):
@@ -17,6 +18,9 @@ class FundingSource(TimeStampedModel):
         max_length=16, choices=SourceType.choices, default=SourceType.GOVERNMENT
     )
 
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
     class Meta:
         ordering = ["name"]
 
@@ -24,7 +28,7 @@ class FundingSource(TimeStampedModel):
         return self.name
 
 
-class BudgetCeiling(TimeStampedModel):
+class BudgetCeiling(SoftDeleteModel):
     """A ministry's total budget ceiling for a fiscal year (MTEF support)."""
 
     ministry = models.ForeignKey(
@@ -32,6 +36,9 @@ class BudgetCeiling(TimeStampedModel):
     )
     fiscal_year = models.PositiveSmallIntegerField()
     amount = models.DecimalField(max_digits=18, decimal_places=2)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["-fiscal_year", "ministry"]
@@ -41,7 +48,7 @@ class BudgetCeiling(TimeStampedModel):
         return f"{self.ministry} FY{self.fiscal_year}: {self.amount}"
 
 
-class BudgetAllocation(TimeStampedModel):
+class BudgetAllocation(SoftDeleteModel):
     """An allocation of budget for a fiscal year, optionally tied to a program or
     proposal, from a funding source."""
 
@@ -76,6 +83,9 @@ class BudgetAllocation(TimeStampedModel):
         related_name="budget_allocations_created",
     )
 
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
     class Meta:
         ordering = ["-fiscal_year", "ministry"]
 
@@ -83,7 +93,7 @@ class BudgetAllocation(TimeStampedModel):
         return f"{self.title} (FY{self.fiscal_year})"
 
 
-class Expenditure(TimeStampedModel):
+class Expenditure(SoftDeleteModel):
     """Actual spending recorded against an allocation (execution tracking)."""
 
     allocation = models.ForeignKey(
@@ -99,6 +109,9 @@ class Expenditure(TimeStampedModel):
         blank=True,
         related_name="expenditures_recorded",
     )
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
 
     class Meta:
         ordering = ["-date"]

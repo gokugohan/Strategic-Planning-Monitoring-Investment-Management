@@ -8,10 +8,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LOCALES, useI18n } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, loading, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
+  const { settings } = useSettings();
   const router = useRouter();
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
@@ -100,8 +102,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         },
         {
           href: "/dashboard/administration",
-          label: "Administration",
-          icon: "bi-gear-wide-connected",
+          label: "System Health",
+          icon: "bi-activity",
+        },
+        {
+          href: "/dashboard/admin/settings",
+          label: "Portal Settings",
+          icon: "bi-sliders",
+        },
+        {
+          href: "/dashboard/admin/audit",
+          label: "Audit Log",
+          icon: "bi-journal-code",
+        },
+        {
+          href: "/dashboard/admin/recycle-bin",
+          label: "Recycle Bin",
+          icon: "bi-trash",
         },
       ],
     });
@@ -136,8 +153,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     <div className="app-wrapper">
       <aside className={`app-sidebar ${collapsed ? "collapsed" : ""}`}>
         <Link href="/dashboard" className="brand-link">
-          <i className="bi bi-buildings" />
-          <span>SPIMIS</span>
+          {settings.logo || true ? (
+            <img src={settings.logo || "/logo.png"} alt="Logo" style={{ height: "32px", width: "32px", objectFit: "contain" }} />
+          ) : null}
+          <span>{settings.portal_name}</span>
         </Link>
         <ul className="sidebar-nav">
           {groups.map((group) => (
@@ -283,7 +302,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </main>
 
         <footer className="app-footer text-center">
-          SPIMIS — Ministry of Planning &amp; Strategic Investment, Timor-Leste
+          {settings.portal_name} — {settings.portal_tagline}
         </footer>
       </div>
     </div>

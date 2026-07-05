@@ -1,20 +1,19 @@
 from django.utils.deprecation import MiddlewareMixin
-from .signals import set_current_user
+from .signals import set_current_request_context
 
 class AuditMiddleware(MiddlewareMixin):
     """
-    Middleware to capture the request user and store it in a thread-local
-    variable for use by the AuditLog signal handlers.
+    Captures the raw request into thread-local storage.
+    Since DRF evaluates authentication in the view layer (after middleware),
+    we must store the request and extract the user later when a signal fires.
     """
+
     def process_request(self, request):
-        if hasattr(request, "user") and request.user.is_authenticated:
-            set_current_user(request.user)
-        else:
-            set_current_user(None)
+        set_current_request_context(request=request)
 
     def process_response(self, request, response):
-        set_current_user(None)
+        set_current_request_context(request=None)
         return response
 
     def process_exception(self, request, exception):
-        set_current_user(None)
+        set_current_request_context(request=None)
