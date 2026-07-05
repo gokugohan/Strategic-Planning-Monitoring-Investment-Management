@@ -311,9 +311,9 @@ def dashboard_sdp(request):
     goal_data = []
     for g in goals:
         # Count proposals linked (through outcomes→objectives→programs→proposals)
-        linked_indicators = Indicator.objects.filter(
-            strategic_goal=g
-        ).values_list("id", flat=True)
+        linked_indicators = list(Indicator.objects.filter(
+            goal=g
+        ).values_list("id", flat=True))
         indicator_count = len(linked_indicators)
 
         actuals_count = IndicatorValue.objects.filter(
@@ -372,9 +372,9 @@ def dashboard_sdg(request):
 
     goal_data = []
     for g in goals:
-        linked_indicators = Indicator.objects.filter(
-            strategic_goal=g
-        ).values_list("id", flat=True)
+        linked_indicators = list(Indicator.objects.filter(
+            goal=g
+        ).values_list("id", flat=True))
         indicator_count = len(linked_indicators)
         actuals_count = IndicatorValue.objects.filter(
             indicator_id__in=linked_indicators
