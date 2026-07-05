@@ -12,6 +12,12 @@ class SystemSettings(TimeStampedModel):
         max_length=255, 
         default="Strategic Planning and Investment Management Information System"
     )
+    institution = models.CharField(
+        max_length=300,
+        blank=True,
+        default="Ministério do Planeamento e Investimento Estratégico",
+        help_text="The name of the institution or ministry this system belongs to.",
+    )
     logo = models.ImageField(upload_to="settings/", null=True, blank=True)
     favicon = models.ImageField(upload_to="settings/favicons/", null=True, blank=True)
     support_email = models.EmailField(max_length=255, null=True, blank=True)

@@ -11,6 +11,7 @@ export default function PortalSettingsPage() {
   const [name, setName] = useState(settings.portal_name);
   const [shortName, setShortName] = useState(settings.portal_short_name);
   const [tagline, setTagline] = useState(settings.portal_tagline);
+  const [institution, setInstitution] = useState(settings.institution);
   const [supportEmail, setSupportEmail] = useState(settings.support_email || "");
   const [maintenanceMode, setMaintenanceMode] = useState(settings.maintenance_mode);
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -27,6 +28,7 @@ export default function PortalSettingsPage() {
     setName(settings.portal_name);
     setShortName(settings.portal_short_name);
     setTagline(settings.portal_tagline);
+    setInstitution(settings.institution);
     setSupportEmail(settings.support_email || "");
     setMaintenanceMode(settings.maintenance_mode);
     setPreview(settings.logo);
@@ -72,6 +74,7 @@ export default function PortalSettingsPage() {
       formData.append("portal_name", name);
       formData.append("portal_short_name", shortName);
       formData.append("portal_tagline", tagline);
+      formData.append("institution", institution);
       formData.append("support_email", supportEmail);
       formData.append("maintenance_mode", maintenanceMode ? "True" : "False");
       
@@ -154,6 +157,18 @@ export default function PortalSettingsPage() {
                     required 
                   />
                   <div className="form-text mt-2"><i className="bi bi-info-circle me-1"></i> Displayed on the login screen below the main portal name.</div>
+                </div>
+
+                <div className="mb-4">
+                  <label className="form-label fw-medium text-secondary small text-uppercase">Institution / Ministry</label>
+                  <input 
+                    type="text" 
+                    className="form-control form-control-lg bg-light" 
+                    value={institution} 
+                    onChange={e => setInstitution(e.target.value)}
+                    placeholder="e.g., Ministério do Planeamento..."
+                  />
+                  <div className="form-text mt-2"><i className="bi bi-info-circle me-1"></i> Displayed on the login screen below the tagline.</div>
                 </div>
 
                 <div className="mb-4">
