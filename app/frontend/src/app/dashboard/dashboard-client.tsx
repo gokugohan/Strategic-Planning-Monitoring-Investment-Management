@@ -381,15 +381,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="modal fade show d-block" tabIndex={-1} style={{ zIndex: 1055 }} aria-hidden="false">
             <div className="modal-dialog modal-dialog-centered modal-lg">
               <div className="modal-content shadow-lg border-0 rounded-4">
-                <div className="modal-header bg-primary text-white border-0 rounded-top-4">
-                  <h5 className="modal-title fw-bold">
+                <div className="modal-header bg-primary border-0 rounded-top-4" style={{ backgroundColor: 'var(--bs-primary)' }}>
+                  <h5 className="modal-title fw-bold" style={{ color: '#ffffff' }}>
                     <i className="bi bi-info-circle me-2"></i>
                     Welcome to SPIMIS
                   </h5>
                   <button type="button" className="btn-close btn-close-white" onClick={() => setShowInfoModal(false)} aria-label="Close"></button>
                 </div>
                 <div className="modal-body p-4">
-                  <p className="lead fw-medium text-dark mb-4">
+                  <p className="lead fw-medium mb-4">
                     Strategic Planning and Investment Management Information System
                   </p>
                   <p>
