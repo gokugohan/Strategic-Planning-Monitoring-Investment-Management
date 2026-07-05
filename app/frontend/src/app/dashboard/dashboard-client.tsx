@@ -154,7 +154,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <aside className={`app-sidebar ${collapsed ? "collapsed" : ""}`}>
         <Link href="/dashboard" className="brand-link">
           {settings.logo || true ? (
-            <img src={settings.logo || "/logo.png"} alt="Logo" style={{ height: "32px", width: "32px", objectFit: "contain", flexShrink: 0 }} />
+            <img src={settings.logo || "/logo.png"} alt="Logo" style={{ height: "64px", width: "64px", objectFit: "contain", flexShrink: 0, marginBottom: "0.5rem" }} />
           ) : null}
           <span className="brand-text">
             <span className="brand-title">{settings.portal_short_name}</span>
@@ -307,7 +307,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </main>
 
         <footer className="app-footer text-center">
-          {settings.portal_short_name} — {settings.portal_tagline}
+          <div className="fw-medium text-dark mb-1">
+            {settings.portal_short_name} — {settings.portal_tagline}
+          </div>
+          <div className="text-muted small">
+            &copy; {new Date().getFullYear()} {settings.institution || "SPIMIS"}. Version 1.0.0
+          </div>
         </footer>
       </div>
     </div>
