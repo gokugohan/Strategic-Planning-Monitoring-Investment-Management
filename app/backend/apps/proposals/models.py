@@ -1,0 +1,64 @@
+from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
+from django.contrib.gis.db.models import PointField
+from django.db import models
+
+from apps.common.models import TimeStampedModel
+
+
+class ProjectProposal(TimeStampedModel):
+    """A project proposal submitted by a ministry (Spec §8.6). Its approval
+    lifecycle is governed by a configurable workflow instance."""
+
+    code = models.SlugField(max_length=64, unique=True)
+    title = models.CharField(max_length=512)
+    description = models.TextField(blank=True)
+
+    ministry = models.ForeignKey(
+        "organization.Ministry",
+        on_delete=models.PROTECT,
+        related_name="project_proposals",
+    )
+    program = models.ForeignKey(
+        "planning.Program",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="project_proposals",
+    )
+    municipality = models.ForeignKey(
+        "organization.Municipality",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="project_proposals",
+    )
+
+    estimated_cost = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    priority_score = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="0–100 priority score."
+    )
+    feasibility_notes = models.TextField(blank=True)
+
+    # Geo-tag of the project site (Spec §8.11). SRID 4326 (lng/lat), geography type.
+    location = PointField(null=True, blank=True, geography=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="project_proposals_created",
+    )
+
+    workflow = GenericRelation("workflow.WorkflowInstance", related_query_name="project_proposal")
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.code} — {self.title}"
+
+    @property
+    def instance(self):
+        return self.workflow.first()

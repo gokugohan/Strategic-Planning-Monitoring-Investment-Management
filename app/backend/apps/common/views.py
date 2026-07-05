@@ -1,0 +1,169 @@
+from collections import Counter
+from decimal import Decimal
+
+from django.contrib.contenttypes.models import ContentType
+from django.db import connection
+from django.db.models import Count, Sum
+from drf_spectacular.utils import extend_schema
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+
+from apps.budget.models import BudgetAllocation, Expenditure
+from apps.datacollection.models import IndicatorValue
+from apps.indicators.models import Indicator
+from apps.planning.models import Framework, StrategicGoal
+from apps.proposals.models import ProjectProposal
+from apps.rbac.permissions import scope_queryset_to_user
+from apps.reporting.reports import REPORTS
+from apps.workflow.models import WorkflowInstance
+
+REVIEW_STATES = {"submitted", "technical_review", "financial_review"}
+
+
+@extend_schema(responses={200: dict}, auth=[])
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def health(request):
+    """Liveness + DB connectivity probe."""
+    db_ok = True
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:
+        db_ok = False
+    return Response({"status": "ok", "database": db_ok})
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+def dashboard_summary(request):
+    """Cross-module dashboard metrics, scoped to the caller's ministry."""
+    user = request.user
+
+    goals = scope_queryset_to_user(StrategicGoal.objects.all(), user)
+    indicators = scope_queryset_to_user(Indicator.objects.all(), user)
+    proposals = scope_queryset_to_user(ProjectProposal.objects.all(), user)
+    allocations = scope_queryset_to_user(BudgetAllocation.objects.all(), user)
+
+    counts = {
+        "strategic_goals": goals.count(),
+        "indicators": indicators.count(),
+        "proposals": proposals.count(),
+        "allocations": allocations.count(),
+    }
+
+    framework_labels = dict(Framework.choices)
+    goals_by_framework = [
+        {
+            "framework": row["framework"],
+            "label": framework_labels.get(row["framework"], row["framework"]),
+            "count": row["count"],
+        }
+        for row in goals.values("framework").annotate(count=Count("id")).order_by("framework")
+    ]
+
+    ct = ContentType.objects.get_for_model(ProjectProposal)
+    instances = WorkflowInstance.objects.filter(
+        content_type=ct, object_id__in=proposals.values("id")
+    ).select_related("current_state")
+    counter: Counter = Counter()
+    labels: dict[str, str] = {}
+    state_by_obj = {}
+    for inst in instances:
+        state = inst.current_state
+        state_by_obj[inst.object_id] = state
+        counter[state.code] += 1
+        labels[state.code] = state.name
+    proposals_by_state = [
+        {"state": code, "label": labels[code], "count": n} for code, n in counter.most_common()
+    ]
+
+    allocated = allocations.aggregate(s=Sum("amount"))["s"] or Decimal("0")
+    spent = Expenditure.objects.filter(allocation__in=allocations).aggregate(s=Sum("amount"))[
+        "s"
+    ] or Decimal("0")
+    budget = {
+        "allocated": str(allocated),
+        "spent": str(spent),
+        "execution_rate": round(float(spent / allocated * 100), 1) if allocated else None,
+    }
+
+    # ---- Lifecycle flow + "needs action" cues ----
+    review_pending = sum(1 for s in state_by_obj.values() if s.code in REVIEW_STATES)
+    approved_ids = [oid for oid, s in state_by_obj.items() if s.is_approved]
+    funded_ids = set(
+        BudgetAllocation.objects.filter(proposal_id__in=approved_ids).values_list(
+            "proposal_id", flat=True
+        )
+    )
+    unfunded = len([i for i in approved_ids if i not in funded_ids])
+    revision_ids = [oid for oid, s in state_by_obj.items() if s.code == "revision_requested"]
+    revision_mine = (
+        proposals.filter(id__in=revision_ids, created_by=user).count() if revision_ids else 0
+    )
+
+    indicator_ids = list(indicators.values_list("id", flat=True))
+    reported_ids = set(
+        IndicatorValue.objects.filter(indicator_id__in=indicator_ids, dimension="").values_list(
+            "indicator_id", flat=True
+        )
+    )
+    missing_actuals = len([i for i in indicator_ids if i not in reported_ids])
+
+    phases = {
+        "planning": {"goals": counts["strategic_goals"], "indicators": counts["indicators"]},
+        "approval": {"pending": review_pending},
+        "allocation": {"allocations": counts["allocations"], "allocated": str(allocated)},
+        "implementation": {"available": False},
+        "monitoring": {
+            "tracked": len(reported_ids),
+            "total": len(indicator_ids),
+            "execution_rate": budget["execution_rate"],
+        },
+        "evaluation": {"reports": len(REPORTS)},
+    }
+
+    candidate_actions = [
+        {
+            "key": "review",
+            "label": "Proposals in review",
+            "count": review_pending,
+            "href": "/dashboard/proposals",
+            "level": "info",
+        },
+        {
+            "key": "unfunded",
+            "label": "Approved proposals not yet funded",
+            "count": unfunded,
+            "href": "/dashboard/budget",
+            "level": "warning",
+        },
+        {
+            "key": "missing_actuals",
+            "label": "Indicators with no actuals recorded",
+            "count": missing_actuals,
+            "href": "/dashboard/me",
+            "level": "info",
+        },
+        {
+            "key": "revision",
+            "label": "Your proposals sent back for revision",
+            "count": revision_mine,
+            "href": "/dashboard/proposals",
+            "level": "danger",
+        },
+    ]
+    actions = [a for a in candidate_actions if a["count"] > 0]
+
+    return Response(
+        {
+            "counts": counts,
+            "goals_by_framework": goals_by_framework,
+            "proposals_by_state": proposals_by_state,
+            "budget": budget,
+            "phases": phases,
+            "actions": actions,
+        }
+    )

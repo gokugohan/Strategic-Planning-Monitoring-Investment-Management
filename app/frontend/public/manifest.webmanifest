@@ -1,0 +1,18 @@
+{
+  "name": "SPIMIS Data Collection",
+  "short_name": "SPIMIS",
+  "description": "Offline-capable indicator data collection for SPIMIS",
+  "start_url": "/dashboard/collect",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

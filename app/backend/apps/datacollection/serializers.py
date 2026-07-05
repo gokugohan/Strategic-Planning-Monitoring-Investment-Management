@@ -1,0 +1,78 @@
+from rest_framework import serializers
+
+from .models import IndicatorValue
+
+
+class IndicatorValueSerializer(serializers.ModelSerializer):
+    indicator_code = serializers.CharField(source="indicator.code", read_only=True)
+    is_total = serializers.BooleanField(read_only=True)
+    # Explicit defaults so these optional fields are always present in
+    # validated_data — otherwise the auto UniqueTogetherValidator (over the
+    # 5-field constraint) treats the absent ones as required and rejects creates.
+    period_quarter = serializers.IntegerField(required=False, allow_null=True, default=None)
+    dimension = serializers.CharField(required=False, allow_blank=True, default="", max_length=32)
+    category = serializers.CharField(required=False, allow_blank=True, default="", max_length=64)
+
+    class Meta:
+        model = IndicatorValue
+        fields = [
+            "id",
+            "indicator",
+            "indicator_code",
+            "period_year",
+            "period_quarter",
+            "dimension",
+            "category",
+            "value",
+            "is_total",
+            "source",
+            "client_uuid",
+            "recorded_by",
+            "created_at",
+        ]
+        read_only_fields = ["source", "client_uuid", "recorded_by", "created_at"]
+        # Duplicate prevention is handled explicitly in validate() because the
+        # model unique_together includes a nullable period_quarter (NULLs are
+        # distinct in Postgres, so neither the DB constraint nor DRF's auto
+        # UniqueTogetherValidator catches duplicate annual rows reliably).
+        validators = []
+
+    def validate_period_quarter(self, value):
+        if value is not None and not (1 <= value <= 4):
+            raise serializers.ValidationError("Quarter must be between 1 and 4.")
+        return value
+
+    def validate(self, attrs):
+        indicator = attrs.get("indicator") or getattr(self.instance, "indicator", None)
+        period_year = attrs.get("period_year", getattr(self.instance, "period_year", None))
+        period_quarter = attrs.get("period_quarter", getattr(self.instance, "period_quarter", None))
+        dimension = attrs.get("dimension", getattr(self.instance, "dimension", ""))
+        category = attrs.get("category", getattr(self.instance, "category", ""))
+
+        if dimension and dimension not in (indicator.disaggregations or []):
+            raise serializers.ValidationError(
+                {"dimension": f"'{dimension}' is not an allowed disaggregation for this indicator."}
+            )
+        if dimension and not category:
+            raise serializers.ValidationError(
+                {"category": "Category is required when a dimension is set."}
+            )
+        if category and not dimension:
+            raise serializers.ValidationError(
+                {"dimension": "Dimension is required when a category is set."}
+            )
+
+        duplicates = IndicatorValue.objects.filter(
+            indicator=indicator,
+            period_year=period_year,
+            period_quarter=period_quarter,
+            dimension=dimension,
+            category=category,
+        )
+        if self.instance is not None:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError(
+                "A value already exists for this indicator, period and disaggregation."
+            )
+        return attrs

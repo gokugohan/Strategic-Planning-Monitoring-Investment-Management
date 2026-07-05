@@ -1,0 +1,56 @@
+from rest_framework import serializers
+
+from .constants import VALID_DIMENSION_CODES
+from .models import Indicator
+
+
+class IndicatorSerializer(serializers.ModelSerializer):
+    ministry_name = serializers.CharField(source="ministry.name", read_only=True)
+    goal_title = serializers.CharField(source="goal.title", default=None, read_only=True)
+    program_title = serializers.CharField(source="program.title", default=None, read_only=True)
+    direction_display = serializers.CharField(source="get_direction_display", read_only=True)
+    frequency_display = serializers.CharField(source="get_frequency_display", read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = Indicator
+        fields = [
+            "id",
+            "code",
+            "name",
+            "description",
+            "unit",
+            "formula",
+            "direction",
+            "direction_display",
+            "frequency",
+            "frequency_display",
+            "ministry",
+            "ministry_name",
+            "goal",
+            "goal_title",
+            "program",
+            "program_title",
+            "baseline_value",
+            "baseline_year",
+            "target_value",
+            "target_year",
+            "disaggregations",
+            "status",
+            "status_display",
+            "version",
+            "created_by",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["created_by", "version", "created_at", "updated_at"]
+
+    def validate_disaggregations(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Must be a list of dimension codes.")
+        invalid = sorted(set(value) - VALID_DIMENSION_CODES)
+        if invalid:
+            raise serializers.ValidationError(
+                f"Invalid disaggregation dimensions: {', '.join(invalid)}."
+            )
+        return value

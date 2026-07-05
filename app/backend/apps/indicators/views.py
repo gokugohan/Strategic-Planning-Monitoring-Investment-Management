@@ -1,0 +1,29 @@
+from drf_spectacular.utils import extend_schema
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.rbac.permissions import ScopedModelViewSet
+
+from .constants import DISAGGREGATION_DIMENSIONS
+from .models import Indicator
+from .serializers import IndicatorSerializer
+
+
+class IndicatorViewSet(ScopedModelViewSet):
+    queryset = Indicator.objects.select_related("ministry", "goal", "program").all()
+    serializer_class = IndicatorSerializer
+    filterset_fields = ["status", "frequency", "direction", "ministry", "goal", "program"]
+    search_fields = ["code", "name", "description"]
+    ordering_fields = ["code", "name", "created_at"]
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def disaggregation_dimensions(request):
+    """The reference list of disaggregation dimensions (Spec §8.4)."""
+    return Response([{"code": c, "label": label} for c, label in DISAGGREGATION_DIMENSIONS])

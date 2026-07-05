@@ -1,0 +1,159 @@
+from django.contrib.gis.geos import Point
+from django.db.models import Count, Sum
+from drf_spectacular.utils import extend_schema
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from apps.budget.models import BudgetAllocation, Expenditure
+from apps.notifications.services import notify
+from apps.rbac.permissions import IsOwnerOrElevated, ScopedModelViewSet
+from apps.workflow.engine import TransitionError, perform_transition, start_workflow
+from apps.workflow.serializers import (
+    TransitionInputSerializer,
+    WorkflowTransitionLogSerializer,
+)
+
+from .models import ProjectProposal
+from .serializers import ProjectProposalSerializer
+
+
+def _level_for_state(state):
+    if state.is_approved:
+        return "success"
+    if state.code == "rejected":
+        return "error"
+    if state.code == "revision_requested":
+        return "warning"
+    return "info"
+
+
+class ProjectProposalViewSet(ScopedModelViewSet):
+    queryset = (
+        ProjectProposal.objects.select_related("ministry", "program", "municipality")
+        .prefetch_related("workflow", "workflow__current_state")
+        .all()
+    )
+    serializer_class = ProjectProposalSerializer
+    permission_classes = [*ScopedModelViewSet.permission_classes, IsOwnerOrElevated]
+    owner_field = "created_by"  # used by IsOwnerOrElevated
+    filterset_fields = ["ministry", "program", "municipality"]
+    search_fields = ["code", "title", "description"]
+    ordering_fields = ["created_at", "priority_score", "title"]
+
+    def perform_create(self, serializer):
+        proposal = serializer.save(
+            created_by=self.request.user, ministry=self.request.user.ministry
+        )
+        start_workflow(proposal, "project_proposal")
+
+    @extend_schema(request=TransitionInputSerializer, responses=ProjectProposalSerializer)
+    @action(detail=True, methods=["post"])
+    def transition(self, request, pk=None):
+        proposal = self.get_object()
+        instance = proposal.instance
+        if not instance:
+            return Response({"detail": "No workflow attached to this proposal."}, status=400)
+        payload = TransitionInputSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        try:
+            perform_transition(
+                instance,
+                payload.validated_data["transition"],
+                request.user,
+                payload.validated_data.get("comment", ""),
+            )
+        except TransitionError as exc:
+            return Response({"detail": str(exc)}, status=400)
+
+        # Notify the proposal author of the new status (skip if author is the actor).
+        state = instance.current_state
+        if proposal.created_by_id and proposal.created_by_id != request.user.id:
+            notify(
+                proposal.created_by,
+                title=f"Proposal {proposal.code}: {state.name}",
+                message=f"'{proposal.title}' moved to {state.name}.",
+                level=_level_for_state(state),
+                category="workflow",
+                url="/dashboard/proposals",
+                related=proposal,
+                email=True,
+            )
+        return Response(self.get_serializer(proposal).data)
+
+    @extend_schema(responses=WorkflowTransitionLogSerializer(many=True))
+    @action(detail=True, methods=["get"])
+    def history(self, request, pk=None):
+        proposal = self.get_object()
+        instance = proposal.instance
+        logs = instance.logs.all() if instance else []
+        return Response(WorkflowTransitionLogSerializer(logs, many=True).data)
+
+    @extend_schema(request=None, responses=ProjectProposalSerializer)
+    @action(detail=True, methods=["post"])
+    def set_location(self, request, pk=None):
+        """Geo-tag the proposal from {latitude, longitude} (Spec §8.11)."""
+        proposal = self.get_object()
+        try:
+            lat = float(request.data["latitude"])
+            lng = float(request.data["longitude"])
+        except (KeyError, TypeError, ValueError):
+            return Response(
+                {"detail": "Numeric 'latitude' and 'longitude' are required."}, status=400
+            )
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            return Response({"detail": "Coordinates out of range."}, status=400)
+        proposal.location = Point(lng, lat, srid=4326)
+        proposal.save(update_fields=["location", "updated_at"])
+        return Response(self.get_serializer(proposal).data)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=False, methods=["get"])
+    def geojson(self, request):
+        """GeoJSON FeatureCollection of geo-tagged proposals (scoped) for maps."""
+        qs = self.filter_queryset(self.get_queryset()).exclude(location__isnull=True)
+        features = []
+        for proposal in qs:
+            instance = proposal.instance
+            features.append(
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [proposal.location.x, proposal.location.y],
+                    },
+                    "properties": {
+                        "id": proposal.id,
+                        "code": proposal.code,
+                        "title": proposal.title,
+                        "ministry": proposal.ministry.name,
+                        "status": instance.current_state.name if instance else None,
+                    },
+                }
+            )
+        return Response({"type": "FeatureCollection", "features": features})
+
+    @extend_schema(responses={200: dict})
+    @action(detail=False, methods=["get"])
+    def municipality_spending(self, request):
+        """Aggregated budget spending per municipality for GIS choropleth analysis."""
+        qs = self.filter_queryset(self.get_queryset())
+        # Count proposals per municipality
+        by_municipality = (
+            qs.exclude(municipality__isnull=True)
+            .values("municipality_id", "municipality__name")
+            .annotate(
+                proposal_count=Count("id"),
+                total_estimated=Sum("estimated_cost"),
+            )
+            .order_by("-proposal_count")
+        )
+        results = [
+            {
+                "municipality_id": row["municipality_id"],
+                "municipality_name": row["municipality__name"],
+                "proposal_count": row["proposal_count"],
+                "total_estimated_cost": str(row["total_estimated"] or 0),
+            }
+            for row in by_municipality
+        ]
+        return Response({"results": results})

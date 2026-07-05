@@ -1,0 +1,40 @@
+from django.contrib import admin
+
+from .models import (
+    WorkflowDefinition,
+    WorkflowInstance,
+    WorkflowState,
+    WorkflowTransition,
+    WorkflowTransitionLog,
+)
+
+
+class WorkflowStateInline(admin.TabularInline):
+    model = WorkflowState
+    extra = 0
+
+
+class WorkflowTransitionInline(admin.TabularInline):
+    model = WorkflowTransition
+    extra = 0
+    fk_name = "definition"
+
+
+@admin.register(WorkflowDefinition)
+class WorkflowDefinitionAdmin(admin.ModelAdmin):
+    list_display = ["name", "code", "entity_type", "is_active"]
+    list_filter = ["is_active", "entity_type"]
+    search_fields = ["name", "code"]
+    inlines = [WorkflowStateInline, WorkflowTransitionInline]
+
+
+@admin.register(WorkflowInstance)
+class WorkflowInstanceAdmin(admin.ModelAdmin):
+    list_display = ["id", "definition", "current_state", "content_type", "object_id"]
+    list_filter = ["definition", "current_state"]
+
+
+@admin.register(WorkflowTransitionLog)
+class WorkflowTransitionLogAdmin(admin.ModelAdmin):
+    list_display = ["instance", "from_state", "to_state", "actor", "created_at"]
+    list_filter = ["to_state"]

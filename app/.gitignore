@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Django
+*.sqlite3
+/backend/staticfiles/
+/backend/media/
+# Celery beat schedule (pickle-format) — replaced by django-celery-beat DB scheduler
+/backend/celerybeat-schedule
+celerybeat-schedule
+celerybeat.pid
+
+# Env
+.env
+.env.local
+*.env
+!*.env.example
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+npm-debug.log*
+yarn-error.log*
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

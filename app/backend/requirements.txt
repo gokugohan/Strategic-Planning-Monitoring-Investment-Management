@@ -1,0 +1,25 @@
+Django==5.2.6
+djangorestframework==3.16.1
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.7.0
+django-filter==25.1
+drf-spectacular==0.28.0
+django-environ==0.12.0
+psycopg[binary]==3.2.9
+redis==5.2.1
+celery[redis]==5.4.0
+django-celery-beat==2.8.1
+
+# reporting / exports
+openpyxl==3.1.5
+defusedxml==0.7.1
+reportlab==4.2.5
+
+# object storage (documents) — pulls a compatible boto3
+django-storages[s3]==1.14.4
+
+# dev / quality
+pytest==8.4.1
+pytest-django==4.11.1
+ruff==0.12.1
+black==25.1.0
