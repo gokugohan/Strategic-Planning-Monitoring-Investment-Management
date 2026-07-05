@@ -1,4 +1,3 @@
-from django.contrib.gis.geos import Point
 from django.db.models import Count, Sum
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
@@ -91,7 +90,7 @@ class ProjectProposalViewSet(ScopedModelViewSet):
     @extend_schema(request=None, responses=ProjectProposalSerializer)
     @action(detail=True, methods=["post"])
     def set_location(self, request, pk=None):
-        """Geo-tag the proposal from {latitude, longitude} (Spec §8.11)."""
+        """Geo-tag the proposal from {latitude, longitude}."""
         proposal = self.get_object()
         try:
             lat = float(request.data["latitude"])
@@ -102,15 +101,18 @@ class ProjectProposalViewSet(ScopedModelViewSet):
             )
         if not (-90 <= lat <= 90 and -180 <= lng <= 180):
             return Response({"detail": "Coordinates out of range."}, status=400)
-        proposal.location = Point(lng, lat, srid=4326)
-        proposal.save(update_fields=["location", "updated_at"])
+        proposal.latitude = lat
+        proposal.longitude = lng
+        proposal.save(update_fields=["latitude", "longitude", "updated_at"])
         return Response(self.get_serializer(proposal).data)
 
     @extend_schema(responses={200: dict})
     @action(detail=False, methods=["get"])
     def geojson(self, request):
         """GeoJSON FeatureCollection of geo-tagged proposals (scoped) for maps."""
-        qs = self.filter_queryset(self.get_queryset()).exclude(location__isnull=True)
+        qs = self.filter_queryset(self.get_queryset()).exclude(
+            latitude__isnull=True, longitude__isnull=True
+        )
         features = []
         for proposal in qs:
             instance = proposal.instance
@@ -119,7 +121,7 @@ class ProjectProposalViewSet(ScopedModelViewSet):
                     "type": "Feature",
                     "geometry": {
                         "type": "Point",
-                        "coordinates": [proposal.location.x, proposal.location.y],
+                        "coordinates": [float(proposal.longitude), float(proposal.latitude)],
                     },
                     "properties": {
                         "id": proposal.id,
