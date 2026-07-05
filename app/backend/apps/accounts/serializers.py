@@ -22,10 +22,25 @@ class UserSerializer(serializers.ModelSerializer):
             "is_staff",
             "is_superuser",
         ]
-        read_only_fields = fields
+        read_only_fields = [
+            "id",
+            "email",
+            "ministry",
+            "ministry_name",
+            "region",
+            "role_codes",
+            "has_national_scope",
+            "is_staff",
+            "is_superuser",
+        ]
 
     def get_role_codes(self, obj):
         return sorted(obj.role_codes)
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    old_password = serializers.CharField(required=True)
+    new_password = serializers.CharField(required=True)
 
 
 class LoginSerializer(TokenObtainPairSerializer):
