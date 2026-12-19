@@ -31,6 +31,8 @@ THIRD_PARTY_APPS = [
     "django_filters",
     "drf_spectacular",
     "django_celery_beat",
+    # Revocable refresh tokens: logout / password change invalidate sessions.
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 LOCAL_APPS = [
@@ -174,7 +176,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # httpOnly cookie (browser) or Bearer header (API clients)
+        "apps.accounts.cookies.JWTCookieAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_FILTER_BACKENDS": (
@@ -197,10 +200,22 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
+    # Short-lived access token; the browser renews it silently via the
+    # httpOnly refresh cookie.
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
 }
+
+# Account lockout: after this many consecutive failed logins for one email,
+# that account is locked for ACCOUNT_LOCKOUT_SECONDS (counts kept in the cache).
+ACCOUNT_LOCKOUT_MAX_ATTEMPTS = env.int("ACCOUNT_LOCKOUT_MAX_ATTEMPTS", default=5)
+ACCOUNT_LOCKOUT_SECONDS = env.int("ACCOUNT_LOCKOUT_SECONDS", default=15 * 60)
+
+# Two-factor authentication is mandatory for system administrators unless this
+# is set to false (e.g. a local demo). Other users can always opt in.
+MFA_REQUIRED_FOR_ADMINS = env.bool("MFA_REQUIRED_FOR_ADMINS", default=True)
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",
@@ -214,8 +229,25 @@ SPECTACULAR_SETTINGS = {
 # ---------------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:3000"])
 CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", default=False)
+# Session cookies are sent cross-origin (frontend :3000 -> API :8001), so CORS
+# must allow credentials and therefore list origins explicitly.
+CORS_ALLOW_CREDENTIALS = True
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=CORS_ALLOWED_ORIGINS)
+# Optional parent domain for the session cookies, e.g. ".spimis.gov.tl" when the
+# frontend and API are on different subdomains.
+AUTH_COOKIE_DOMAIN = env("AUTH_COOKIE_DOMAIN", default=None)
 
 REDIS_URL = env("REDIS_URL", default="redis://redis:6379/0")
+
+# Shared cache (Redis) so rate limits and login lockout are enforced across all
+# gunicorn workers and containers, not per process.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("CACHE_URL", default=REDIS_URL.rsplit("/", 1)[0] + "/1"),
+        "KEY_PREFIX": "spimis",
+    }
+}
 
 # ---------------------------------------------------------------------------
 # Email (notifications). Console backend in dev; configure SMTP via env in prod.
