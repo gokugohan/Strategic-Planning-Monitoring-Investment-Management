@@ -3,12 +3,19 @@ from decimal import Decimal
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.indicators.models import Indicator
-from apps.rbac.permissions import ScopedModelViewSet, scope_queryset_to_user
+from apps.rbac.matrix import CREATE
+from apps.rbac.permissions import (
+    HasInternalAccess,
+    ScopedModelViewSet,
+    assert_can_write_ministry,
+    scope_queryset_to_user,
+)
 
 from .collection import build_template_xlsx, parse_upload, to_int
 from .models import IndicatorValue
@@ -17,13 +24,14 @@ from .serializers import IndicatorValueSerializer
 
 class IndicatorValueViewSet(ScopedModelViewSet):
     ministry_scope_field = "indicator__ministry"
+    matrix_resource = "indicator_value"
     queryset = IndicatorValue.objects.select_related("indicator", "indicator__ministry").all()
     serializer_class = IndicatorValueSerializer
     filterset_fields = ["indicator", "period_year", "period_quarter", "dimension"]
     ordering_fields = ["period_year", "period_quarter"]
 
     def perform_create(self, serializer):
-        serializer.save(recorded_by=self.request.user)
+        self.scoped_save(serializer, recorded_by=self.request.user)
 
 
 def _progress_pct(indicator, actual):
@@ -49,7 +57,7 @@ def _progress_pct(indicator, actual):
 
 @extend_schema(responses={200: dict})
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def me_progress(request):
     """Baseline vs target vs latest actual + progress per indicator (M&E),
     scoped to the caller's ministry."""
@@ -100,8 +108,10 @@ def _ingest(record_data, user, source, client_uuid=None):
     if not serializer.is_valid():
         return {"status": "error", "errors": serializer.errors}
     indicator = serializer.validated_data["indicator"]
-    if not scope_queryset_to_user(Indicator.objects.filter(pk=indicator.pk), user).exists():
-        return {"status": "error", "errors": {"indicator": ["Outside your ministry scope."]}}
+    try:
+        assert_can_write_ministry(user, "indicator_value", CREATE, indicator.ministry_id)
+    except PermissionDenied as exc:
+        return {"status": "error", "errors": {"indicator": [str(exc.detail)]}}
     obj = serializer.save(recorded_by=user, source=source, client_uuid=client_uuid)
     return {"status": "created", "id": obj.id}
 
@@ -111,7 +121,7 @@ _RECORD_FIELDS = ["indicator", "period_year", "period_quarter", "dimension", "ca
 
 @extend_schema(request={"application/json": dict}, responses={200: dict})
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def sync(request):
     """Idempotent batch upsert for offline-collected values. Each record may carry
     a ``client_uuid``; re-syncing the same uuid is a no-op ('duplicate')."""
@@ -140,7 +150,7 @@ def sync(request):
 @extend_schema(request=None, responses={200: dict})
 @api_view(["POST"])
 @parser_classes([MultiPartParser, FormParser])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def import_values(request):
     """Bulk import indicator values from an uploaded .xlsx or .csv file."""
     upload = request.FILES.get("file")
@@ -183,7 +193,7 @@ def import_values(request):
 
 @extend_schema(responses={200: bytes})
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def import_template(request):
     """Download the .xlsx template for bulk indicator-value import."""
     response = HttpResponse(

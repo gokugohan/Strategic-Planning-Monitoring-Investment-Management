@@ -5,7 +5,8 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from apps.rbac.permissions import ScopedModelViewSet
+from apps.rbac.matrix import CREATE
+from apps.rbac.permissions import ScopedModelViewSet, assert_can_write_ministry
 
 from .models import Document, DocumentVersion
 from .serializers import (
@@ -17,6 +18,7 @@ from .serializers import (
 
 
 class DocumentViewSet(ScopedModelViewSet):
+    matrix_resource = "document"
     queryset = (
         Document.objects.select_related("ministry", "content_type")
         .prefetch_related("versions")
@@ -36,6 +38,9 @@ class DocumentViewSet(ScopedModelViewSet):
     def create(self, request, *args, **kwargs):
         serializer = DocumentCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
+        assert_can_write_ministry(
+            request.user, "document", CREATE, serializer.validated_data["ministry"].pk
+        )
         document = serializer.save()
         out = DocumentSerializer(document, context={"request": request})
         return Response(out.data, status=201)
