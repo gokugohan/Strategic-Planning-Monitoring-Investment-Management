@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { apiFetch, type User } from "@/lib/api";
+import { MfaCodeForm, MfaEnrolForm, RecoveryCodes, mfaErrorMessage } from "@/components/auth/Mfa";
+import { apiFetch, confirmMfaSetup, startMfaSetup, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 export default function AccountPage() {
   const searchParams = useSearchParams();
@@ -162,6 +164,8 @@ function SecurityTab() {
     } catch (err: any) {
       if (err.data && err.data.old_password) {
          setMessage({ type: "danger", text: "Incorrect current password." });
+      } else if (err.data && err.data.new_password) {
+         setMessage({ type: "danger", text: err.data.new_password.join(" ") });
       } else {
          setMessage({ type: "danger", text: "Failed to change password." });
       }
@@ -171,6 +175,7 @@ function SecurityTab() {
   }
 
   return (
+    <>
     <div className="card shadow-sm border-0">
       <div className="card-body p-4">
         <h5 className="fw-bold mb-4">Change Password</h5>
@@ -220,6 +225,8 @@ function SecurityTab() {
         </form>
       </div>
     </div>
+    <TwoFactorCard />
+    </>
   );
 }
 
@@ -278,6 +285,174 @@ function ActivityTab() {
               </tbody>
             </table>
           </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Two-factor authentication: status, enrol, turn off, new recovery codes. */
+function TwoFactorCard() {
+  const { user, setUser } = useAuth();
+  const { t } = useI18n();
+  const [mode, setMode] = useState<"idle" | "enrol" | "disable" | "regenerate" | "codes">("idle");
+  const [enrol, setEnrol] = useState<{ secret: string; otpauth_uri: string } | null>(null);
+  const [codes, setCodes] = useState<string[]>([]);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (!user) return null;
+
+  async function run(action: () => Promise<void>) {
+    setError("");
+    setBusy(true);
+    try {
+      await action();
+    } catch (err) {
+      setError(mfaErrorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const reset = () => {
+    setMode("idle");
+    setEnrol(null);
+    setPassword("");
+    setError("");
+  };
+
+  return (
+    <div className="card shadow-sm border-0 mt-4">
+      <div className="card-body p-4">
+        <h5 className="fw-bold mb-3">
+          <i className="bi bi-shield-lock me-2" />
+          {t("mfa.codeTitle")}
+        </h5>
+
+        {mode === "idle" && (
+          <>
+            <p className="mb-3">
+              <span className={`badge me-2 ${user.mfa_enabled ? "bg-success" : "bg-secondary"}`}>
+                {user.mfa_enabled ? "ON" : "OFF"}
+              </span>
+              {user.mfa_enabled ? t("mfa.statusOn") : t("mfa.statusOff")}
+              {user.mfa_required && <span className="text-muted small ms-2">{t("mfa.mandatory")}</span>}
+            </p>
+            {!user.mfa_enabled && (
+              <button
+                className="btn btn-primary"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    setEnrol(await startMfaSetup());
+                    setMode("enrol");
+                  })
+                }
+              >
+                {t("mfa.turnOn")}
+              </button>
+            )}
+            {user.mfa_enabled && (
+              <div className="d-flex gap-2 flex-wrap">
+                <button className="btn btn-outline-primary" onClick={() => setMode("regenerate")}>
+                  {t("mfa.newCodes")}
+                </button>
+                {!user.mfa_required && (
+                  <button className="btn btn-outline-danger" onClick={() => setMode("disable")}>
+                    {t("mfa.turnOff")}
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+
+        {mode === "enrol" && enrol && (
+          <div style={{ maxWidth: 420 }}>
+            <MfaEnrolForm
+              secret={enrol.secret}
+              otpauthUri={enrol.otpauth_uri}
+              busy={busy}
+              error={error}
+              onConfirm={(code) =>
+                run(async () => {
+                  const result = await confirmMfaSetup(code);
+                  if (result.kind === "signed_in") {
+                    setUser(result.user);
+                    setCodes(result.recovery_codes ?? []);
+                    setMode("codes");
+                  }
+                })
+              }
+            />
+          </div>
+        )}
+
+        {mode === "regenerate" && (
+          <div style={{ maxWidth: 420 }}>
+            <p className="small text-muted">{t("mfa.codeHelp")}</p>
+            <MfaCodeForm
+              busy={busy}
+              error={error}
+              allowRecovery={false}
+              submitLabel={t("mfa.newCodes")}
+              onSubmit={(code) =>
+                run(async () => {
+                  const data = await apiFetch<{ recovery_codes: string[] }>(
+                    "/api/auth/mfa/recovery-codes/",
+                    { method: "POST", body: JSON.stringify({ code }) },
+                  );
+                  setCodes(data.recovery_codes);
+                  setMode("codes");
+                })
+              }
+            />
+          </div>
+        )}
+
+        {mode === "disable" && (
+          <div style={{ maxWidth: 420 }}>
+            <div className="mb-3">
+              <label className="form-label text-muted small fw-bold">{t("mfa.password")}</label>
+              <input
+                type="password"
+                className="form-control"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <p className="small text-muted">{t("mfa.codeHelp")}</p>
+            <MfaCodeForm
+              busy={busy}
+              error={error}
+              submitLabel={t("mfa.turnOff")}
+              onSubmit={(code) =>
+                run(async () => {
+                  const data = await apiFetch<{ user: User }>("/api/auth/mfa/disable/", {
+                    method: "POST",
+                    body: JSON.stringify({ password, code }),
+                  });
+                  setUser(data.user);
+                  reset();
+                })
+              }
+            />
+          </div>
+        )}
+
+        {mode === "codes" && (
+          <div style={{ maxWidth: 420 }}>
+            <RecoveryCodes codes={codes} onDone={reset} />
+          </div>
+        )}
+
+        {mode !== "idle" && mode !== "codes" && (
+          <button className="btn btn-link px-0 mt-2" onClick={reset}>
+            {t("common.cancel")}
+          </button>
         )}
       </div>
     </div>

@@ -1,9 +1,6 @@
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
 
-const ACCESS_KEY = "spimis_access";
-const REFRESH_KEY = "spimis_refresh";
-
 export interface User {
   id: number;
   email: string;
@@ -14,6 +11,8 @@ export interface User {
   has_national_scope: boolean;
   is_staff: boolean;
   is_superuser: boolean;
+  mfa_enabled: boolean;
+  mfa_required: boolean;
 }
 
 export interface Paginated<T> {
@@ -22,23 +21,6 @@ export interface Paginated<T> {
   previous: string | null;
   results: T[];
 }
-
-export const tokens = {
-  get access() {
-    return typeof window === "undefined" ? null : localStorage.getItem(ACCESS_KEY);
-  },
-  get refresh() {
-    return typeof window === "undefined" ? null : localStorage.getItem(REFRESH_KEY);
-  },
-  set({ access, refresh }: { access: string; refresh?: string }) {
-    localStorage.setItem(ACCESS_KEY, access);
-    if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
-  },
-  clear() {
-    localStorage.removeItem(ACCESS_KEY);
-    localStorage.removeItem(REFRESH_KEY);
-  },
-};
 
 export class ApiError extends Error {
   status: number;
@@ -50,81 +32,140 @@ export class ApiError extends Error {
   }
 }
 
-export async function login(
-  email: string,
-  password: string,
-): Promise<{ access: string; refresh: string; user: User }> {
-  const res = await fetch(`${API_BASE}/api/auth/login/`, {
+/*
+ * Session tokens live in httpOnly cookies set by the API: JavaScript never
+ * sees them, so an injected script cannot steal a session. Every request
+ * therefore uses credentials: "include".
+ */
+const CREDENTIALS: RequestCredentials = "include";
+
+/** Result of the password step (and of each 2FA step). */
+export type LoginResult =
+  | { kind: "signed_in"; user: User; recovery_codes?: string[]; recovery_codes_remaining?: number }
+  | { kind: "mfa_required"; mfa_token: string }
+  | { kind: "mfa_setup_required"; mfa_token: string };
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
+    credentials: CREDENTIALS,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(body),
   });
-  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
-  const data = await res.json();
-  tokens.set({ access: data.access, refresh: data.refresh });
-  return data;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data as T;
 }
 
-async function tryRefresh(): Promise<boolean> {
-  const refresh = tokens.refresh;
-  if (!refresh) return false;
-  const res = await fetch(`${API_BASE}/api/auth/refresh/`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh }),
-  });
-  if (!res.ok) return false;
-  const data = await res.json();
-  tokens.set({ access: data.access, refresh: data.refresh });
-  return true;
+function toLoginResult(data: {
+  user?: User;
+  mfa_required?: boolean;
+  mfa_setup_required?: boolean;
+  mfa_token?: string;
+  recovery_codes?: string[];
+  recovery_codes_remaining?: number;
+}): LoginResult {
+  if (data.mfa_required && data.mfa_token) return { kind: "mfa_required", mfa_token: data.mfa_token };
+  if (data.mfa_setup_required && data.mfa_token)
+    return { kind: "mfa_setup_required", mfa_token: data.mfa_token };
+  return {
+    kind: "signed_in",
+    user: data.user as User,
+    recovery_codes: data.recovery_codes,
+    recovery_codes_remaining: data.recovery_codes_remaining,
+  };
+}
+
+export async function login(email: string, password: string): Promise<LoginResult> {
+  return toLoginResult(await postJson("/api/auth/login/", { email, password }));
+}
+
+/** Second login step: authenticator code or a recovery code. */
+export async function verifyMfa(mfa_token: string, code: string): Promise<LoginResult> {
+  return toLoginResult(await postJson("/api/auth/mfa/verify/", { mfa_token, code }));
+}
+
+/** Start 2FA enrolment (during login with mfa_token, or when signed in). */
+export async function startMfaSetup(
+  mfa_token?: string,
+): Promise<{ secret: string; otpauth_uri: string }> {
+  return postJson("/api/auth/mfa/setup/", mfa_token ? { mfa_token } : {});
+}
+
+/** Confirm enrolment with a code; returns the one-time recovery codes. */
+export async function confirmMfaSetup(code: string, mfa_token?: string): Promise<LoginResult> {
+  return toLoginResult(
+    await postJson("/api/auth/mfa/enable/", mfa_token ? { mfa_token, code } : { code }),
+  );
+}
+
+export async function logout(): Promise<void> {
+  await fetch(`${API_BASE}/api/auth/logout/`, { method: "POST", credentials: CREDENTIALS }).catch(
+    () => undefined,
+  );
+}
+
+/*
+ * Refresh tokens are single-use (rotated and revoked on use), so concurrent
+ * 401s must share ONE refresh call; a second parallel refresh with the same
+ * cookie would be refused and sign the user out.
+ */
+let refreshing: Promise<boolean> | null = null;
+
+function tryRefresh(): Promise<boolean> {
+  if (!refreshing) {
+    refreshing = fetch(`${API_BASE}/api/auth/refresh/`, {
+      method: "POST",
+      credentials: CREDENTIALS,
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshing = null;
+      });
+  }
+  return refreshing;
+}
+
+/** Run a request; on 401 renew the session once and retry. */
+async function withRefresh(run: () => Promise<Response>): Promise<Response> {
+  let res = await run();
+  if (res.status === 401 && (await tryRefresh())) res = await run();
+  return res;
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const run = async (): Promise<Response> => {
+  const res = await withRefresh(() => {
     const headers = new Headers(init.headers);
     headers.set("Content-Type", "application/json");
-    if (tokens.access) headers.set("Authorization", `Bearer ${tokens.access}`);
-    return fetch(`${API_BASE}${path}`, { ...init, headers });
-  };
-
-  let res = await run();
-  if (res.status === 401 && (await tryRefresh())) {
-    res = await run();
-  }
+    return fetch(`${API_BASE}${path}`, { ...init, headers, credentials: CREDENTIALS });
+  });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
 }
 
-/** Multipart upload (FormData) with JWT — does NOT set Content-Type so the
- * browser adds the multipart boundary. */
+/** Multipart upload (FormData) — does NOT set Content-Type so the browser
+ * adds the multipart boundary. */
 export async function apiUpload<T>(
   path: string,
   formData: FormData,
   method = "POST",
 ): Promise<T> {
-  const run = async (): Promise<Response> => {
-    const headers = new Headers();
-    if (tokens.access) headers.set("Authorization", `Bearer ${tokens.access}`);
-    return fetch(`${API_BASE}${path}`, { method, headers, body: formData });
-  };
-  let res = await run();
-  if (res.status === 401 && (await tryRefresh())) res = await run();
+  const res = await withRefresh(() =>
+    fetch(`${API_BASE}${path}`, { method, body: formData, credentials: CREDENTIALS }),
+  );
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
 }
 
-/** Fetch a file with JWT auth and trigger a browser download. */
+/** Fetch a file with the session cookie and trigger a browser download. */
 export async function downloadFile(path: string, filename: string): Promise<void> {
-  const run = async (): Promise<Response> => {
-    const headers = new Headers();
-    if (tokens.access) headers.set("Authorization", `Bearer ${tokens.access}`);
-    return fetch(`${API_BASE}${path}`, { headers });
-  };
-  let res = await run();
-  if (res.status === 401 && (await tryRefresh())) res = await run();
+  const res = await withRefresh(() =>
+    fetch(`${API_BASE}${path}`, { credentials: CREDENTIALS }),
+  );
   if (!res.ok) throw new ApiError(res.status, await res.text().catch(() => null));
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

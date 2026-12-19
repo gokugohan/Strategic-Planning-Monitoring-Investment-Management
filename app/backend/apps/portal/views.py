@@ -3,8 +3,11 @@ gated to system admins (Spec §8.1/§7.1). Public read endpoints live in their
 own apps; this app owns the write/management surface for admins."""
 
 from rest_framework import viewsets
+from rest_framework.decorators import action
 
+from apps.accounts import mfa
 from apps.accounts.models import User
+from apps.accounts.views import revoke_all_refresh_tokens
 from apps.budget.models import FundingSource
 from apps.budget.serializers import FundingSourceSerializer
 from apps.organization.models import Ministry, Municipality, Sector
@@ -33,6 +36,15 @@ class UserAdminViewSet(AdminViewSet):
     filterset_fields = ["is_active", "ministry"]
     search_fields = ["email", "full_name"]
     ordering_fields = ["email", "created_at"]
+
+    @action(detail=True, methods=["post"], url_path="mfa-reset")
+    def mfa_reset(self, request, pk=None):
+        """Remove a user's 2FA (lost device). They re-enrol at next login if
+        2FA is mandatory for them. All their sessions are ended."""
+        user = self.get_object()
+        mfa.disable(user)
+        revoke_all_refresh_tokens(user)
+        return Response(self.get_serializer(user).data)
 
 
 class MinistryAdminViewSet(AdminViewSet):

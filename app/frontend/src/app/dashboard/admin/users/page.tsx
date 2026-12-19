@@ -15,6 +15,7 @@ interface PortalUser {
   role_codes: string[];
   is_active: boolean;
   is_staff: boolean;
+  mfa_enabled: boolean;
 }
 
 interface RoleOpt {
@@ -48,6 +49,19 @@ export default function AdminUsersPage() {
   const [editingId, setEditingId] = useState<number | "new" | null>(null);
   const [form, setForm] = useState({ ...EMPTY });
   const [saving, setSaving] = useState(false);
+
+  async function resetMfa(u: PortalUser) {
+    if (
+      !window.confirm(
+        `Reset two-factor authentication for ${u.email}?\n\n` +
+          "Use this only after confirming their identity (e.g. lost phone). " +
+          "All their sessions end; they set up 2FA again at next sign-in if it is required for their role.",
+      )
+    )
+      return;
+    await apiFetch(`/api/portal/users/${u.id}/mfa-reset/`, { method: "POST" });
+    await loadUsers();
+  }
 
   async function loadUsers() {
     const data = await apiFetch<Paginated<PortalUser>>("/api/portal/users/?page_size=200");
@@ -272,6 +286,7 @@ export default function AdminUsersPage() {
                   <th>Ministry</th>
                   <th>Roles</th>
                   <th>Active</th>
+                  <th>2FA</th>
                   <th></th>
                 </tr>
               </thead>
@@ -296,12 +311,29 @@ export default function AdminUsersPage() {
                       )}
                     </td>
                     <td>
+                      {u.mfa_enabled ? (
+                        <span className="badge bg-success">on</span>
+                      ) : (
+                        <span className="badge bg-light text-secondary border">off</span>
+                      )}
+                    </td>
+                    <td className="text-nowrap">
                       <button
                         className="btn btn-sm btn-outline-primary"
                         onClick={() => openEdit(u)}
+                        title="Edit"
                       >
                         <i className="bi bi-pencil" />
                       </button>
+                      {u.mfa_enabled && (
+                        <button
+                          className="btn btn-sm btn-outline-warning ms-1"
+                          onClick={() => resetMfa(u)}
+                          title="Reset two-factor authentication"
+                        >
+                          <i className="bi bi-shield-x" />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

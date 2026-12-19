@@ -9,14 +9,27 @@ import {
   type ReactNode,
 } from "react";
 
-import { apiFetch, login as apiLogin, tokens, type User } from "./api";
+import {
+  apiFetch,
+  confirmMfaSetup,
+  login as apiLogin,
+  logout as apiLogout,
+  verifyMfa as apiVerifyMfa,
+  type LoginResult,
+  type User,
+} from "./api";
 
 interface AuthState {
   user: User | null;
   loading: boolean;
   setUser: (user: User | null) => void;
-  signIn: (email: string, password: string) => Promise<void>;
-  signOut: () => void;
+  /** Password step. May ask for a 2FA code or 2FA enrolment instead of signing in. */
+  signIn: (email: string, password: string) => Promise<LoginResult>;
+  /** 2FA code (or recovery code) during login. */
+  verifyMfa: (mfaToken: string, code: string) => Promise<LoginResult>;
+  /** Finish mandatory 2FA enrolment during login. */
+  completeMfaSetup: (mfaToken: string, code: string) => Promise<LoginResult>;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
@@ -25,18 +38,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // The session is an httpOnly cookie we cannot read: ask the API who we are.
   useEffect(() => {
     let active = true;
     (async () => {
-      if (!tokens.access) {
-        setLoading(false);
-        return;
-      }
       try {
         const me = await apiFetch<User>("/api/auth/me/");
         if (active) setUser(me);
       } catch {
-        tokens.clear();
+        if (active) setUser(null);
       } finally {
         if (active) setLoading(false);
       }
@@ -46,18 +56,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const data = await apiLogin(email, password);
-    setUser(data.user);
+  const adopt = useCallback((result: LoginResult) => {
+    if (result.kind === "signed_in") setUser(result.user);
+    return result;
   }, []);
 
-  const signOut = useCallback(() => {
-    tokens.clear();
+  const signIn = useCallback(
+    async (email: string, password: string) => adopt(await apiLogin(email, password)),
+    [adopt],
+  );
+
+  const verifyMfa = useCallback(
+    async (mfaToken: string, code: string) => adopt(await apiVerifyMfa(mfaToken, code)),
+    [adopt],
+  );
+
+  const completeMfaSetup = useCallback(
+    async (mfaToken: string, code: string) => adopt(await confirmMfaSetup(code, mfaToken)),
+    [adopt],
+  );
+
+  const signOut = useCallback(async () => {
+    await apiLogout();
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, setUser, signIn, signOut }}>
+    <AuthContext.Provider
+      value={{ user, loading, setUser, signIn, verifyMfa, completeMfaSetup, signOut }}
+    >
       {children}
     </AuthContext.Provider>
   );
