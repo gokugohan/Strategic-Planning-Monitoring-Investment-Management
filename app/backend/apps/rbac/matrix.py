@@ -50,6 +50,13 @@ WRITE_RULES: dict[str, dict[str, Rule]] = {
         "sector_planner": Rule("CE", MINISTRY),
         "data_provider": Rule("CE", MINISTRY, own_only=True),
     },
+    # Implementation of approved projects: dates, milestones, progress reports
+    "project_monitoring": {
+        **_ADMINS,
+        "sector_planner": Rule("CED", MINISTRY),
+        "me_officer": Rule("CE", MINISTRY),
+        "data_provider": Rule("C", MINISTRY),  # field reports
+    },
     # Budget ceilings and funding sources (national budget framework)
     "budget_config": {**_ADMINS},
     # Budget allocations and expenditures

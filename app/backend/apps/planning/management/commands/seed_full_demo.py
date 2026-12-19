@@ -14,20 +14,21 @@ Dependencies (must run first):
     seed_roles → seed_org → seed_demo → seed_workflows
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from apps.budget.models import BudgetAllocation, BudgetCeiling, Expenditure, FundingSource
 from apps.datacollection.models import IndicatorValue
 from apps.indicators.models import Direction, Frequency, Indicator
 from apps.organization.models import Ministry, Municipality
 from apps.planning.models import Framework, Objective, Outcome, PlanStatus, Program, StrategicGoal
-from apps.proposals.models import ProjectProposal
+from apps.proposals.models import ProgressReport, ProjectMilestone, ProjectProposal
 from apps.workflow.engine import perform_transition, start_workflow
-from apps.workflow.models import WorkflowDefinition
+from apps.workflow.models import WorkflowDefinition, WorkflowTransition
 
 from .seed_demo import require_demo_seeding_allowed
 
@@ -666,7 +667,7 @@ PROPOSALS = [
         "estimated_cost": "800000.00",
         "priority_score": 72,
         "feasibility_notes": "Market study completed. Cooperative registered.",
-        "advance_to": "financial_review",
+        "advance_to": "approved",
         "actor_role": "financial_officer",
     },
     {
@@ -678,7 +679,7 @@ PROPOSALS = [
         "estimated_cost": "5600000.00",
         "priority_score": 80,
         "feasibility_notes": "Phase 1 completed. Technical specs ready for Phase 2.",
-        "advance_to": "submitted",
+        "advance_to": "approved",
         "actor_role": "sector_planner",
     },
     {
@@ -952,13 +953,13 @@ class Command(BaseCommand):
 
                 if created:
                     start_workflow(proposal, "project_proposal")
-                    # Advance through workflow states
-                    target_state = p.get("advance_to", "draft")
-                    actor_role = p.get("actor_role")
-                    if target_state != "draft" and actor_role:
-                        actor = User.objects.filter(roles__code=actor_role).first() or admin
-                        self._advance_proposal(proposal, target_state, actor)
                     proposal_count += 1
+                # Advance proposals still in draft (also repairs databases seeded
+                # before the advancement worked).
+                target_state = p.get("advance_to", "draft")
+                instance = proposal.instance
+                if instance and target_state != "draft" and instance.current_state.code == "draft":
+                    self._advance_proposal(proposal, target_state, admin)
 
             self.stdout.write(self.style.SUCCESS(f"    ✓ {proposal_count} proposals seeded"))
 
@@ -1042,6 +1043,12 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f"    ✓ {alloc_count} budget allocations seeded"))
 
+        # 11. Implementation of approved projects (stages, milestones, reports)
+        self.stdout.write("  Seeding project implementation...")
+        self.stdout.write(
+            self.style.SUCCESS(f"    ✓ {self._seed_implementation(admin, ministries, sources)} projects")
+        )
+
         self.stdout.write("")
         self.stdout.write(self.style.SUCCESS("✅ Full demo dataset seeded successfully!"))
         self.stdout.write(f"   Strategic Goals : {StrategicGoal.objects.count()}")
@@ -1053,8 +1060,10 @@ class Command(BaseCommand):
         self.stdout.write(f"   Proposals       : {ProjectProposal.objects.count()}")
         self.stdout.write(f"   Budget Allocs   : {BudgetAllocation.objects.count()}")
 
-    def _advance_proposal(self, proposal, target_state, actor):
-        """Walk the proposal through workflow transitions until it reaches target_state."""
+    def _advance_proposal(self, proposal, target_state, fallback):
+        """Walk the proposal through workflow transitions until it reaches
+        target_state, each step performed by a user holding a role that the
+        transition requires (so the history reads like a real review)."""
         TRANSITION_PATH = {
             "submitted": ["submit"],
             "technical_review": ["submit", "start_technical"],
@@ -1067,13 +1076,124 @@ class Command(BaseCommand):
         if not instance:
             return
         for t_code in transitions:
-            try:
-                perform_transition(instance, t_code, actor, comment="Seeded by seed_full_demo")
-                instance.refresh_from_db()
-                if instance.current_state.code == target_state:
-                    break
-            except Exception:
-                break  # Stop if transition not possible (wrong state)
+            transition = WorkflowTransition.objects.filter(
+                definition_id=instance.definition_id, code=t_code
+            ).first()
+            roles = (transition.required_roles if transition else None) or []
+            actor = (
+                User.objects.filter(roles__code__in=roles, is_active=True).first()
+                if roles
+                else None
+            ) or fallback
+            perform_transition(instance, t_code, actor, comment="Seeded by seed_full_demo")
+            instance.refresh_from_db()
+            if instance.current_state.code == target_state:
+                break
+
+    def _seed_implementation(self, admin, ministries, sources):
+        """Dates are relative to today so the three demo projects keep showing
+        one of each schedule status: on track, delayed and at risk."""
+        today = timezone.localdate()
+
+        def d(days):
+            return today + timedelta(days=days)
+
+        plans = {
+            # Road: construction, progress in line with time elapsed -> on track
+            "PROP-001": {
+                "dates": (d(-300), d(250), d(-290)),
+                "milestones": [
+                    ("Detailed design approved", "design", d(-230), d(-232)),
+                    ("Works contract awarded", "procurement", d(-150), d(-140)),
+                    ("50% of pavement laid", "construction", d(40), None),
+                    ("Road handed over", "construction", d(250), None),
+                ],
+                "reports": [
+                    (d(-240), "design", 8, "Design consultant mobilised; surveys complete.", ""),
+                    (d(-160), "procurement", 18, "Tender evaluation finished.", "Award delayed 10 days by bid clarifications."),
+                    (d(-70), "construction", 34, "Earthworks on km 0–20 complete.", ""),
+                    (d(-10), "construction", 47, "Base course laid on km 0–18.", "Rainy season expected to slow works from January."),
+                ],
+                "allocation": None,  # already funded by the road allocation above
+            },
+            # Electrification: tender milestone missed -> delayed
+            "PROP-004": {
+                "dates": (d(-200), d(400), d(-170)),
+                "milestones": [
+                    ("Technical specifications final", "design", d(-120), d(-118)),
+                    ("Tender awarded", "procurement", d(-45), None),
+                    ("First 4 sucos connected", "construction", d(150), None),
+                ],
+                "reports": [
+                    (d(-150), "design", 5, "Load survey of 12 sucos complete.", ""),
+                    (d(-30), "procurement", 9, "Tender re-issued.", "First tender returned no compliant bids; award now expected in two months."),
+                ],
+                "allocation": ("mpw", "Rural Electrification Phase 2 FY2026", "1500000.00", [("200000.00", -60, "Design and tender costs")]),
+            },
+            # Coffee value chain: behind the time elapsed -> at risk
+            "PROP-003": {
+                "dates": (d(-150), d(60), d(-140)),
+                "milestones": [
+                    ("Processing equipment delivered", "procurement", d(-60), d(-55)),
+                    ("Cooperative staff trained", "implementation", d(30), None),
+                ],
+                "reports": [
+                    (d(-100), "procurement", 15, "Equipment ordered from supplier.", ""),
+                    (d(-20), "implementation", 40, "Pulping station installed in Letefoho.", "Training postponed: trainer availability."),
+                ],
+                "allocation": ("maf", "Ermera Coffee Value Chain FY2026", "800000.00", [("450000.00", -50, "Processing equipment")]),
+            },
+        }
+
+        seeded = 0
+        for code, plan in plans.items():
+            project = ProjectProposal.objects.filter(code=code).first()
+            if not project or project.progress_reports.exists():
+                continue
+            inst = project.instance
+            if not inst or not inst.current_state.is_approved:
+                continue
+            planned_start, planned_end, actual_start = plan["dates"]
+            project.planned_start, project.planned_end = planned_start, planned_end
+            project.actual_start = actual_start
+            project.save(update_fields=["planned_start", "planned_end", "actual_start", "updated_at"])
+            for title, stage, due, done in plan["milestones"]:
+                ProjectMilestone.objects.create(
+                    project=project, title=title, stage=stage, due_date=due, completed_on=done
+                )
+            for when, stage, pct, summary, issues in plan["reports"]:
+                ProgressReport.objects.create(
+                    project=project,
+                    report_date=when,
+                    stage=stage,
+                    physical_progress=pct,
+                    summary=summary,
+                    issues=issues,
+                    recorded_by=admin,
+                )
+            if plan["allocation"] and sources.get("government"):
+                ministry_code, title, amount, spends = plan["allocation"]
+                ministry = ministries.get(ministry_code) or project.ministry
+                alloc, _ = BudgetAllocation.objects.get_or_create(
+                    title=title,
+                    ministry=ministry,
+                    fiscal_year=today.year,
+                    defaults={
+                        "amount": amount,
+                        "funding_source": sources["government"],
+                        "proposal": project,
+                        "created_by": admin,
+                    },
+                )
+                for spent, days, desc in spends:
+                    Expenditure.objects.get_or_create(
+                        allocation=alloc,
+                        date=d(days),
+                        amount=spent,
+                        defaults={"description": desc, "recorded_by": admin},
+                    )
+            seeded += 1
+        return seeded
 
     def _purge(self):
         """Delete all demo planning/budget/indicator data. Users are NOT deleted."""
@@ -1087,6 +1207,11 @@ class Command(BaseCommand):
 
         counts["Indicators"] = Indicator.objects.count()
         Indicator.objects.all().delete()
+
+        counts["ProgressReports"] = ProgressReport.all_objects.count()
+        ProgressReport.all_objects.all().delete()
+        counts["Milestones"] = ProjectMilestone.all_objects.count()
+        ProjectMilestone.all_objects.all().delete()
 
         counts["Expenditures"] = Expenditure.objects.count()
         Expenditure.objects.all().delete()

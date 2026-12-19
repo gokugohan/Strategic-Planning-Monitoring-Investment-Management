@@ -18,7 +18,8 @@ export type Resource =
   | "proposal"
   | "budget_config"
   | "budget_entry"
-  | "document";
+  | "document"
+  | "project_monitoring";
 
 export type Scope = "national" | "ministry" | null;
 
