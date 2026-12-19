@@ -2,6 +2,8 @@ from rest_framework import exceptions, serializers
 from rest_framework_simplejwt.serializers import TokenObtainSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.rbac.matrix import permissions_for
+
 from . import lockout
 from .mfa import mfa_required_for
 from .models import User
@@ -10,6 +12,7 @@ from .models import User
 class UserSerializer(serializers.ModelSerializer):
     role_codes = serializers.SerializerMethodField()
     mfa_required = serializers.SerializerMethodField()
+    permissions = serializers.SerializerMethodField()
     ministry_name = serializers.CharField(source="ministry.name", default=None, read_only=True)
 
     class Meta:
@@ -27,6 +30,7 @@ class UserSerializer(serializers.ModelSerializer):
             "is_superuser",
             "mfa_enabled",
             "mfa_required",
+            "permissions",
         ]
         read_only_fields = [
             "id",
@@ -40,7 +44,11 @@ class UserSerializer(serializers.ModelSerializer):
             "is_superuser",
             "mfa_enabled",
             "mfa_required",
+            "permissions",
         ]
+
+    def get_permissions(self, obj):
+        return permissions_for(obj)
 
     def get_mfa_required(self, obj):
         return mfa_required_for(obj)

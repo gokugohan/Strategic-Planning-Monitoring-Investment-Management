@@ -167,6 +167,9 @@ class MFAEnableView(APIView):
 
 
 class MFADisableView(APIView):
+    # Own-account endpoint: open to every signed-in user, including external
+    # roles that the default HasInternalAccess would refuse.
+    permission_classes = [IsAuthenticated]
     """Turn 2FA off (password + current code). Not allowed where 2FA is mandatory."""
 
     @extend_schema(request=MFADisableSerializer)
@@ -191,6 +194,9 @@ class MFADisableView(APIView):
 
 
 class MFARecoveryCodesView(APIView):
+    # Own-account endpoint: open to every signed-in user, including external
+    # roles that the default HasInternalAccess would refuse.
+    permission_classes = [IsAuthenticated]
     """Replace all recovery codes (requires a current code)."""
 
     @extend_schema(request=MFACodeSerializer)
@@ -241,6 +247,9 @@ class LogoutView(PublicAuthView):
 
 
 class MeView(RetrieveUpdateAPIView):
+    # Own-account endpoint: open to every signed-in user, including external
+    # roles that the default HasInternalAccess would refuse.
+    permission_classes = [IsAuthenticated]
     serializer_class = UserSerializer
 
     @extend_schema(responses=UserSerializer)

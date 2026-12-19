@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
 
 interface Ministry {
@@ -40,6 +41,14 @@ const STATUSES = [
 ];
 
 export default function PlanningPage() {
+  const { can, ministryChoices, ownMinistry } = useCan();
+  const canCreate = can("planning", "create");
+  // Opening the form preselects the user's own ministry (the only choice for
+  // ministry-scoped roles).
+  const toggleForm = () => {
+    setShowForm((s) => !s);
+    if (ministry === "" && ownMinistry !== null) setMinistry(ownMinistry);
+  };
   const { t } = useI18n();
   const [goals, setGoals] = useState<StrategicGoal[]>([]);
   const [ministries, setMinistries] = useState<Ministry[]>([]);
@@ -171,12 +180,14 @@ export default function PlanningPage() {
           <Link href="/dashboard/planning/results-chain" className="btn btn-outline-primary">
             <i className="bi bi-diagram-3 me-1" /> Results Chain
           </Link>
-          <button
-            onClick={() => setShowForm((s) => !s)}
-            className="btn btn-primary"
-          >
-            {showForm ? t("common.cancel") : t("planning.new")}
-          </button>
+          {canCreate && (
+            <button
+              onClick={toggleForm}
+              className="btn btn-primary"
+            >
+              {showForm ? t("common.cancel") : t("planning.new")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -220,7 +231,7 @@ export default function PlanningPage() {
                   required
                 >
                   <option value="">—</option>
-                  {ministries.map((m) => (
+                  {ministryChoices("planning", ministries).map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
                     </option>

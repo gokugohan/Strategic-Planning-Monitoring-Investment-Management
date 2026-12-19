@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
 
 interface Ministry {
@@ -51,6 +52,14 @@ const DIRECTIONS = [
 ];
 
 export default function IndicatorsPage() {
+  const { can, ministryChoices, ownMinistry } = useCan();
+  const canCreate = can("indicator", "create");
+  // Opening the form preselects the user's own ministry (the only choice for
+  // ministry-scoped roles).
+  const toggleForm = () => {
+    setShowForm((s) => !s);
+    if (ministry === "" && ownMinistry !== null) setMinistry(ownMinistry);
+  };
   const { t } = useI18n();
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [ministries, setMinistries] = useState<Ministry[]>([]);
@@ -210,9 +219,11 @@ export default function IndicatorsPage() {
     <div>
       <div className="d-flex align-items-center justify-content-between mb-4">
         <h1 className="h3 fw-semibold mb-0">{t("indicators.title")}</h1>
-        <button onClick={() => setShowForm((s) => !s)} className="btn btn-primary">
-          {showForm ? t("common.cancel") : t("indicators.new")}
-        </button>
+        {canCreate && (
+          <button onClick={toggleForm} className="btn btn-primary">
+            {showForm ? t("common.cancel") : t("indicators.new")}
+          </button>
+        )}
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
@@ -289,7 +300,7 @@ export default function IndicatorsPage() {
                   required
                 >
                   <option value="">—</option>
-                  {ministries.map((m) => (
+                  {ministryChoices("indicator", ministries).map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
                     </option>

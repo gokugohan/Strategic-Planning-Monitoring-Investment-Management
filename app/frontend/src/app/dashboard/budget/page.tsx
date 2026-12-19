@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
 
 interface Ministry {
@@ -42,6 +43,14 @@ function execBarClass(rate: number | null): string {
 }
 
 export default function BudgetPage() {
+  const { can, ministryChoices, ownMinistry } = useCan();
+  const canCreate = can("budget_entry", "create");
+  // Opening the form preselects the user's own ministry (the only choice for
+  // ministry-scoped roles).
+  const toggleForm = () => {
+    setShowForm((s) => !s);
+    if (ministry === "" && ownMinistry !== null) setMinistry(ownMinistry);
+  };
   const { t } = useI18n();
   const [allocations, setAllocations] = useState<Allocation[]>([]);
   const [ministries, setMinistries] = useState<Ministry[]>([]);
@@ -202,9 +211,11 @@ export default function BudgetPage() {
     <div>
       <div className="d-flex align-items-center justify-content-between mb-4">
         <h1 className="h3 fw-semibold mb-0">{t("budget.title")}</h1>
-        <button onClick={() => setShowForm((s) => !s)} className="btn btn-primary">
-          {showForm ? t("common.cancel") : t("budget.new")}
-        </button>
+        {canCreate && (
+          <button onClick={toggleForm} className="btn btn-primary">
+            {showForm ? t("common.cancel") : t("budget.new")}
+          </button>
+        )}
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
@@ -231,7 +242,7 @@ export default function BudgetPage() {
                   required
                 >
                   <option value="">—</option>
-                  {ministries.map((m) => (
+                  {ministryChoices("budget_entry", ministries).map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
                     </option>
@@ -362,12 +373,14 @@ export default function BudgetPage() {
                           </span>
                         </td>
                         <td>
-                          <button
-                            className="btn btn-sm btn-outline-primary"
-                            onClick={() => setExpenseFor(expenseFor === a.id ? null : a.id)}
-                          >
-                            {t("budget.recordExpense")}
-                          </button>
+                          {can("budget_entry", "create") && (
+                            <button
+                              className="btn btn-sm btn-outline-primary"
+                              onClick={() => setExpenseFor(expenseFor === a.id ? null : a.id)}
+                            >
+                              {t("budget.recordExpense")}
+                            </button>
+                          )}
                         </td>
                       </tr>
                       {expenseFor === a.id && (

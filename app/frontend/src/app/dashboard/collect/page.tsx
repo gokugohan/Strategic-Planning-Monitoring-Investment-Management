@@ -11,6 +11,7 @@ import {
   type QueuedRecord,
 } from "@/lib/offlineQueue";
 import { useI18n } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
 
 interface SyncResult {
   client_uuid?: string;
@@ -19,6 +20,8 @@ interface SyncResult {
 }
 
 export default function CollectPage() {
+  const { can } = useCan();
+  const canEnter = can("indicator_value", "create");
   const { t } = useI18n();
   const [online, setOnline] = useState(true);
   const [indicators, setIndicators] = useState<CachedIndicator[]>([]);
@@ -146,101 +149,108 @@ export default function CollectPage() {
 
       {message && <div className="alert alert-info py-2 small">{message}</div>}
 
-      <form onSubmit={onAdd} className="card mb-4">
-        <div className="card-body">
-          <div className="row g-3 align-items-end">
-            <div className="col-12 col-md-4">
-              <label className="form-label">{t("collect.indicator")}</label>
-              <select
-                value={indicatorId}
-                onChange={(e) => {
-                  setIndicatorId(e.target.value ? Number(e.target.value) : "");
-                  setDimension("");
-                  setCategory("");
-                }}
-                className="form-select"
-                required
-              >
-                <option value="">—</option>
-                {indicators.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.code} — {i.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="col-6 col-md-2">
-              <label className="form-label">{t("me.field.year")}</label>
-              <input
-                type="number"
-                required
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                className="form-control"
-              />
-            </div>
-            <div className="col-6 col-md-2">
-              <label className="form-label">{t("me.field.quarter")}</label>
-              <select
-                value={quarter}
-                onChange={(e) => setQuarter(e.target.value)}
-                className="form-select"
-              >
-                <option value="">—</option>
-                <option value="1">Q1</option>
-                <option value="2">Q2</option>
-                <option value="3">Q3</option>
-                <option value="4">Q4</option>
-              </select>
-            </div>
-            <div className="col-6 col-md-2">
-              <label className="form-label">{t("me.field.dimension")}</label>
-              <select
-                value={dimension}
-                onChange={(e) => {
-                  setDimension(e.target.value);
-                  if (!e.target.value) setCategory("");
-                }}
-                className="form-select"
-              >
-                <option value="">Total</option>
-                {(selected?.disaggregations || []).map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {dimension && (
-              <div className="col-6 col-md-2">
-                <label className="form-label">{t("me.field.category")}</label>
-                <input
+      {canEnter ? (
+        <form onSubmit={onAdd} className="card mb-4">
+          <div className="card-body">
+            <div className="row g-3 align-items-end">
+              <div className="col-12 col-md-4">
+                <label className="form-label">{t("collect.indicator")}</label>
+                <select
+                  value={indicatorId}
+                  onChange={(e) => {
+                    setIndicatorId(e.target.value ? Number(e.target.value) : "");
+                    setDimension("");
+                    setCategory("");
+                  }}
+                  className="form-select"
                   required
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {indicators.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.code} — {i.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-6 col-md-2">
+                <label className="form-label">{t("me.field.year")}</label>
+                <input
+                  type="number"
+                  required
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
                   className="form-control"
                 />
               </div>
-            )}
-            <div className="col-6 col-md-2">
-              <label className="form-label">{t("me.field.value")}</label>
-              <input
-                type="number"
-                step="any"
-                required
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                className="form-control"
-              />
-            </div>
-            <div className="col-12">
-              <button type="submit" className="btn btn-primary">
-                {t("collect.add")}
-              </button>
+              <div className="col-6 col-md-2">
+                <label className="form-label">{t("me.field.quarter")}</label>
+                <select
+                  value={quarter}
+                  onChange={(e) => setQuarter(e.target.value)}
+                  className="form-select"
+                >
+                  <option value="">—</option>
+                  <option value="1">Q1</option>
+                  <option value="2">Q2</option>
+                  <option value="3">Q3</option>
+                  <option value="4">Q4</option>
+                </select>
+              </div>
+              <div className="col-6 col-md-2">
+                <label className="form-label">{t("me.field.dimension")}</label>
+                <select
+                  value={dimension}
+                  onChange={(e) => {
+                    setDimension(e.target.value);
+                    if (!e.target.value) setCategory("");
+                  }}
+                  className="form-select"
+                >
+                  <option value="">Total</option>
+                  {(selected?.disaggregations || []).map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {dimension && (
+                <div className="col-6 col-md-2">
+                  <label className="form-label">{t("me.field.category")}</label>
+                  <input
+                    required
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="form-control"
+                  />
+                </div>
+              )}
+              <div className="col-6 col-md-2">
+                <label className="form-label">{t("me.field.value")}</label>
+                <input
+                  type="number"
+                  step="any"
+                  required
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  className="form-control"
+                />
+              </div>
+              <div className="col-12">
+                <button type="submit" className="btn btn-primary">
+                  {t("collect.add")}
+                </button>
+              </div>
             </div>
           </div>
+        </form>
+      ) : (
+        <div className="alert alert-secondary small">
+          <i className="bi bi-info-circle me-2" />
+          Your role can view collected data but not enter values.
         </div>
-      </form>
+      )}
 
       <div className="d-flex align-items-center justify-content-between mb-2">
         <h2 className="h5 mb-0">
