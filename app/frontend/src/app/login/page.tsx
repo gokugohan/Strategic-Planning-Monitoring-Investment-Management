@@ -4,33 +4,87 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
 
+import {
+  ErrorAlert,
+  MfaCodeForm,
+  MfaEnrolForm,
+  RecoveryCodes,
+  mfaErrorMessage,
+} from "@/components/auth/Mfa";
+import { ApiError, startMfaSetup, type LoginResult } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 
 export default function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, verifyMfa, completeMfaSetup } = useAuth();
   const { t } = useI18n();
   const { settings } = useSettings();
   const router = useRouter();
-  const [email, setEmail] = useState("admin@spimis.tl");
-  const [password, setPassword] = useState("password");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Login steps: password -> (2FA code | 2FA enrolment -> recovery codes) -> dashboard
+  const [step, setStep] = useState<"password" | "code" | "setup" | "codes">("password");
+  const [mfaToken, setMfaToken] = useState("");
+  const [enrol, setEnrol] = useState<{ secret: string; otpauth_uri: string } | null>(null);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function restart(message = "") {
+    setStep("password");
+    setMfaToken("");
+    setEnrol(null);
+    setPassword("");
+    setError(message);
+  }
+
+  async function handle(result: LoginResult) {
+    if (result.kind === "mfa_required") {
+      setMfaToken(result.mfa_token);
+      setStep("code");
+    } else if (result.kind === "mfa_setup_required") {
+      setMfaToken(result.mfa_token);
+      setEnrol(await startMfaSetup(result.mfa_token));
+      setStep("setup");
+    } else if (result.recovery_codes?.length) {
+      setRecoveryCodes(result.recovery_codes);
+      setStep("codes");
+    } else {
+      if (result.recovery_codes_remaining !== undefined && result.recovery_codes_remaining <= 3) {
+        window.alert(t("mfa.lowCodes"));
+      }
+      router.replace("/dashboard");
+    }
+  }
+
+  async function run(action: () => Promise<void>, onError: (err: unknown) => string) {
     setError("");
     setBusy(true);
     try {
-      await signIn(email, password);
-      router.replace("/dashboard");
-    } catch {
-      setError(t("login.error"));
+      await action();
+    } catch (err) {
+      const message = onError(err);
+      if (err instanceof ApiError && err.status === 401 && step !== "password") restart(message);
+      else setError(message);
     } finally {
       setBusy(false);
     }
   }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    run(
+      async () => handle(await signIn(email, password)),
+      (err) =>
+        err instanceof ApiError && err.status === 429
+          ? ((err.data as { detail?: string })?.detail ?? t("login.locked"))
+          : t("login.error"),
+    );
+  }
+
+  const stepTitle =
+    step === "code" ? t("mfa.codeTitle") : step === "setup" ? t("mfa.setupTitle") : null;
 
   return (
     <main className="container-fluid min-vh-100 p-0" style={{ backgroundColor: "#f8fafc" }}>
@@ -105,11 +159,66 @@ export default function LoginPage() {
               <p className="fs-6" style={{ color: "#64748b" }}>{t("login.title")}</p>
             </div>
 
+            {stepTitle && (
+              <div className="mb-4">
+                <h3 className="h5 fw-bold mb-1" style={{ color: "#0f172a" }}>
+                  <i className="bi bi-shield-lock me-2" />
+                  {stepTitle}
+                </h3>
+                <p className="small mb-0" style={{ color: "#64748b" }}>
+                  {step === "code" ? t("mfa.codeHelp") : t("mfa.setupRequired")}
+                </p>
+              </div>
+            )}
+
+            {step === "code" && (
+              <MfaCodeForm
+                busy={busy}
+                error={error}
+                onSubmit={(code) =>
+                  run(async () => handle(await verifyMfa(mfaToken, code)), (err) => mfaErrorMessage(err, t))
+                }
+              />
+            )}
+
+            {step === "setup" && enrol && (
+              <MfaEnrolForm
+                secret={enrol.secret}
+                otpauthUri={enrol.otpauth_uri}
+                busy={busy}
+                error={error}
+                onConfirm={(code) =>
+                  run(
+                    async () => handle(await completeMfaSetup(mfaToken, code)),
+                    (err) => mfaErrorMessage(err, t),
+                  )
+                }
+              />
+            )}
+
+            {step === "codes" && (
+              <RecoveryCodes codes={recoveryCodes} onDone={() => router.replace("/dashboard")} />
+            )}
+
+            {(step === "code" || step === "setup") && (
+              <button
+                type="button"
+                className="btn btn-link w-100 small text-decoration-none"
+                style={{ color: "#64748b" }}
+                onClick={() => restart()}
+              >
+                <i className="bi bi-arrow-left me-1" />
+                {t("mfa.back")}
+              </button>
+            )}
+
+            {step === "password" && (
             <form onSubmit={onSubmit}>
               <div className="form-floating mb-3">
                 <input
                   type="email"
                   required
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="form-control"
@@ -124,6 +233,7 @@ export default function LoginPage() {
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="form-control"
@@ -134,12 +244,7 @@ export default function LoginPage() {
                 <label htmlFor="passwordInput" style={{ color: "#64748b" }}>{t("login.password")}</label>
               </div>
 
-              {error && (
-                <div className="alert py-2 small mb-4 border-0 rounded-3" style={{ backgroundColor: "#fef2f2", color: "#991b1b" }}>
-                  <i className="bi bi-exclamation-circle me-2"></i>
-                  {error}
-                </div>
-              )}
+              <ErrorAlert message={error} />
 
               <button 
                 type="submit" 
@@ -155,6 +260,7 @@ export default function LoginPage() {
                 {busy ? t("common.loading") : t("login.submit")}
               </button>
             </form>
+            )}
             
             <div className="text-center mt-5 small" style={{ color: "#94a3b8" }}>
               &copy; {new Date().getFullYear()} {settings.portal_name}. All rights reserved.
