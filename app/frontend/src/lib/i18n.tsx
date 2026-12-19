@@ -31,6 +31,7 @@ const messages: Record<Locale, Dict> = {
     "nav.indicators": "Indicators",
     "nav.proposals": "Project Proposals",
     "nav.budget": "Budget",
+    "nav.projects": "Projects",
     "nav.me": "M&E",
     "nav.reports": "Reports",
     "nav.documents": "Documents",

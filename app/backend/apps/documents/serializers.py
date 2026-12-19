@@ -113,6 +113,9 @@ class DocumentCreateSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     {"entity_type": "Use 'app_label.model' for an existing model."}
                 ) from exc
+            model_class = attrs["_content_type"].model_class()
+            if model_class is None or not model_class._default_manager.filter(pk=entity_id).exists():
+                raise serializers.ValidationError({"entity_id": "No such record to link to."})
         return attrs
 
     def create(self, validated):

@@ -1,0 +1,210 @@
+"use client";
+
+/*
+ * Investment project registry (Spec §8.9): approved proposals under
+ * implementation, with stage, physical and financial progress and schedule status.
+ */
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+
+import { ProgressBar, ScheduleBadge, StageStepper } from "@/components/projects/ProjectBits";
+import { apiFetch, type Paginated } from "@/lib/api";
+import { SCHEDULE_META, day, money, type Project, type ScheduleStatus } from "@/lib/projects";
+
+const STATUS_ORDER: ScheduleStatus[] = ["delayed", "at_risk", "on_track", "not_started", "completed"];
+
+export default function ProjectsPage() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState<ScheduleStatus | "">("");
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    apiFetch<Paginated<Project>>("/api/projects/?page_size=1000")
+      .then((d) => setProjects(d.results))
+      .catch(() => setError("Failed to load projects."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(STATUS_ORDER.map((s) => [s, 0])) as Record<ScheduleStatus, number>;
+    projects.forEach((p) => (c[p.schedule.status] += 1));
+    return c;
+  }, [projects]);
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return projects
+      .filter((p) => !status || p.schedule.status === status)
+      .filter((p) => !q || `${p.code} ${p.title} ${p.ministry_name}`.toLowerCase().includes(q))
+      .sort(
+        (a, b) =>
+          STATUS_ORDER.indexOf(a.schedule.status) - STATUS_ORDER.indexOf(b.schedule.status) ||
+          b.schedule.days_late - a.schedule.days_late ||
+          a.code.localeCompare(b.code),
+      );
+  }, [projects, status, search]);
+
+  const totals = useMemo(
+    () => ({
+      allocated: projects.reduce((s, p) => s + Number(p.allocated), 0),
+      spent: projects.reduce((s, p) => s + Number(p.spent), 0),
+    }),
+    [projects],
+  );
+
+  return (
+    <div>
+      <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <h1 className="h4 mb-1">Investment projects</h1>
+          <p className="text-secondary small mb-0">
+            Approved proposals under implementation. Stage and physical progress come from field
+            reports; spending from recorded expenditures.
+          </p>
+        </div>
+      </div>
+
+      <div className="row g-2 mb-3">
+        {STATUS_ORDER.map((s) => {
+          const meta = SCHEDULE_META[s];
+          const active = status === s;
+          return (
+            <div key={s} className="col-6 col-md">
+              <button
+                type="button"
+                className={`card w-100 text-start h-100 ${active ? `border-${meta.tone}` : ""}`}
+                aria-pressed={active}
+                onClick={() => setStatus(active ? "" : s)}
+              >
+                <span className="card-body py-2 px-3 d-block">
+                  <span className="d-block small text-secondary">
+                    <i className={`bi ${meta.icon} text-${meta.tone} me-1`} aria-hidden="true" />
+                    {meta.label}
+                  </span>
+                  <span className="h4 mb-0 d-block">{counts[s]}</span>
+                </span>
+              </button>
+            </div>
+          );
+        })}
+        <div className="col-12 col-md">
+          <div className="card h-100">
+            <div className="card-body py-2 px-3">
+              <span className="d-block small text-secondary">Spent of allocated</span>
+              <span className="h5 mb-0 d-block">
+                {money(totals.spent)} <span className="text-secondary small">/ {money(totals.allocated)}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header bg-transparent d-flex flex-wrap gap-2 align-items-center">
+          <label className="visually-hidden" htmlFor="project-search">
+            Search projects
+          </label>
+          <input
+            id="project-search"
+            className="form-control form-control-sm"
+            style={{ maxWidth: 280 }}
+            placeholder="Search code, title or ministry"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {status && (
+            <button type="button" className="btn btn-sm btn-link" onClick={() => setStatus("")}>
+              Clear filter: {SCHEDULE_META[status].label}
+            </button>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="card-body text-secondary small">Loading…</div>
+        ) : error ? (
+          <div className="card-body">
+            <div className="alert alert-danger mb-0">{error}</div>
+          </div>
+        ) : shown.length === 0 ? (
+          <div className="card-body text-secondary small">
+            {projects.length === 0
+              ? "No approved projects yet. A proposal appears here once it is approved."
+              : "No projects match the filter."}
+          </div>
+        ) : (
+          <div className="table-responsive">
+            <table className="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Project</th>
+                  <th scope="col">Stage</th>
+                  <th scope="col" style={{ minWidth: 200 }}>
+                    Progress
+                  </th>
+                  <th scope="col">Schedule</th>
+                  <th scope="col">Next milestone</th>
+                  <th scope="col" className="text-end">
+                    Spent / allocated
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <Link href={`/dashboard/projects/${p.id}`} className="fw-medium">
+                        {p.title}
+                      </Link>
+                      <span className="d-block small text-secondary">
+                        {p.code} · {p.ministry_name}
+                        {p.municipality_name ? ` · ${p.municipality_name}` : ""}
+                      </span>
+                    </td>
+                    <td className="text-nowrap">
+                      <StageStepper stage={p.stage} compact />
+                    </td>
+                    <td>
+                      <ProgressBar
+                        label="Physical"
+                        value={p.physical_progress}
+                        marker={p.schedule.expected_progress}
+                        markerLabel={`Expected by now: ${p.schedule.expected_progress}%`}
+                      />
+                      <ProgressBar label="Financial" value={p.financial_progress} />
+                    </td>
+                    <td>
+                      <ScheduleBadge schedule={p.schedule} />
+                      {p.schedule.overdue_milestones > 0 && (
+                        <span className="d-block small text-secondary mt-1">
+                          {p.schedule.overdue_milestones} overdue milestone
+                          {p.schedule.overdue_milestones === 1 ? "" : "s"}
+                        </span>
+                      )}
+                    </td>
+                    <td className="small">
+                      {p.next_milestone ? (
+                        <>
+                          {p.next_milestone.title}
+                          <span className="d-block text-secondary">{day(p.next_milestone.due_date)}</span>
+                        </>
+                      ) : (
+                        <span className="text-secondary">—</span>
+                      )}
+                    </td>
+                    <td className="text-end text-nowrap small">
+                      {money(p.spent)}
+                      <span className="d-block text-secondary">of {money(p.allocated)}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
