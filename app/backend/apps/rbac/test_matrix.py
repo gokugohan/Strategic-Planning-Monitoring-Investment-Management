@@ -292,3 +292,26 @@ def test_public_user_has_no_internal_access(api_client, world):
     api_client.force_authenticate(user)
     for path in ["/api/dashboard/summary/", "/api/ministries/", "/api/reports/", "/api/me-progress/"]:
         assert api_client.get(path).status_code in (403, 404), path
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("role", ROLES)
+def test_me_reports_permissions_matching_matrix(api_client, world, role):
+    """The UI hides actions using /me; it must say exactly what the server allows."""
+    api_client.force_authenticate(_user(role, world))
+    resp = api_client.get("/api/auth/me/")
+    if role == "public_user":
+        assert resp.status_code == 200  # own profile is always readable
+    perms = resp.data["permissions"]
+    mapping = {
+        "goal": "planning", "program": "program", "indicator": "indicator",
+        "indicator_value": "indicator_value", "proposal": "proposal",
+        "budget_ceiling": "budget_config", "allocation": "budget_entry", "document": "document",
+    }
+    scope_name = {N: "national", M: "ministry"}
+    for res, key in mapping.items():
+        actions, scope, own_only = _rule(res, role)
+        for letter, action in (("C", "create"), ("E", "edit"), ("D", "delete")):
+            expected = scope_name[scope] if letter in actions else None
+            assert perms[key][action] == expected, (role, key, action)
+        assert perms[key]["own_only"] == own_only
