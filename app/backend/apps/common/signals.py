@@ -139,6 +139,7 @@ def _write_log(action, instance, changes=None):
         entity=_label(instance),
         entity_id=str(instance.pk),
         changes=changes or {},
+        reason=getattr(instance, "_change_reason", "") or "",
         ip_address=_get_ip(),
         user_agent=_get_ua(),
     )

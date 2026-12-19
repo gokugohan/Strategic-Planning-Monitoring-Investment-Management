@@ -37,12 +37,30 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
         # UniqueTogetherValidator catches duplicate annual rows reliably).
         validators = []
 
+    # Once recorded, a value stays attached to its indicator, period and
+    # disaggregation; only the number itself may be corrected (with a reason).
+    # A value recorded against the wrong period is deleted and re-entered.
+    IMMUTABLE_ON_UPDATE = ("indicator", "period_year", "period_quarter", "dimension", "category")
+
     def validate_period_quarter(self, value):
         if value is not None and not (1 <= value <= 4):
             raise serializers.ValidationError("Quarter must be between 1 and 4.")
         return value
 
     def validate(self, attrs):
+        if self.instance is not None:
+            changed = [
+                f
+                for f in self.IMMUTABLE_ON_UPDATE
+                if f in attrs and attrs[f] != getattr(self.instance, f)
+            ]
+            if changed:
+                raise serializers.ValidationError(
+                    {
+                        f: ["Cannot be changed on a recorded value; delete it and re-enter."]
+                        for f in changed
+                    }
+                )
         indicator = attrs.get("indicator") or getattr(self.instance, "indicator", None)
         period_year = attrs.get("period_year", getattr(self.instance, "period_year", None))
         period_quarter = attrs.get("period_quarter", getattr(self.instance, "period_quarter", None))

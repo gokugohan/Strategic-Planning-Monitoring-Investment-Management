@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
@@ -448,7 +449,7 @@ export default function IndicatorsPage() {
                     <tr key={i.id}>
                       <td className="text-nowrap fw-medium">{i.code}</td>
                       <td>
-                        {i.name}
+                        <Link href={`/dashboard/indicators/${i.id}`}>{i.name}</Link>
                         {i.goal_title && (
                           <span className="d-block text-secondary small">{i.goal_title}</span>
                         )}

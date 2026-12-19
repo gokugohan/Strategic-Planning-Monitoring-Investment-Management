@@ -134,6 +134,9 @@ class AuditLog(models.Model):
     entity = models.CharField(max_length=128)
     entity_id = models.CharField(max_length=64, blank=True)
     changes = models.JSONField(default=dict, blank=True)
+    # Why the change was made, when the caller gave one (required for edits and
+    # deletions of recorded indicator values).
+    reason = models.CharField(max_length=500, blank=True, default="")
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
