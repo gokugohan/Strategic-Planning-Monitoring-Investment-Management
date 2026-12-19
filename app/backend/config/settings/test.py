@@ -1,6 +1,6 @@
 from .dev import *  # noqa: F401,F403
 
-# Keep tests independent of MinIO/S3 — store uploaded files in memory.
+# Keep tests independent of S3 object storage — store uploaded files in memory.
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
