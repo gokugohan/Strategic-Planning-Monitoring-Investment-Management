@@ -1,5 +1,7 @@
+from django.db.models import Count, Prefetch, Q
 from rest_framework.decorators import action
 from rest_framework.response import Response
+
 from apps.rbac.permissions import ScopedModelViewSet
 
 from .models import Objective, Outcome, Program, StrategicGoal
@@ -7,9 +9,8 @@ from .serializers import (
     ObjectiveSerializer,
     OutcomeSerializer,
     ProgramSerializer,
-    ProgramSerializer,
-    StrategicGoalSerializer,
     ResultsChainStrategicGoalSerializer,
+    StrategicGoalSerializer,
 )
 
 
@@ -21,6 +22,14 @@ class StrategicGoalViewSet(ScopedModelViewSet):
     search_fields = ["title", "code", "description"]
     ordering_fields = ["created_at", "target_year", "title"]
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.action == "list":
+            qs = qs.annotate(
+                outcome_total=Count("outcomes", filter=Q(outcomes__is_deleted=False))
+            )
+        return qs
+
     def perform_create(self, serializer):
         self.scoped_save(serializer, created_by=self.request.user)
 
@@ -28,9 +37,12 @@ class StrategicGoalViewSet(ScopedModelViewSet):
     def results_chain(self, request):
         qs = self.filter_queryset(self.get_queryset())
         qs = qs.prefetch_related(
-            "outcomes",
-            "outcomes__objectives",
-            "outcomes__objectives__programs",
+            Prefetch("outcomes", queryset=Outcome.objects.select_related("ministry")),
+            Prefetch("outcomes__objectives", queryset=Objective.objects.select_related("ministry")),
+            Prefetch(
+                "outcomes__objectives__programs",
+                queryset=Program.objects.select_related("ministry"),
+            ),
         )
         serializer = ResultsChainStrategicGoalSerializer(qs, many=True)
         return Response(serializer.data)

@@ -1,5 +1,7 @@
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
+from django.db.models.signals import m2m_changed
+from django.dispatch import receiver
 
 from apps.common.models import TimeStampedModel
 
@@ -46,14 +48,31 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     def __str__(self):
         return self.email
 
+    # Role lookups are cached per instance (they are checked many times per
+    # request by permissions and serializers); see clear_role_cache().
     @property
-    def role_codes(self):
-        return set(self.roles.values_list("code", flat=True))
+    def role_codes(self) -> frozenset:
+        cache = self.__dict__.setdefault("_role_cache", {})
+        if "codes" not in cache:
+            cache["codes"] = frozenset(self.roles.values_list("code", flat=True))
+        return cache["codes"]
+
+    def clear_role_cache(self):
+        self.__dict__.pop("_role_cache", None)
+
+    def refresh_from_db(self, *args, **kwargs):
+        self.clear_role_cache()
+        return super().refresh_from_db(*args, **kwargs)
 
     @property
     def has_national_scope(self):
         """True if any of the user's roles can see data across all ministries."""
-        return self.is_superuser or self.roles.filter(national_scope=True).exists()
+        if self.is_superuser:
+            return True
+        cache = self.__dict__.setdefault("_role_cache", {})
+        if "national" not in cache:
+            cache["national"] = self.roles.filter(national_scope=True).exists()
+        return cache["national"]
 
 
 class MFARecoveryCode(models.Model):
@@ -69,3 +88,10 @@ class MFARecoveryCode(models.Model):
 
     def __str__(self):
         return f"recovery code for {self.user_id}"
+
+
+@receiver(m2m_changed, sender=User.roles.through)
+def _roles_changed(sender, instance, **kwargs):
+    """Drop cached role lookups when a user's roles change."""
+    if isinstance(instance, User):
+        instance.clear_role_cache()
