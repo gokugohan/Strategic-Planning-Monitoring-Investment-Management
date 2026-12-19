@@ -67,6 +67,29 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
         dimension = attrs.get("dimension", getattr(self.instance, "dimension", ""))
         category = attrs.get("category", getattr(self.instance, "category", ""))
 
+        # Consistency with the indicator's reporting frequency (§8.5).
+        # Checked for new entries only, so a legacy row can still be corrected.
+        if self.instance is None and indicator.frequency == "annual" and period_quarter is not None:
+            raise serializers.ValidationError(
+                {"period_quarter": ["This indicator is reported annually; leave the quarter empty."]}
+            )
+
+        # Range check against the indicator's plausible range (§8.5).
+        value = attrs.get("value", getattr(self.instance, "value", None))
+        if value is not None:
+            low, high = indicator.valid_min, indicator.valid_max
+            if (low is not None and value < low) or (high is not None and value > high):
+                bounds = (
+                    f"between {low.normalize():f} and {high.normalize():f}"
+                    if low is not None and high is not None
+                    else f"at least {low.normalize():f}"
+                    if low is not None
+                    else f"at most {high.normalize():f}"
+                )
+                raise serializers.ValidationError(
+                    {"value": [f"Must be {bounds} {indicator.unit} for this indicator."]}
+                )
+
         if dimension and dimension not in (indicator.disaggregations or []):
             raise serializers.ValidationError(
                 {"dimension": f"'{dimension}' is not an allowed disaggregation for this indicator."}
