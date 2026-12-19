@@ -44,6 +44,7 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "version", "created_at", "updated_at"]
+        extra_kwargs = {"ministry": {"required": False}}
 
     def validate_disaggregations(self, value):
         if not isinstance(value, list):

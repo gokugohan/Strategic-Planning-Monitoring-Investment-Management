@@ -29,12 +29,14 @@ class FundingSourceViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class BudgetCeilingViewSet(ScopedModelViewSet):
+    matrix_resource = "budget_config"
     queryset = BudgetCeiling.objects.select_related("ministry").all()
     serializer_class = BudgetCeilingSerializer
     filterset_fields = ["ministry", "fiscal_year"]
 
 
 class BudgetAllocationViewSet(ScopedModelViewSet):
+    matrix_resource = "budget_entry"
     queryset = (
         BudgetAllocation.objects.select_related("ministry", "funding_source", "program", "proposal")
         .prefetch_related("expenditures")
@@ -46,7 +48,7 @@ class BudgetAllocationViewSet(ScopedModelViewSet):
     ordering_fields = ["fiscal_year", "amount", "created_at"]
 
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        self.scoped_save(serializer, created_by=self.request.user)
 
     @extend_schema(responses={200: dict})
     @action(detail=False, methods=["get"])
@@ -99,10 +101,11 @@ class BudgetAllocationViewSet(ScopedModelViewSet):
 
 
 class ExpenditureViewSet(ScopedModelViewSet):
+    matrix_resource = "budget_entry"
     ministry_scope_field = "allocation__ministry"
     queryset = Expenditure.objects.select_related("allocation", "allocation__ministry").all()
     serializer_class = ExpenditureSerializer
     filterset_fields = ["allocation"]
 
     def perform_create(self, serializer):
-        serializer.save(recorded_by=self.request.user)
+        self.scoped_save(serializer, recorded_by=self.request.user)

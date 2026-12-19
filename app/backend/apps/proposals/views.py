@@ -5,7 +5,7 @@ from rest_framework.response import Response
 
 from apps.budget.models import BudgetAllocation, Expenditure
 from apps.notifications.services import notify
-from apps.rbac.permissions import IsOwnerOrElevated, ScopedModelViewSet
+from apps.rbac.permissions import ScopedModelViewSet
 from apps.workflow.engine import TransitionError, perform_transition, start_workflow
 from apps.workflow.serializers import (
     TransitionInputSerializer,
@@ -33,16 +33,16 @@ class ProjectProposalViewSet(ScopedModelViewSet):
         .all()
     )
     serializer_class = ProjectProposalSerializer
-    permission_classes = [*ScopedModelViewSet.permission_classes, IsOwnerOrElevated]
-    owner_field = "created_by"  # used by IsOwnerOrElevated
+    matrix_resource = "proposal"
+    owner_field = "created_by"  # data providers may edit only their own proposals
+    # Approve/reject/revise: the workflow engine checks each transition's required_roles.
+    delegated_actions = ("transition",)
     filterset_fields = ["ministry", "program", "municipality"]
     search_fields = ["code", "title", "description"]
     ordering_fields = ["created_at", "priority_score", "title"]
 
     def perform_create(self, serializer):
-        proposal = serializer.save(
-            created_by=self.request.user, ministry=self.request.user.ministry
-        )
+        proposal = self.scoped_save(serializer, created_by=self.request.user)
         start_workflow(proposal, "project_proposal")
 
     @extend_schema(request=TransitionInputSerializer, responses=ProjectProposalSerializer)

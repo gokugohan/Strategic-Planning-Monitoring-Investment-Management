@@ -28,7 +28,8 @@ class StrategicGoalSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["ministry", "created_by", "created_at", "updated_at"]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
+        extra_kwargs = {"ministry": {"required": False}}
 
 
 class OutcomeSerializer(serializers.ModelSerializer):
@@ -52,7 +53,8 @@ class OutcomeSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["ministry", "created_by", "created_at", "updated_at"]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
+        extra_kwargs = {"ministry": {"required": False}}
 
 
 class ObjectiveSerializer(serializers.ModelSerializer):
@@ -73,7 +75,8 @@ class ObjectiveSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["ministry", "created_by", "created_at", "updated_at"]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
+        extra_kwargs = {"ministry": {"required": False}}
 
 
 class ProgramSerializer(serializers.ModelSerializer):
@@ -95,7 +98,8 @@ class ProgramSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["ministry", "created_by", "created_at", "updated_at"]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
+        extra_kwargs = {"ministry": {"required": False}}
 
 class ResultsChainObjectiveSerializer(ObjectiveSerializer):
     programs = ProgramSerializer(many=True, read_only=True)

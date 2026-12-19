@@ -1,0 +1,294 @@
+"""Every cell of the role/permission matrix, through the real API endpoints.
+
+EXPECTED below is written out independently of apps/rbac/matrix.py: it is the
+matrix confirmed with the product owner, so these tests catch a drift in
+either direction (too much or too little access).
+"""
+
+import itertools
+from datetime import date
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+
+from apps.budget.models import BudgetAllocation, BudgetCeiling, Expenditure, FundingSource
+from apps.datacollection.models import IndicatorValue
+from apps.documents.models import Document
+from apps.indicators.models import Indicator
+from apps.organization.models import Ministry
+from apps.planning.models import Program, StrategicGoal
+from apps.proposals.models import ProjectProposal
+from apps.rbac.models import Role
+
+User = get_user_model()
+ORIGIN = "http://localhost:3000"
+N, M = "N", "M"
+
+ROLES = [
+    "system_admin", "mpie_planner", "sector_planner", "data_provider", "me_officer",
+    "financial_officer", "reviewer", "approver", "donor_viewer", "auditor", "public_user",
+]
+
+# resource -> role -> (actions, scope, own_only). Roles not listed: read only
+# (public_user: no access at all).
+ADMINS = {"system_admin": ("CED", N, False), "mpie_planner": ("CED", N, False)}
+EXPECTED = {
+    "goal": {**ADMINS, "sector_planner": ("CE", M, False)},
+    "program": {**ADMINS, "sector_planner": ("CE", M, False)},
+    "indicator": {**ADMINS, "me_officer": ("CE", M, False)},
+    "indicator_value": {**ADMINS, "data_provider": ("CED", M, False), "me_officer": ("CED", M, False)},
+    "proposal": {**ADMINS, "sector_planner": ("CE", M, False), "data_provider": ("CE", M, True)},
+    "budget_ceiling": {**ADMINS},
+    "allocation": {**ADMINS, "financial_officer": ("CED", M, False)},
+    "expenditure": {**ADMINS, "financial_officer": ("CED", M, False)},
+    "document": {
+        **ADMINS,
+        "sector_planner": ("CED", M, False),
+        "data_provider": ("CED", M, False),
+        "me_officer": ("CED", M, False),
+        "financial_officer": ("CED", M, False),
+        "reviewer": ("C", M, False),
+    },
+}
+
+_seq = itertools.count(1)
+
+
+@pytest.fixture
+def world(db):
+    """Two ministries with one record of every kind in each."""
+    call_command("seed_roles", verbosity=0)
+    call_command("seed_workflows", verbosity=0)
+    own = Ministry.objects.create(code="mpie", name="MPIE")
+    other = Ministry.objects.create(code="moh", name="Health")
+    author = User.objects.create_user(email="author@test.tl", password="x-Pass-12345", ministry=own)
+    fs = FundingSource.objects.create(code="gen", name="General State Budget")
+    data = {"own": own, "other": other, "fs": fs, "author": author}
+    for key, m in (("own", own), ("other", other)):
+        goal = StrategicGoal.objects.create(title=f"Goal {key}", ministry=m, created_by=author)
+        ind = Indicator.objects.create(code=f"ind-{key}", name="I", unit="%", ministry=m)
+        alloc = BudgetAllocation.objects.create(
+            title="A", ministry=m, fiscal_year=2026, amount=100, funding_source=fs
+        )
+        data[key] = {
+            "ministry": m,
+            "goal": goal,
+            "program": Program.objects.create(title=f"Prog {key}", ministry=m, created_by=author),
+            "indicator": ind,
+            "indicator_value": IndicatorValue.objects.create(
+                indicator=ind, period_year=2020, value=1, recorded_by=author
+            ),
+            "proposal": ProjectProposal.objects.create(
+                code=f"prop-{key}", title="P", ministry=m, created_by=author
+            ),
+            "budget_ceiling": BudgetCeiling.objects.create(ministry=m, fiscal_year=2020, amount=1),
+            "allocation": alloc,
+            "expenditure": Expenditure.objects.create(
+                allocation=alloc, date=date(2026, 1, 1), amount=1, recorded_by=author
+            ),
+            "document": Document.objects.create(title="D", ministry=m, uploaded_by=author)
+            if hasattr(Document, "uploaded_by")
+            else Document.objects.create(title="D", ministry=m),
+        }
+    return data
+
+
+def _user(role, world):
+    u = User.objects.create_user(
+        email=f"{role}-{next(_seq)}@test.tl", password="x-Pass-12345", ministry=world["own"]["ministry"]
+    )
+    u.roles.add(Role.objects.get(code=role))
+    return u
+
+
+ENDPOINT = {
+    "goal": "/api/strategic-goals/",
+    "program": "/api/programs/",
+    "indicator": "/api/indicators/",
+    "indicator_value": "/api/indicator-values/",
+    "proposal": "/api/project-proposals/",
+    "budget_ceiling": "/api/budget-ceilings/",
+    "allocation": "/api/budget-allocations/",
+    "expenditure": "/api/expenditures/",
+    "document": "/api/documents/",
+}
+EDIT_FIELD = {
+    "goal": {"title": "Edited"},
+    "program": {"title": "Edited"},
+    "indicator": {"name": "Edited"},
+    "indicator_value": {"value": "2"},
+    "proposal": {"title": "Edited"},
+    "budget_ceiling": {"amount": "5"},
+    "allocation": {"title": "Edited"},
+    "expenditure": {"amount": "2"},
+    "document": {"title": "Edited"},
+}
+
+
+def _create_payload(resource, world, side):
+    """Payload creating a record in ``world[side]`` (own / other ministry)."""
+    m = world[side]["ministry"].pk
+    n = next(_seq)
+    return {
+        "goal": {"title": "New goal", "ministry": m},
+        "program": {"title": "New program", "ministry": m},
+        "indicator": {"code": f"new-{n}", "name": "New", "unit": "%", "ministry": m},
+        "indicator_value": {
+            "indicator": world[side]["indicator"].pk, "period_year": 3000 + n, "value": "3"
+        },
+        "proposal": {"code": f"new-prop-{n}", "title": "New", "ministry": m},
+        "budget_ceiling": {"ministry": m, "fiscal_year": 4000 + n, "amount": "9"},
+        "allocation": {
+            "title": "New", "ministry": m, "fiscal_year": 2026, "amount": "5",
+            "funding_source": world["fs"].pk,
+        },
+        "expenditure": {"allocation": world[side]["allocation"].pk, "date": "2026-02-01", "amount": "1"},
+        "document": {
+            "title": "New doc", "ministry": m,
+            "file": SimpleUploadedFile("note.txt", b"hello", content_type="text/plain"),
+        },
+    }[resource]
+
+
+def _post(client, resource, payload):
+    fmt = "multipart" if resource == "document" else "json"
+    return client.post(ENDPOINT[resource], payload, format=fmt, HTTP_ORIGIN=ORIGIN)
+
+
+def _rule(resource, role):
+    return EXPECTED[resource].get(role, ("", None, False))
+
+
+CASES = [(res, role) for res in EXPECTED for role in ROLES]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("resource,role", CASES, ids=[f"{r}-{ro}" for r, ro in CASES])
+def test_matrix_cell(api_client, world, resource, role):
+    user = _user(role, world)
+    api_client.force_authenticate(user)
+    actions, scope, own_only = _rule(resource, role)
+    url = ENDPOINT[resource]
+
+    # --- read -----------------------------------------------------------------
+    read = api_client.get(url)
+    if role == "public_user":
+        assert read.status_code == 403, "public_user must not read internal data"
+    else:
+        assert read.status_code == 200
+
+    # --- create in own ministry -------------------------------------------------
+    resp = _post(api_client, resource, _create_payload(resource, world, "own"))
+    if "C" in actions:
+        assert resp.status_code == 201, (resp.status_code, resp.data)
+    else:
+        assert resp.status_code == 403, (resp.status_code, getattr(resp, "data", None))
+
+    # --- create in another ministry --------------------------------------------
+    resp = _post(api_client, resource, _create_payload(resource, world, "other"))
+    if "C" in actions and scope == N:
+        assert resp.status_code == 201, (resp.status_code, resp.data)
+    else:
+        assert resp.status_code in (403, 400), (resp.status_code, getattr(resp, "data", None))
+        if "C" in actions:  # refused for the ministry, never silently re-homed
+            assert resp.status_code == 403
+
+    # --- edit a record of own ministry created by someone else -----------------
+    obj = world["own"][resource]
+    resp = api_client.patch(f"{url}{obj.pk}/", EDIT_FIELD[resource], format="json", HTTP_ORIGIN=ORIGIN)
+    if "E" in actions and not own_only:
+        assert resp.status_code == 200, (resp.status_code, resp.data)
+    else:
+        assert resp.status_code == 403, (resp.status_code, getattr(resp, "data", None))
+
+    # --- edit a record of another ministry -------------------------------------
+    obj = world["other"][resource]
+    resp = api_client.patch(f"{url}{obj.pk}/", EDIT_FIELD[resource], format="json", HTTP_ORIGIN=ORIGIN)
+    if "E" in actions and scope == N:
+        assert resp.status_code == 200, (resp.status_code, resp.data)
+    else:
+        # 404 when the user cannot even see it, 403 when visible but not editable
+        assert resp.status_code in (403, 404), (resp.status_code, getattr(resp, "data", None))
+
+    # --- delete a record of own ministry ----------------------------------------
+    obj = world["own"][resource]
+    resp = api_client.delete(f"{url}{obj.pk}/", HTTP_ORIGIN=ORIGIN)
+    if "D" in actions:
+        assert resp.status_code == 204, (resp.status_code, getattr(resp, "data", None))
+    else:
+        assert resp.status_code == 403, (resp.status_code, getattr(resp, "data", None))
+
+
+@pytest.mark.django_db
+def test_data_provider_can_edit_own_proposal_only(api_client, world):
+    user = _user("data_provider", world)
+    api_client.force_authenticate(user)
+    created = _post(api_client, "proposal", _create_payload("proposal", world, "own"))
+    assert created.status_code == 201
+    pid = created.data["id"]
+    resp = api_client.patch(f"/api/project-proposals/{pid}/", {"title": "Mine"}, format="json", HTTP_ORIGIN=ORIGIN)
+    assert resp.status_code == 200
+
+
+@pytest.mark.django_db
+def test_ministry_user_cannot_move_record_to_other_ministry(api_client, world):
+    user = _user("sector_planner", world)
+    api_client.force_authenticate(user)
+    goal = world["own"]["goal"]
+    resp = api_client.patch(
+        f"/api/strategic-goals/{goal.pk}/", {"ministry": world["other"]["ministry"].pk},
+        format="json", HTTP_ORIGIN=ORIGIN,
+    )
+    assert resp.status_code == 403
+    goal.refresh_from_db()
+    assert goal.ministry_id == world["own"]["ministry"].pk
+
+
+@pytest.mark.django_db
+def test_national_user_without_ministry_must_choose_one(api_client, world):
+    user = User.objects.create_user(email="natl@test.tl", password="x-Pass-12345")
+    user.roles.add(Role.objects.get(code="mpie_planner"))
+    api_client.force_authenticate(user)
+    resp = api_client.post("/api/strategic-goals/", {"title": "G"}, format="json", HTTP_ORIGIN=ORIGIN)
+    assert resp.status_code == 400
+    assert "ministry" in resp.data
+    resp = api_client.post(
+        "/api/strategic-goals/", {"title": "G", "ministry": world["other"]["ministry"].pk},
+        format="json", HTTP_ORIGIN=ORIGIN,
+    )
+    assert resp.status_code == 201
+    assert resp.data["ministry"] == world["other"]["ministry"].pk
+
+
+@pytest.mark.django_db
+def test_bulk_ingest_respects_matrix(api_client, world):
+    """Offline sync / import path refuses read-only roles and other ministries."""
+    for role, side, ok in [
+        ("donor_viewer", "own", False),
+        ("data_provider", "other", False),
+        ("data_provider", "own", True),
+    ]:
+        user = _user(role, world)
+        api_client.force_authenticate(user)
+        rec = {"indicator": world[side]["indicator"].pk, "period_year": 5000 + next(_seq), "value": "1"}
+        resp = api_client.post("/api/data-collection/sync/", {"records": [rec]}, format="json", HTTP_ORIGIN=ORIGIN)
+        statuses = [r["status"] for r in resp.data.get("results", [])] if resp.status_code == 200 else []
+        assert (statuses == ["created"]) is ok, (role, side, resp.status_code, getattr(resp, "data", None))
+
+
+@pytest.mark.django_db
+def test_auditor_reads_whole_audit_log_and_search_works(api_client, world):
+    auditor = _user("auditor", world)
+    api_client.force_authenticate(auditor)
+    resp = api_client.get("/api/audit-logs/?search=author")
+    assert resp.status_code == 200
+
+
+@pytest.mark.django_db
+def test_public_user_has_no_internal_access(api_client, world):
+    user = _user("public_user", world)
+    api_client.force_authenticate(user)
+    for path in ["/api/dashboard/summary/", "/api/ministries/", "/api/reports/", "/api/me-progress/"]:
+        assert api_client.get(path).status_code in (403, 404), path
