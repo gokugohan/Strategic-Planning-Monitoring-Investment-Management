@@ -2,8 +2,8 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 
+from apps.common.managers import AllObjectsManager, SoftDeleteManager
 from apps.common.models import SoftDeleteModel
-from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 class ProjectProposal(SoftDeleteModel):
@@ -65,4 +65,7 @@ class ProjectProposal(SoftDeleteModel):
 
     @property
     def instance(self):
-        return self.workflow.first()
+        # Iterate .all() so a prefetch_related("workflow") in list views is used;
+        # .first() would bypass the prefetch and query on every call.
+        items = list(self.workflow.all())
+        return min(items, key=lambda i: i.pk) if items else None

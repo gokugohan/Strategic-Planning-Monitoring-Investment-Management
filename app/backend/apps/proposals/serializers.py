@@ -71,7 +71,13 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if not inst or not request:
             return []
-        return [
-            {"code": t.code, "name": t.name, "target_state": t.target_state.code}
-            for t in available_transitions(inst, request.user)
-        ]
+        # Same workflow state -> same transitions for this user: compute once per
+        # (definition, state) for the whole list instead of once per row.
+        memo = self.context.setdefault("_transitions_memo", {})
+        key = (inst.definition_id, inst.current_state_id)
+        if key not in memo:
+            memo[key] = [
+                {"code": t.code, "name": t.name, "target_state": t.target_state.code}
+                for t in available_transitions(inst, request.user)
+            ]
+        return memo[key]
