@@ -135,7 +135,7 @@ LANGUAGES = [
 LOCALE_PATHS = [BASE_DIR / "locale"]
 
 # ---------------------------------------------------------------------------
-# Static / media / object storage (MinIO / S3-compatible for documents)
+# Static / media / object storage (SeaweedFS / any S3-compatible store for documents)
 # ---------------------------------------------------------------------------
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
@@ -143,9 +143,9 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 S3_BUCKET = env("S3_BUCKET", default="spimis-documents")
-S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://minio:9000")
-S3_ACCESS_KEY = env("MINIO_ROOT_USER", default="spimis")
-S3_SECRET_KEY = env("MINIO_ROOT_PASSWORD", default="spimis-secret")
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://seaweedfs:8333")
+S3_ACCESS_KEY = env("S3_ACCESS_KEY", default="spimis")
+S3_SECRET_KEY = env("S3_SECRET_KEY", default="spimis-secret")
 
 STORAGES = {
     "default": {
@@ -156,7 +156,7 @@ STORAGES = {
             "access_key": S3_ACCESS_KEY,
             "secret_key": S3_SECRET_KEY,
             "region_name": "us-east-1",
-            "addressing_style": "path",  # MinIO requires path-style addressing
+            "addressing_style": "path",  # self-hosted S3 stores use path-style addressing
             "file_overwrite": False,
             "querystring_auth": True,       # signed URLs — documents are not public
             "querystring_expire": 3600,     # URL expires after 1 hour

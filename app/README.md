@@ -11,7 +11,7 @@ This folder contains the application source code. High-level architecture and th
 |---|---|
 | `backend/` | Django + DRF API (Python 3.12, runs in Docker) |
 | `frontend/` | Next.js (TypeScript) dashboard (Node 24, runs locally) |
-| `infra/` | `docker-compose.yml` + env templates (Postgres/PostGIS, Redis, MinIO, backend) |
+| `infra/` | `docker-compose.yml` + env templates (Postgres/PostGIS, Redis, SeaweedFS, backend) |
 
 ## 🚀 Quick Start
 
@@ -42,7 +42,7 @@ docker compose exec backend python manage.py seed_values       # seeds indicator
 - **Health Check:** `http://localhost:8001/api/health/`
 - **Swagger UI:** `http://localhost:8001/api/schema/swagger-ui/`
 - **Django Console:** `http://localhost:8001/console/` (Note: `/admin/` was renamed to `/console/` for security)
-- **MinIO Console:** `http://localhost:9001`
+- **Object storage (SeaweedFS S3 API):** `http://127.0.0.1:8333` (access keys required; no anonymous access)
 
 *(The backend is mapped to host port 8001 to avoid conflicts with port 8000.)*
 

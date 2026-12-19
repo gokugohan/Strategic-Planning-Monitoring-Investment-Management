@@ -33,7 +33,7 @@ SPIMIS uses a decoupled frontend-backend architecture:
 - **Frontend**: Next.js (TypeScript) providing a highly responsive, modern single-page dashboard experience. Styled with custom Bootstrap and tailored aesthetics.
 - **Backend**: Python-based Django and Django Rest Framework (DRF) serving REST APIs.
 - **Database**: PostgreSQL (with PostGIS for future geospatial mapping).
-- **Caching & Storage**: Redis for high-performance caching, and MinIO for S3-compatible document/attachment storage.
+- **Caching & Storage**: Redis for high-performance caching, and SeaweedFS for S3-compatible document/attachment storage (access keys required, no anonymous access).
 - **Infrastructure**: Fully Dockerized for seamless local development and production deployments.
 
 ## 💻 Getting Started
