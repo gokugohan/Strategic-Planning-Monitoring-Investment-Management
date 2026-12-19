@@ -182,7 +182,7 @@ class AuditLogViewSet(ReadOnlyModelViewSet):
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['entity', 'entity_id', 'actor__email', 'actor__first_name', 'ip_address']
+    search_fields = ['entity', 'entity_id', 'actor__email', 'actor__full_name', 'ip_address']
     ordering_fields = ['created_at', 'action', 'entity']
     ordering = ['-created_at']
 
@@ -190,8 +190,9 @@ class AuditLogViewSet(ReadOnlyModelViewSet):
         qs = AuditLog.objects.select_related('actor').all()
         
         user = self.request.user
-        is_admin = user.is_superuser or (hasattr(user, 'role_codes') and "system_admin" in user.role_codes)
-        if not is_admin:
+        # System admins and auditors see the whole log; everyone else their own entries.
+        sees_all = user.is_superuser or bool({"system_admin", "auditor"} & set(user.role_codes))
+        if not sees_all:
             qs = qs.filter(actor=user)
 
         # Manual filters

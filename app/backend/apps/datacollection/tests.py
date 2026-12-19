@@ -21,8 +21,8 @@ def indicator(db, ministries):
 
 
 @pytest.mark.django_db
-def test_record_value_sets_recorded_by(api_client, planner_user, indicator):
-    api_client.force_authenticate(planner_user)
+def test_record_value_sets_recorded_by(api_client, data_user, indicator):
+    api_client.force_authenticate(data_user)
     resp = api_client.post(
         "/api/indicator-values/",
         {"indicator": indicator.id, "period_year": 2025, "value": "72.0000"},
@@ -30,13 +30,13 @@ def test_record_value_sets_recorded_by(api_client, planner_user, indicator):
     )
     assert resp.status_code == 201, resp.data
     val = IndicatorValue.objects.get(id=resp.data["id"])
-    assert val.recorded_by == planner_user
+    assert val.recorded_by == data_user
     assert val.is_total is True
 
 
 @pytest.mark.django_db
-def test_invalid_dimension_rejected(api_client, planner_user, indicator):
-    api_client.force_authenticate(planner_user)
+def test_invalid_dimension_rejected(api_client, data_user, indicator):
+    api_client.force_authenticate(data_user)
     resp = api_client.post(
         "/api/indicator-values/",
         {
@@ -53,8 +53,8 @@ def test_invalid_dimension_rejected(api_client, planner_user, indicator):
 
 
 @pytest.mark.django_db
-def test_dimension_requires_category(api_client, planner_user, indicator):
-    api_client.force_authenticate(planner_user)
+def test_dimension_requires_category(api_client, data_user, indicator):
+    api_client.force_authenticate(data_user)
     resp = api_client.post(
         "/api/indicator-values/",
         {"indicator": indicator.id, "period_year": 2025, "dimension": "sex", "value": "1"},
@@ -65,8 +65,8 @@ def test_dimension_requires_category(api_client, planner_user, indicator):
 
 
 @pytest.mark.django_db
-def test_duplicate_period_rejected(api_client, planner_user, indicator):
-    api_client.force_authenticate(planner_user)
+def test_duplicate_period_rejected(api_client, data_user, indicator):
+    api_client.force_authenticate(data_user)
     payload = {"indicator": indicator.id, "period_year": 2025, "value": "70"}
     assert api_client.post("/api/indicator-values/", payload, format="json").status_code == 201
     assert api_client.post("/api/indicator-values/", payload, format="json").status_code == 400
@@ -99,8 +99,8 @@ UID = "11111111-1111-1111-1111-111111111111"
 
 
 @pytest.mark.django_db
-def test_sync_creates_record(api_client, planner_user, indicator):
-    api_client.force_authenticate(planner_user)
+def test_sync_creates_record(api_client, data_user, indicator):
+    api_client.force_authenticate(data_user)
     resp = api_client.post(
         "/api/data-collection/sync/",
         {
@@ -113,12 +113,12 @@ def test_sync_creates_record(api_client, planner_user, indicator):
     assert resp.status_code == 200, resp.data
     assert resp.data["counts"] == {"created": 1, "duplicate": 0, "error": 0}
     val = IndicatorValue.objects.get(client_uuid=UID)
-    assert val.source == "sync" and val.recorded_by == planner_user
+    assert val.source == "sync" and val.recorded_by == data_user
 
 
 @pytest.mark.django_db
-def test_sync_is_idempotent(api_client, planner_user, indicator):
-    api_client.force_authenticate(planner_user)
+def test_sync_is_idempotent(api_client, data_user, indicator):
+    api_client.force_authenticate(data_user)
     payload = {
         "records": [
             {"client_uuid": UID, "indicator": indicator.id, "period_year": 2025, "value": "70"}
@@ -131,9 +131,9 @@ def test_sync_is_idempotent(api_client, planner_user, indicator):
 
 
 @pytest.mark.django_db
-def test_sync_rejects_out_of_scope_indicator(api_client, planner_user, ministries):
+def test_sync_rejects_out_of_scope_indicator(api_client, data_user, ministries):
     moh_ind = Indicator.objects.create(code="MOH-Z", name="Z", unit="%", ministry=ministries["moh"])
-    api_client.force_authenticate(planner_user)
+    api_client.force_authenticate(data_user)
     resp = api_client.post(
         "/api/data-collection/sync/",
         {"records": [{"indicator": moh_ind.id, "period_year": 2025, "value": "1"}]},
@@ -144,7 +144,7 @@ def test_sync_rejects_out_of_scope_indicator(api_client, planner_user, ministrie
 
 
 @pytest.mark.django_db
-def test_import_xlsx(api_client, planner_user, indicator):
+def test_import_xlsx(api_client, data_user, indicator):
     import io
 
     from django.core.files.uploadedfile import SimpleUploadedFile
@@ -161,7 +161,7 @@ def test_import_xlsx(api_client, planner_user, indicator):
         buf.getvalue(),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
-    api_client.force_authenticate(planner_user)
+    api_client.force_authenticate(data_user)
     resp = api_client.post("/api/data-collection/import/", {"file": upload}, format="multipart")
     assert resp.status_code == 200, resp.data
     assert resp.data["counts"]["created"] == 1

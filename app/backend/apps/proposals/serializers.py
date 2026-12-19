@@ -51,7 +51,8 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["ministry", "created_by", "created_at", "updated_at"]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
+        extra_kwargs = {"ministry": {"required": False}}
 
     def get_current_state_code(self, obj):
         inst = obj.instance

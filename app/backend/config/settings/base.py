@@ -149,6 +149,18 @@ S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://seaweedfs:8333")
 S3_ACCESS_KEY = env("S3_ACCESS_KEY", default="spimis")
 S3_SECRET_KEY = env("S3_SECRET_KEY", default="spimis-secret")
 
+# Uploaded documents: size limit and allowed file types (evidence, reports, maps).
+DOCUMENT_MAX_UPLOAD_MB = env.int("DOCUMENT_MAX_UPLOAD_MB", default=25)
+DOCUMENT_ALLOWED_EXTENSIONS = set(
+    env.list(
+        "DOCUMENT_ALLOWED_EXTENSIONS",
+        default=[
+            "pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "odt", "ods",
+            "txt", "png", "jpg", "jpeg", "geojson", "kml", "kmz", "zip",
+        ],
+    )
+)
+
 STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage",
@@ -179,7 +191,12 @@ REST_FRAMEWORK = {
         # httpOnly cookie (browser) or Bearer header (API clients)
         "apps.accounts.cookies.JWTCookieAuthentication",
     ),
-    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    # Any authenticated user with an internal role; public_user gets nothing
+    # here (public dashboards will have their own endpoints).
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+        "apps.rbac.access.HasInternalAccess",
+    ),
     "DEFAULT_FILTER_BACKENDS": (
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",

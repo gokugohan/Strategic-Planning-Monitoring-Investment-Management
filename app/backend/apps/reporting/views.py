@@ -3,13 +3,15 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.rbac.permissions import HasInternalAccess
+
 from .exporters import FORMATS, export_report
 from .reports import REPORTS
 
 
 @extend_schema(responses={200: dict})
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def report_list(request):
     """List available reports and the formats they can be exported to."""
     return Response(
@@ -31,7 +33,7 @@ def report_list(request):
     responses={200: bytes},
 )
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def report_export(request, key):
     """Export a report, scoped to the caller's ministry, in the requested format.
 

@@ -25,3 +25,6 @@ REST_FRAMEWORK = {
 
 # No Redis in unit tests.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Tests assert the secure defaults, whatever a developer's local .env says.
+MFA_REQUIRED_FOR_ADMINS = True
