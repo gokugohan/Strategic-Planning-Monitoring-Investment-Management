@@ -29,6 +29,8 @@ from apps.proposals.models import ProjectProposal
 from apps.workflow.engine import perform_transition, start_workflow
 from apps.workflow.models import WorkflowDefinition
 
+from .seed_demo import require_demo_seeding_allowed
+
 User = get_user_model()
 
 
@@ -718,6 +720,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        require_demo_seeding_allowed()
         if options["purge"]:
             self._purge()
             return
