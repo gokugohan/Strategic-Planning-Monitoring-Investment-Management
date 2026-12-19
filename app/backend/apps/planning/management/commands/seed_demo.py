@@ -1,5 +1,8 @@
+import os
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.organization.models import Ministry
 from apps.rbac.models import Role
@@ -7,6 +10,23 @@ from apps.rbac.models import Role
 User = get_user_model()
 
 DEMO_PASSWORD = "password"
+
+DEMO_DISABLED_MESSAGE = (
+    "Demo data tools are disabled: they create accounts with a well-known password "
+    "and the purge deletes ALL planning data. Allowed only when DEBUG is on or "
+    "SPIMIS_ENABLE_DEMO_DATA=true (demo/training servers, never production)."
+)
+
+
+def demo_seeding_allowed() -> bool:
+    """Demo accounts and demo-data purge: development, or an explicit opt-in."""
+    opt_in = os.environ.get("SPIMIS_ENABLE_DEMO_DATA", "").strip().lower() in ("1", "true", "yes")
+    return settings.DEBUG or opt_in
+
+
+def require_demo_seeding_allowed() -> None:
+    if not demo_seeding_allowed():
+        raise CommandError(DEMO_DISABLED_MESSAGE)
 
 DEMO_USERS = [
     {
@@ -81,6 +101,7 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        require_demo_seeding_allowed()
         if not Role.objects.exists():
             self.stderr.write(
                 self.style.ERROR("No roles found. Run `seed_roles` and `seed_org` first.")
