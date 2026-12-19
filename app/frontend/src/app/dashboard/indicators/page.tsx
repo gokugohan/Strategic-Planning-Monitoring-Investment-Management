@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { apiFetch, type Paginated } from "@/lib/api";
+import { ApiError, apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
@@ -92,6 +92,8 @@ export default function IndicatorsPage() {
   const [baselineYear, setBaselineYear] = useState("");
   const [targetValue, setTargetValue] = useState("");
   const [targetYear, setTargetYear] = useState("");
+  const [validMin, setValidMin] = useState("");
+  const [validMax, setValidMax] = useState("");
   const [disaggregations, setDisaggregations] = useState<string[]>([]);
 
   const actualPageSize = pageSize === "all" ? 1000 : pageSize;
@@ -177,6 +179,8 @@ export default function IndicatorsPage() {
           baseline_year: baselineYear ? Number(baselineYear) : null,
           target_value: targetValue || null,
           target_year: targetYear ? Number(targetYear) : null,
+          valid_min: validMin === "" ? null : validMin,
+          valid_max: validMax === "" ? null : validMax,
           disaggregations,
         }),
       });
@@ -187,14 +191,20 @@ export default function IndicatorsPage() {
       setBaselineYear("");
       setTargetValue("");
       setTargetYear("");
+      setValidMin("");
+      setValidMax("");
       setGoal("");
       setMinistry("");
       setDisaggregations([]);
       setShowForm(false);
       const newLastPage = Math.ceil((totalCount + 1) / actualPageSize);
       setPage(newLastPage);
-    } catch {
-      setError("Failed to create indicator (check the code is unique).");
+    } catch (err) {
+      const fields =
+        err instanceof ApiError && err.data && typeof err.data === "object"
+          ? Object.values(err.data as Record<string, unknown>).flat().filter((m) => typeof m === "string")
+          : [];
+      setError(fields.length ? fields.join(" ") : "Failed to create indicator (check the code is unique).");
     } finally {
       setSaving(false);
     }
@@ -363,6 +373,31 @@ export default function IndicatorsPage() {
                   className="form-control"
                   placeholder="2030"
                 />
+              </div>
+              <div className="col-6 col-md-3">
+                <label className="form-label" htmlFor="ind-valid-min">Valid minimum</label>
+                <input
+                  id="ind-valid-min"
+                  type="number"
+                  step="any"
+                  value={validMin}
+                  onChange={(e) => setValidMin(e.target.value)}
+                  className="form-control"
+                  placeholder={unit === "%" ? "0" : "No limit"}
+                />
+              </div>
+              <div className="col-6 col-md-3">
+                <label className="form-label" htmlFor="ind-valid-max">Valid maximum</label>
+                <input
+                  id="ind-valid-max"
+                  type="number"
+                  step="any"
+                  value={validMax}
+                  onChange={(e) => setValidMax(e.target.value)}
+                  className="form-control"
+                  placeholder={unit === "%" ? "100" : "No limit"}
+                />
+                <div className="form-text">Recorded values outside this range are rejected.</div>
               </div>
 
               <div className="col-12">

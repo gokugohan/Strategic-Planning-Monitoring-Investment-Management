@@ -51,6 +51,9 @@ class Command(BaseCommand):
 
         created = 0
         for s in samples:
+            if s.get("unit") == "%":
+                s.setdefault("valid_min", 0)
+                s.setdefault("valid_max", 100)
             _, was_created = Indicator.objects.update_or_create(code=s.pop("code"), defaults=s)
             created += int(was_created)
         self.stdout.write(

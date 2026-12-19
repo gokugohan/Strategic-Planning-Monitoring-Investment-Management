@@ -35,6 +35,8 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "baseline_year",
             "target_value",
             "target_year",
+            "valid_min",
+            "valid_max",
             "disaggregations",
             "status",
             "status_display",
@@ -58,8 +60,29 @@ class IndicatorSerializer(serializers.ModelSerializer):
         "baseline_year",
         "target_value",
         "target_year",
+        "valid_min",
+        "valid_max",
         "disaggregations",
     )
+
+    def validate(self, attrs):
+        def current(field):
+            return attrs.get(field, getattr(self.instance, field, None))
+
+        low, high = current("valid_min"), current("valid_max")
+        if low is not None and high is not None and low > high:
+            raise serializers.ValidationError(
+                {"valid_max": ["Must be greater than or equal to the valid minimum."]}
+            )
+        for field in ("baseline_value", "target_value"):
+            v = current(field)
+            if v is None:
+                continue
+            if (low is not None and v < low) or (high is not None and v > high):
+                raise serializers.ValidationError(
+                    {field: ["Must lie within the indicator's valid range."]}
+                )
+        return attrs
 
     def update(self, instance, validated_data):
         if any(
