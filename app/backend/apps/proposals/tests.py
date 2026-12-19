@@ -76,8 +76,9 @@ def test_set_location(api_client, planner_user, ministries, proposal_workflow):
         format="json",
     )
     assert resp.status_code == 200, resp.data
-    assert resp.data["latitude"] == pytest.approx(-8.5586)
-    assert resp.data["longitude"] == pytest.approx(125.5736)
+    body = resp.json()  # coordinates must be JSON numbers, not strings
+    assert body["latitude"] == pytest.approx(-8.5586)
+    assert body["longitude"] == pytest.approx(125.5736)
 
 
 @pytest.mark.django_db

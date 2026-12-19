@@ -15,6 +15,15 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
     current_state_name = serializers.SerializerMethodField()
     is_approved = serializers.SerializerMethodField()
     available_transitions = serializers.SerializerMethodField()
+    # Coordinates as JSON numbers (DRF renders decimals as strings by default).
+    latitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, coerce_to_string=False,
+        min_value=-90, max_value=90, required=False, allow_null=True,
+    )
+    longitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, coerce_to_string=False,
+        min_value=-180, max_value=180, required=False, allow_null=True,
+    )
 
     class Meta:
         model = ProjectProposal
