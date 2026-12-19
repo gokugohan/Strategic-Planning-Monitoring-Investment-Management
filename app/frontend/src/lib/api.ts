@@ -13,6 +13,8 @@ export interface User {
   is_superuser: boolean;
   mfa_enabled: boolean;
   mfa_required: boolean;
+  /** Write permissions from the server's role matrix (used to hide actions). */
+  permissions: import("./permissions").Permissions;
 }
 
 export interface Paginated<T> {

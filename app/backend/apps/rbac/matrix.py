@@ -76,6 +76,25 @@ def has_internal_access(user) -> bool:
     return bool(set(user.role_codes) - EXTERNAL_ONLY_ROLES)
 
 
+def permissions_for(user) -> dict:
+    """Per-resource write permissions for the UI (computed from WRITE_RULES).
+
+    {"planning": {"create": "national"|"ministry"|None, "edit": ..., "delete": ...,
+                  "own_only": bool}, ...}
+    The server enforces these regardless; the UI uses them to hide actions.
+    """
+    out = {}
+    for resource in WRITE_RULES:
+        entry = {"own_only": False}
+        for action, key in ((CREATE, "create"), (EDIT, "edit"), (DELETE, "delete")):
+            rule = write_rule(user, resource, action)
+            entry[key] = rule.scope if rule else None
+            if rule and rule.own_only and key == "edit":
+                entry["own_only"] = True
+        out[resource] = entry
+    return out
+
+
 def write_rule(user, resource: str, action: str) -> Rule | None:
     """Most permissive rule granting ``action`` on ``resource``, or None."""
     if not getattr(user, "is_authenticated", False):

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
 
 interface Ministry {
@@ -45,6 +46,14 @@ function stateBadgeClass(code: string | null, approved: boolean): string {
 }
 
 export default function ProposalsPage() {
+  const { can, ministryChoices, ownMinistry } = useCan();
+  const canCreate = can("proposal", "create");
+  // Opening the form preselects the user's own ministry (the only choice for
+  // ministry-scoped roles).
+  const toggleForm = () => {
+    setShowForm((s) => !s);
+    if (ministry === "" && ownMinistry !== null) setMinistry(ownMinistry);
+  };
   const { t } = useI18n();
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [ministries, setMinistries] = useState<Ministry[]>([]);
@@ -200,9 +209,11 @@ export default function ProposalsPage() {
     <div>
       <div className="d-flex align-items-center justify-content-between mb-4">
         <h1 className="h3 fw-semibold mb-0">{t("proposals.title")}</h1>
-        <button onClick={() => setShowForm((s) => !s)} className="btn btn-primary">
-          {showForm ? t("common.cancel") : t("proposals.new")}
-        </button>
+        {canCreate && (
+          <button onClick={toggleForm} className="btn btn-primary">
+            {showForm ? t("common.cancel") : t("proposals.new")}
+          </button>
+        )}
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
@@ -240,7 +251,7 @@ export default function ProposalsPage() {
                   required
                 >
                   <option value="">—</option>
-                  {ministries.map((m) => (
+                  {ministryChoices("proposal", ministries).map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
                     </option>
