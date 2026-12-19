@@ -29,6 +29,20 @@ class DocumentViewSet(ScopedModelViewSet):
     filterset_fields = ["ministry", "category"]
     search_fields = ["title", "description"]
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        # ?entity_type=app_label.model&entity_id=N: documents linked to a record
+        entity_type = self.request.query_params.get("entity_type", "")
+        entity_id = self.request.query_params.get("entity_id", "")
+        if entity_type and entity_id.isdigit() and entity_type.count(".") == 1:
+            app_label, model = entity_type.lower().split(".")
+            qs = qs.filter(
+                content_type__app_label=app_label,
+                content_type__model=model,
+                object_id=int(entity_id),
+            )
+        return qs
+
     def get_serializer_class(self):
         if self.action == "create":
             return DocumentCreateSerializer

@@ -79,6 +79,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       items: [{ href: "/dashboard/budget", label: t("nav.budget"), icon: "bi-cash-coin" }],
     },
     {
+      header: `4 · ${t("phase.implementation")}`,
+      items: [{ href: "/dashboard/projects", label: t("nav.projects"), icon: "bi-cone-striped" }],
+    },
+    {
       header: `5 · ${t("phase.monitoring")}`,
       items: [
         { href: "/dashboard/me", label: t("nav.me"), icon: "bi-clipboard-data" },
@@ -152,6 +156,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     { prefix: "/dashboard/indicators", num: 1, name: t("phase.planning") },
     { prefix: "/dashboard/proposals", num: 2, name: t("phase.approval") },
     { prefix: "/dashboard/budget", num: 3, name: t("phase.allocation") },
+    { prefix: "/dashboard/projects", num: 4, name: t("phase.implementation") },
     { prefix: "/dashboard/me", num: 5, name: t("phase.monitoring") },
     { prefix: "/dashboard/collect", num: 5, name: t("phase.monitoring") },
     { prefix: "/dashboard/documents", num: 5, name: t("phase.monitoring") },

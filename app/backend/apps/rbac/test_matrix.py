@@ -19,8 +19,10 @@ from apps.documents.models import Document
 from apps.indicators.models import Indicator
 from apps.organization.models import Ministry
 from apps.planning.models import Program, StrategicGoal
-from apps.proposals.models import ProjectProposal
+from apps.proposals.models import ProgressReport, ProjectMilestone, ProjectProposal
 from apps.rbac.models import Role
+from apps.workflow.engine import start_workflow
+from apps.workflow.models import WorkflowState
 
 User = get_user_model()
 ORIGIN = "http://localhost:3000"
@@ -51,7 +53,29 @@ EXPECTED = {
         "financial_officer": ("CED", M, False),
         "reviewer": ("C", M, False),
     },
+    # Implementation of approved projects (project_monitoring)
+    "milestone": {
+        **ADMINS,
+        "sector_planner": ("CED", M, False),
+        "me_officer": ("CE", M, False),
+        "data_provider": ("C", M, False),
+    },
+    "progress_report": {
+        **ADMINS,
+        "sector_planner": ("CED", M, False),
+        "me_officer": ("CE", M, False),
+        "data_provider": ("C", M, False),
+    },
 }
+
+
+def _approved_project(code, ministry, author):
+    project = ProjectProposal.objects.create(code=code, title="Built", ministry=ministry, created_by=author)
+    start_workflow(project, "project_proposal")
+    inst = project.instance
+    inst.current_state = WorkflowState.objects.get(definition=inst.definition, code="approved")
+    inst.save()
+    return project
 
 _seq = itertools.count(1)
 
@@ -88,6 +112,14 @@ def world(db):
             "expenditure": Expenditure.objects.create(
                 allocation=alloc, date=date(2026, 1, 1), amount=1, recorded_by=author
             ),
+            "project": (project := _approved_project(f"proj-{key}", m, author)),
+            "milestone": ProjectMilestone.objects.create(
+                project=project, title="M", due_date=date(2027, 1, 1)
+            ),
+            "progress_report": ProgressReport.objects.create(
+                project=project, report_date=date(2026, 1, 1), stage="design",
+                physical_progress=5, summary="S", recorded_by=author,
+            ),
             "document": Document.objects.create(title="D", ministry=m, uploaded_by=author)
             if hasattr(Document, "uploaded_by")
             else Document.objects.create(title="D", ministry=m),
@@ -113,6 +145,8 @@ ENDPOINT = {
     "allocation": "/api/budget-allocations/",
     "expenditure": "/api/expenditures/",
     "document": "/api/documents/",
+    "milestone": "/api/project-milestones/",
+    "progress_report": "/api/progress-reports/",
 }
 EDIT_FIELD = {
     "goal": {"title": "Edited"},
@@ -124,6 +158,8 @@ EDIT_FIELD = {
     "allocation": {"title": "Edited"},
     "expenditure": {"amount": "2"},
     "document": {"title": "Edited"},
+    "milestone": {"title": "Edited"},
+    "progress_report": {"summary": "Edited"},
 }
 
 
@@ -145,6 +181,11 @@ def _create_payload(resource, world, side):
             "funding_source": world["fs"].pk,
         },
         "expenditure": {"allocation": world[side]["allocation"].pk, "date": "2026-02-01", "amount": "1"},
+        "milestone": {"project": world[side]["project"].pk, "title": "New", "due_date": "2027-03-01"},
+        "progress_report": {
+            "project": world[side]["project"].pk, "report_date": "2026-02-01",
+            "stage": "design", "physical_progress": 10, "summary": "New",
+        },
         "document": {
             "title": "New doc", "ministry": m,
             "file": SimpleUploadedFile("note.txt", b"hello", content_type="text/plain"),
@@ -307,6 +348,7 @@ def test_me_reports_permissions_matching_matrix(api_client, world, role):
         "goal": "planning", "program": "program", "indicator": "indicator",
         "indicator_value": "indicator_value", "proposal": "proposal",
         "budget_ceiling": "budget_config", "allocation": "budget_entry", "document": "document",
+        "milestone": "project_monitoring", "progress_report": "project_monitoring",
     }
     scope_name = {N: "national", M: "ministry"}
     for res, key in mapping.items():
