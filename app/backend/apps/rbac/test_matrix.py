@@ -118,7 +118,7 @@ EDIT_FIELD = {
     "goal": {"title": "Edited"},
     "program": {"title": "Edited"},
     "indicator": {"name": "Edited"},
-    "indicator_value": {"value": "2"},
+    "indicator_value": {"value": "2", "reason": "matrix test"},  # edits need a reason
     "proposal": {"title": "Edited"},
     "budget_ceiling": {"amount": "5"},
     "allocation": {"title": "Edited"},
@@ -214,7 +214,7 @@ def test_matrix_cell(api_client, world, resource, role):
 
     # --- delete a record of own ministry ----------------------------------------
     obj = world["own"][resource]
-    resp = api_client.delete(f"{url}{obj.pk}/", HTTP_ORIGIN=ORIGIN)
+    resp = api_client.delete(f"{url}{obj.pk}/?reason=matrix+test", HTTP_ORIGIN=ORIGIN)
     if "D" in actions:
         assert resp.status_code == 204, (resp.status_code, getattr(resp, "data", None))
     else:
