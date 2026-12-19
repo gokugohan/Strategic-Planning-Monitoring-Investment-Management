@@ -893,6 +893,9 @@ class Command(BaseCommand):
                     "target_value": ind["target_value"],
                     "target_year": ind["target_year"],
                     "disaggregations": ind["disaggregations"],
+                    # Percentages are bounded; other units are left open.
+                    "valid_min": 0 if ind["unit"] == "%" else None,
+                    "valid_max": 100 if ind["unit"] == "%" else None,
                     "created_by": admin,
                 },
             )

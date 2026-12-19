@@ -32,6 +32,7 @@ interface Indicator {
   formula: string;
   direction: string;
   direction_display: string;
+  frequency: string;
   frequency_display: string;
   status_display: string;
   ministry: number;
@@ -42,6 +43,8 @@ interface Indicator {
   baseline_year: number | null;
   target_value: string | null;
   target_year: number | null;
+  valid_min: string | null;
+  valid_max: string | null;
   version: number;
   updated_at: string;
 }
@@ -100,6 +103,12 @@ const FIELD_LABEL: Record<string, string> = {
 
 function period(v: { period_year: number; period_quarter: number | null }) {
   return `${v.period_year}${v.period_quarter ? ` Q${v.period_quarter}` : ""}`;
+}
+
+/** Position on a continuous time axis, in years: a quarterly value sits at the
+ * middle of its quarter, an annual value at the middle of its year. */
+function timePosition(v: { period_year: number; period_quarter: number | null }) {
+  return v.period_quarter ? v.period_year + (v.period_quarter - 0.5) / 4 : v.period_year + 0.5;
 }
 
 function num(s: string | null | undefined): string {
@@ -214,15 +223,49 @@ export default function IndicatorDetailPage() {
   const canEdit = mayAct(scope("indicator_value", "edit"), indicator?.ministry, ownMinistry);
   const canDelete = mayAct(scope("indicator_value", "delete"), indicator?.ministry, ownMinistry);
 
-  // Totals only (no disaggregation), oldest first, for the trend line.
+  // Data-quality problems of a recorded value (entered before the checks
+  // existed, or before the indicator's range was set). Shown in the table.
+  const issuesOf = useCallback(
+    (v: Value): string[] => {
+      if (!indicator) return [];
+      const issues: string[] = [];
+      if (indicator.frequency === "annual" && v.period_quarter)
+        issues.push("Quarterly value on an annual indicator");
+      const n = Number(v.value);
+      if (
+        (indicator.valid_min !== null && n < Number(indicator.valid_min)) ||
+        (indicator.valid_max !== null && n > Number(indicator.valid_max))
+      )
+        issues.push("Outside the valid range");
+      return issues;
+    },
+    [indicator],
+  );
+
+  // Totals only (no disaggregation) that match the indicator's frequency,
+  // oldest first, for the trend line.
+  const plotted = useMemo(
+    () =>
+      values.filter(
+        (v) => v.dimension === "" && !(indicator?.frequency === "annual" && v.period_quarter),
+      ),
+    [values, indicator],
+  );
+  const notPlotted = values.filter((v) => v.dimension === "").length - plotted.length;
   const series = useMemo(
     () =>
-      values
-        .filter((v) => v.dimension === "")
+      [...plotted]
         .sort((a, b) => a.period_year - b.period_year || (a.period_quarter ?? 0) - (b.period_quarter ?? 0))
-        .map((v) => ({ period: period(v), value: Number(v.value) })),
-    [values],
+        .map((v) => ({ x: timePosition(v), period: period(v), value: Number(v.value) })),
+    [plotted],
   );
+  // One tick per calendar year, at mid-year, so each year gets equal width.
+  const years = useMemo(() => {
+    if (series.length === 0) return [] as number[];
+    const first = Math.floor(series[0].x);
+    const last = Math.floor(series[series.length - 1].x);
+    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  }, [series]);
 
   function openPanel(next: Panel, current?: Value) {
     if (panel && next && panel.id === next.id && panel.kind === next.kind) {
@@ -304,6 +347,9 @@ export default function IndicatorDetailPage() {
   const baseline = indicator.baseline_value !== null ? Number(indicator.baseline_value) : null;
   const target = indicator.target_value !== null ? Number(indicator.target_value) : null;
   const latest = series.at(-1);
+  // Each reference label sits on the far side of its line from the other
+  // line, so the two never overprint when they are close together.
+  const baselineAbove = baseline !== null && target !== null && baseline > target;
 
   return (
     <div>
@@ -344,6 +390,12 @@ export default function IndicatorDetailPage() {
                 <dd className="col-7">
                   {latest ? `${num(String(latest.value))} (${latest.period})` : "No values yet"}
                 </dd>
+                <dt className="col-5 fw-normal text-secondary">Valid range</dt>
+                <dd className="col-7">
+                  {indicator.valid_min === null && indicator.valid_max === null
+                    ? "Not set"
+                    : `${num(indicator.valid_min)} to ${num(indicator.valid_max)}`}
+                </dd>
                 <dt className="col-5 fw-normal text-secondary">Direction</dt>
                 <dd className="col-7">{indicator.direction_display}</dd>
                 <dt className="col-5 fw-normal text-secondary">Frequency</dt>
@@ -375,24 +427,39 @@ export default function IndicatorDetailPage() {
               ) : (
                 <figure className="mb-0" aria-label={`Trend of ${indicator.name}; the values are listed in the table below.`}>
                   <ResponsiveContainer width="100%" height={240}>
-                    <LineChart data={series} margin={{ top: 16, right: 72, left: 0, bottom: 0 }}>
+                    <LineChart data={series} margin={{ top: 16, right: 16, left: 0, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke="var(--bs-border-color-translucent)" />
-                      <XAxis dataKey="period" tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={{ stroke: "var(--bs-border-color)" }} />
+                      <XAxis
+                        type="number"
+                        dataKey="x"
+                        domain={[years[0], years[years.length - 1] + 1]}
+                        ticks={years.map((y) => y + 0.5)}
+                        tickFormatter={(x: number) => String(Math.floor(x))}
+                        tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={{ stroke: "var(--bs-border-color)" }} />
                       <YAxis tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={false} width={48} domain={["auto", "auto"]} />
                       <Tooltip
+                        labelFormatter={(_, payload) => payload?.[0]?.payload?.period ?? ""}
                         formatter={(v) => [`${num(String(v))} ${indicator.unit}`, "Actual"]}
                         contentStyle={{ background: "var(--bs-body-bg)", borderColor: "var(--bs-border-color)", fontSize: 12 }}
                       />
                       {baseline !== null && (
-                        <ReferenceLine y={baseline} ifOverflow="extendDomain" stroke="var(--bs-secondary-color)" strokeDasharray="2 4" label={{ value: `Baseline ${num(indicator.baseline_value)}`, position: "right", fontSize: 11, fill: "var(--bs-secondary-color)" }} />
+                        <ReferenceLine y={baseline} ifOverflow="extendDomain" stroke="var(--bs-secondary-color)" strokeDasharray="2 4" label={{ value: `Baseline ${num(indicator.baseline_value)}`, position: baselineAbove ? "insideTopRight" : "insideBottomRight", fontSize: 11, fill: "var(--bs-secondary-color)" }} />
                       )}
                       {target !== null && (
-                        <ReferenceLine y={target} ifOverflow="extendDomain" stroke="var(--bs-emphasis-color)" strokeDasharray="6 4" label={{ value: `Target ${num(indicator.target_value)}`, position: "right", fontSize: 11, fill: "var(--bs-emphasis-color)" }} />
+                        <ReferenceLine y={target} ifOverflow="extendDomain" stroke="var(--bs-emphasis-color)" strokeDasharray="6 4" label={{ value: `Target ${num(indicator.target_value)}`, position: baselineAbove ? "insideBottomRight" : "insideTopRight", fontSize: 11, fill: "var(--bs-emphasis-color)" }} />
                       )}
                       <Line type="linear" dataKey="value" stroke="var(--bs-primary)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "var(--bs-body-bg)" }} activeDot={{ r: 5 }} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </figure>
+              )}
+              {notPlotted > 0 && (
+                <p className="small text-secondary mt-2 mb-0">
+                  <i className="bi bi-info-circle me-1" aria-hidden="true" />
+                  {notPlotted} quarterly {notPlotted === 1 ? "value is" : "values are"} not plotted
+                  because this indicator is reported annually. {notPlotted === 1 ? "It is" : "They are"} flagged in
+                  the table below.
+                </p>
               )}
             </div>
           </div>
@@ -434,7 +501,15 @@ export default function IndicatorDetailPage() {
                       <tr>
                         <td className="text-nowrap">{period(v)}</td>
                         <td className="text-secondary">{v.dimension ? `${v.dimension}: ${v.category}` : "Total"}</td>
-                        <td className="text-end fw-medium">{num(v.value)}</td>
+                        <td className="text-end fw-medium">
+                          {num(v.value)}
+                          {issuesOf(v).map((issue) => (
+                            <span key={issue} className="d-block small fw-normal text-warning-emphasis">
+                              <i className="bi bi-exclamation-triangle-fill me-1" aria-hidden="true" />
+                              {issue}
+                            </span>
+                          ))}
+                        </td>
                         <td className="text-secondary text-capitalize">{v.source}</td>
                         <td className="text-secondary small text-nowrap">{when(v.created_at)}</td>
                         <td className="text-end text-nowrap">

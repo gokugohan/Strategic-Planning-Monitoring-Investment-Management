@@ -81,7 +81,14 @@ def me_progress(request):
     rows = []
     for ind in indicators:
         totals = sorted(
-            (v for v in ind.values.all() if v.dimension == ""),
+            (
+                v
+                for v in ind.values.all()
+                # Quarterly rows on an annual indicator are data-entry errors
+                # (now rejected); they must not count as the latest value.
+                if v.dimension == ""
+                and not (ind.frequency == "annual" and v.period_quarter is not None)
+            ),
             key=lambda v: (v.period_year, v.period_quarter or 0),
         )
         latest = totals[-1] if totals else None
