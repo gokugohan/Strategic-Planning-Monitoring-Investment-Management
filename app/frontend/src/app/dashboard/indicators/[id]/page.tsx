@@ -1,0 +1,531 @@
+"use client";
+
+/*
+ * Indicator drill-down: the definition (with its version), actual values over
+ * time against baseline and target, and each recorded value's change history.
+ * Corrections and deletions of recorded values require a reason (§8.4, §14).
+ */
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+import { ApiError, apiFetch, type Paginated } from "@/lib/api";
+import { useCan, type Scope } from "@/lib/permissions";
+
+interface Indicator {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  unit: string;
+  formula: string;
+  direction: string;
+  direction_display: string;
+  frequency_display: string;
+  status_display: string;
+  ministry: number;
+  ministry_name: string;
+  goal_title: string | null;
+  program_title: string | null;
+  baseline_value: string | null;
+  baseline_year: number | null;
+  target_value: string | null;
+  target_year: number | null;
+  version: number;
+  updated_at: string;
+}
+
+interface Value {
+  id: number;
+  period_year: number;
+  period_quarter: number | null;
+  dimension: string;
+  category: string;
+  value: string;
+  source: string;
+  created_at: string;
+}
+
+interface HistoryEntry {
+  id: number;
+  action: string;
+  actor_name: string | null;
+  changes: Record<string, { from?: string | null; to?: string | null }>;
+  reason: string;
+  created_at: string;
+}
+
+type Panel = { id: number; kind: "edit" | "delete" | "history" } | null;
+
+const ACTION_LABEL: Record<string, string> = {
+  create: "Recorded",
+  update: "Changed",
+  delete: "Deleted",
+  restore: "Restored",
+};
+
+// Fields shown in a history entry, with readable names. Bookkeeping fields
+// (ids, timestamps, soft-delete flags) are left out.
+const FIELD_LABEL: Record<string, string> = {
+  value: "Value",
+  period_year: "Year",
+  period_quarter: "Quarter",
+  dimension: "Dimension",
+  category: "Category",
+  name: "Name",
+  description: "Description",
+  unit: "Unit",
+  formula: "Formula",
+  direction: "Direction",
+  frequency: "Frequency",
+  baseline_value: "Baseline",
+  baseline_year: "Baseline year",
+  target_value: "Target",
+  target_year: "Target year",
+  disaggregations: "Disaggregations",
+  status: "Status",
+  version: "Version",
+};
+
+function period(v: { period_year: number; period_quarter: number | null }) {
+  return `${v.period_year}${v.period_quarter ? ` Q${v.period_quarter}` : ""}`;
+}
+
+function num(s: string | null | undefined): string {
+  if (s === null || s === undefined || s === "") return "—";
+  const n = Number(s);
+  return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 4 }) : s;
+}
+
+function when(iso: string) {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+function errorText(err: unknown, fallback: string): string {
+  if (err instanceof ApiError && err.data && typeof err.data === "object") {
+    const parts = Object.values(err.data as Record<string, unknown>).flat();
+    const text = parts.filter((p) => typeof p === "string").join(" ");
+    if (text) return text;
+  }
+  return fallback;
+}
+
+function mayAct(scope: Scope, recordMinistry: number | undefined, own: number | null) {
+  return scope === "national" || (scope === "ministry" && recordMinistry === own);
+}
+
+function HistoryList({ entries }: { entries: HistoryEntry[] | null }) {
+  if (entries === null) return <div className="text-secondary small">Loading history…</div>;
+  if (entries.length === 0) return <div className="text-secondary small">No history recorded.</div>;
+  return (
+    <ol className="list-unstyled mb-0 small">
+      {entries.map((h) => {
+        const changed = Object.entries(h.changes).filter(([f]) => f in FIELD_LABEL);
+        return (
+          <li key={h.id} className="mb-2 pb-2 border-bottom">
+            <div>
+              <span className="fw-semibold">{ACTION_LABEL[h.action] ?? h.action}</span>
+              <span className="text-secondary">
+                {" "}
+                by {h.actor_name ?? "system"} · {when(h.created_at)}
+              </span>
+            </div>
+            {h.action === "update" &&
+              changed.map(([f, c]) => (
+                <div key={f}>
+                  {FIELD_LABEL[f]}: <span className="text-decoration-line-through text-secondary">{num(c.from)}</span>{" "}
+                  → <span className="fw-medium">{num(c.to)}</span>
+                </div>
+              ))}
+            {h.reason && (
+              <div className="text-secondary">
+                <i className="bi bi-chat-left-text me-1" aria-hidden="true" />
+                Reason: {h.reason}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export default function IndicatorDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { scope, ownMinistry } = useCan();
+
+  const [indicator, setIndicator] = useState<Indicator | null>(null);
+  const [values, setValues] = useState<Value[]>([]);
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const [panel, setPanel] = useState<Panel>(null);
+  const [history, setHistory] = useState<HistoryEntry[] | null>(null);
+  const [newValue, setNewValue] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const [showDefinitionHistory, setShowDefinitionHistory] = useState(false);
+  const [definitionHistory, setDefinitionHistory] = useState<HistoryEntry[] | null>(null);
+
+  const load = useCallback(async () => {
+    const [ind, vals] = await Promise.all([
+      apiFetch<Indicator>(`/api/indicators/${id}/`),
+      apiFetch<Paginated<Value>>(`/api/indicator-values/?indicator=${id}&page_size=1000`),
+    ]);
+    setIndicator(ind);
+    // Newest period first; within a period the total, then its breakdowns.
+    setValues(
+      [...vals.results].sort(
+        (a, b) =>
+          b.period_year - a.period_year ||
+          (b.period_quarter ?? 0) - (a.period_quarter ?? 0) ||
+          a.dimension.localeCompare(b.dimension) ||
+          a.category.localeCompare(b.category),
+      ),
+    );
+  }, [id]);
+
+  useEffect(() => {
+    load()
+      .catch((err) =>
+        setLoadError(
+          err instanceof ApiError && err.status === 404
+            ? "This indicator does not exist or is outside your ministry."
+            : "Failed to load the indicator.",
+        ),
+      )
+      .finally(() => setLoading(false));
+  }, [load]);
+
+  const canEdit = mayAct(scope("indicator_value", "edit"), indicator?.ministry, ownMinistry);
+  const canDelete = mayAct(scope("indicator_value", "delete"), indicator?.ministry, ownMinistry);
+
+  // Totals only (no disaggregation), oldest first, for the trend line.
+  const series = useMemo(
+    () =>
+      values
+        .filter((v) => v.dimension === "")
+        .sort((a, b) => a.period_year - b.period_year || (a.period_quarter ?? 0) - (b.period_quarter ?? 0))
+        .map((v) => ({ period: period(v), value: Number(v.value) })),
+    [values],
+  );
+
+  function openPanel(next: Panel, current?: Value) {
+    if (panel && next && panel.id === next.id && panel.kind === next.kind) {
+      setPanel(null);
+      return;
+    }
+    setPanel(next);
+    setReason("");
+    setFormError("");
+    setNotice("");
+    setNewValue(current ? String(Number(current.value)) : "");
+    if (next?.kind === "history") {
+      setHistory(null);
+      apiFetch<HistoryEntry[]>(`/api/indicator-values/${next.id}/history/`)
+        .then(setHistory)
+        .catch(() => setHistory([]));
+    }
+  }
+
+  async function saveEdit(e: React.FormEvent, v: Value) {
+    e.preventDefault();
+    setBusy(true);
+    setFormError("");
+    try {
+      await apiFetch(`/api/indicator-values/${v.id}/`, {
+        method: "PATCH",
+        body: JSON.stringify({ value: newValue, reason }),
+      });
+      await load();
+      setPanel(null);
+      setNotice(`Value for ${period(v)} updated. The previous value is kept in its history.`);
+    } catch (err) {
+      setFormError(errorText(err, "Could not save the change."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDelete(e: React.FormEvent, v: Value) {
+    e.preventDefault();
+    setBusy(true);
+    setFormError("");
+    try {
+      await apiFetch(`/api/indicator-values/${v.id}/?reason=${encodeURIComponent(reason)}`, {
+        method: "DELETE",
+      });
+      await load();
+      setPanel(null);
+      setNotice(`Value for ${period(v)} deleted. It stays in the audit log with your reason.`);
+    } catch (err) {
+      setFormError(errorText(err, "Could not delete the value."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function toggleDefinitionHistory() {
+    const next = !showDefinitionHistory;
+    setShowDefinitionHistory(next);
+    if (next) {
+      setDefinitionHistory(null);
+      apiFetch<HistoryEntry[]>(`/api/indicators/${id}/history/`)
+        .then(setDefinitionHistory)
+        .catch(() => setDefinitionHistory([]));
+    }
+  }
+
+  if (loading) return <div className="text-secondary">Loading…</div>;
+  if (loadError || !indicator)
+    return (
+      <div>
+        <Link href="/dashboard/indicators" className="small">
+          ← Indicators
+        </Link>
+        <div className="alert alert-danger mt-3">{loadError || "Not found."}</div>
+      </div>
+    );
+
+  const baseline = indicator.baseline_value !== null ? Number(indicator.baseline_value) : null;
+  const target = indicator.target_value !== null ? Number(indicator.target_value) : null;
+  const latest = series.at(-1);
+
+  return (
+    <div>
+      <Link href="/dashboard/indicators" className="small">
+        ← Indicators
+      </Link>
+
+      <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mt-2 mb-3">
+        <div>
+          <h1 className="h4 mb-1">{indicator.name}</h1>
+          <div className="text-secondary small">
+            {indicator.code} · {indicator.ministry_name} · {indicator.status_display}
+          </div>
+        </div>
+        <span className="badge bg-body-secondary text-body border" title="Increases when the definition, baseline or target changes">
+          Definition version {indicator.version}
+        </span>
+      </div>
+
+      <div className="row g-3 mb-3">
+        <div className="col-lg-4">
+          <div className="card h-100">
+            <div className="card-body">
+              <dl className="row small mb-0">
+                <dt className="col-5 fw-normal text-secondary">Unit</dt>
+                <dd className="col-7">{indicator.unit}</dd>
+                <dt className="col-5 fw-normal text-secondary">Baseline</dt>
+                <dd className="col-7">
+                  {num(indicator.baseline_value)}
+                  {indicator.baseline_year ? ` (${indicator.baseline_year})` : ""}
+                </dd>
+                <dt className="col-5 fw-normal text-secondary">Target</dt>
+                <dd className="col-7">
+                  {num(indicator.target_value)}
+                  {indicator.target_year ? ` (${indicator.target_year})` : ""}
+                </dd>
+                <dt className="col-5 fw-normal text-secondary">Latest</dt>
+                <dd className="col-7">
+                  {latest ? `${num(String(latest.value))} (${latest.period})` : "No values yet"}
+                </dd>
+                <dt className="col-5 fw-normal text-secondary">Direction</dt>
+                <dd className="col-7">{indicator.direction_display}</dd>
+                <dt className="col-5 fw-normal text-secondary">Frequency</dt>
+                <dd className="col-7">{indicator.frequency_display}</dd>
+                {(indicator.goal_title || indicator.program_title) && (
+                  <>
+                    <dt className="col-5 fw-normal text-secondary">Linked to</dt>
+                    <dd className="col-7">{indicator.goal_title ?? indicator.program_title}</dd>
+                  </>
+                )}
+                {indicator.formula && (
+                  <>
+                    <dt className="col-5 fw-normal text-secondary">Formula</dt>
+                    <dd className="col-7">{indicator.formula}</dd>
+                  </>
+                )}
+              </dl>
+              {indicator.description && <p className="small text-secondary mt-2 mb-0">{indicator.description}</p>}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-lg-8">
+          <div className="card h-100">
+            <div className="card-body">
+              <h2 className="h6 mb-3">Actual values over time</h2>
+              {series.length === 0 ? (
+                <div className="text-secondary small">No total values recorded yet.</div>
+              ) : (
+                <figure className="mb-0" aria-label={`Trend of ${indicator.name}; the values are listed in the table below.`}>
+                  <ResponsiveContainer width="100%" height={240}>
+                    <LineChart data={series} margin={{ top: 16, right: 72, left: 0, bottom: 0 }}>
+                      <CartesianGrid vertical={false} stroke="var(--bs-border-color-translucent)" />
+                      <XAxis dataKey="period" tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={{ stroke: "var(--bs-border-color)" }} />
+                      <YAxis tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={false} width={48} domain={["auto", "auto"]} />
+                      <Tooltip
+                        formatter={(v) => [`${num(String(v))} ${indicator.unit}`, "Actual"]}
+                        contentStyle={{ background: "var(--bs-body-bg)", borderColor: "var(--bs-border-color)", fontSize: 12 }}
+                      />
+                      {baseline !== null && (
+                        <ReferenceLine y={baseline} ifOverflow="extendDomain" stroke="var(--bs-secondary-color)" strokeDasharray="2 4" label={{ value: `Baseline ${num(indicator.baseline_value)}`, position: "right", fontSize: 11, fill: "var(--bs-secondary-color)" }} />
+                      )}
+                      {target !== null && (
+                        <ReferenceLine y={target} ifOverflow="extendDomain" stroke="var(--bs-emphasis-color)" strokeDasharray="6 4" label={{ value: `Target ${num(indicator.target_value)}`, position: "right", fontSize: 11, fill: "var(--bs-emphasis-color)" }} />
+                      )}
+                      <Line type="linear" dataKey="value" stroke="var(--bs-primary)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "var(--bs-body-bg)" }} activeDot={{ r: 5 }} isAnimationActive={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </figure>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {notice && (
+        <div className="alert alert-success py-2 small" role="status">
+          {notice}
+        </div>
+      )}
+
+      <div className="card mb-3">
+        <div className="card-header bg-transparent">
+          <h2 className="h6 mb-0">Recorded values</h2>
+        </div>
+        {values.length === 0 ? (
+          <div className="card-body text-secondary small">No values recorded for this indicator.</div>
+        ) : (
+          <div className="table-responsive">
+            <table className="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Period</th>
+                  <th scope="col">Disaggregation</th>
+                  <th scope="col" className="text-end">Value ({indicator.unit})</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Recorded</th>
+                  <th scope="col" className="text-end">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {values.map((v) => {
+                  const open = panel?.id === v.id ? panel.kind : null;
+                  return (
+                    <Fragment key={v.id}>
+                      <tr>
+                        <td className="text-nowrap">{period(v)}</td>
+                        <td className="text-secondary">{v.dimension ? `${v.dimension}: ${v.category}` : "Total"}</td>
+                        <td className="text-end fw-medium">{num(v.value)}</td>
+                        <td className="text-secondary text-capitalize">{v.source}</td>
+                        <td className="text-secondary small text-nowrap">{when(v.created_at)}</td>
+                        <td className="text-end text-nowrap">
+                          <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "history"} onClick={() => openPanel({ id: v.id, kind: "history" })}>
+                            History
+                          </button>
+                          {canEdit && (
+                            <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "edit"} onClick={() => openPanel({ id: v.id, kind: "edit" }, v)}>
+                              Correct
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button type="button" className="btn btn-sm btn-link text-danger" aria-expanded={open === "delete"} onClick={() => openPanel({ id: v.id, kind: "delete" })}>
+                              Delete
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                      {open && (
+                        <tr>
+                          <td colSpan={6} className="bg-body-tertiary">
+                            {open === "history" && <HistoryList entries={history} />}
+                            {open === "edit" && (
+                              <form className="row g-2 align-items-end" onSubmit={(e) => saveEdit(e, v)}>
+                                <div className="col-sm-3">
+                                  <label className="form-label small mb-1" htmlFor={`val-${v.id}`}>
+                                    Corrected value
+                                  </label>
+                                  <input id={`val-${v.id}`} type="number" step="any" required className="form-control form-control-sm" value={newValue} onChange={(e) => setNewValue(e.target.value)} />
+                                </div>
+                                <div className="col-sm-6">
+                                  <label className="form-label small mb-1" htmlFor={`why-${v.id}`}>
+                                    Reason for the correction
+                                  </label>
+                                  <input id={`why-${v.id}`} required maxLength={500} className="form-control form-control-sm" placeholder="e.g. Corrected after district re-count" value={reason} onChange={(e) => setReason(e.target.value)} />
+                                </div>
+                                <div className="col-sm-3 d-flex gap-2">
+                                  <button type="submit" className="btn btn-sm btn-primary" disabled={busy}>
+                                    Save
+                                  </button>
+                                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPanel(null)}>
+                                    Cancel
+                                  </button>
+                                </div>
+                                {formError && <div className="col-12 text-danger small" role="alert">{formError}</div>}
+                              </form>
+                            )}
+                            {open === "delete" && (
+                              <form className="row g-2 align-items-end" onSubmit={(e) => confirmDelete(e, v)}>
+                                <div className="col-sm-9">
+                                  <label className="form-label small mb-1" htmlFor={`del-${v.id}`}>
+                                    Why delete the {period(v)} value of {num(v.value)}?
+                                  </label>
+                                  <input id={`del-${v.id}`} required maxLength={500} className="form-control form-control-sm" placeholder="e.g. Entered twice" value={reason} onChange={(e) => setReason(e.target.value)} />
+                                </div>
+                                <div className="col-sm-3 d-flex gap-2">
+                                  <button type="submit" className="btn btn-sm btn-danger" disabled={busy}>
+                                    Delete value
+                                  </button>
+                                  <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPanel(null)}>
+                                    Cancel
+                                  </button>
+                                </div>
+                                {formError && <div className="col-12 text-danger small" role="alert">{formError}</div>}
+                              </form>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="card-header bg-transparent d-flex justify-content-between align-items-center">
+          <h2 className="h6 mb-0">Definition history</h2>
+          <button type="button" className="btn btn-sm btn-link" aria-expanded={showDefinitionHistory} onClick={toggleDefinitionHistory}>
+            {showDefinitionHistory ? "Hide" : "Show"}
+          </button>
+        </div>
+        {showDefinitionHistory && (
+          <div className="card-body">
+            <HistoryList entries={definitionHistory} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

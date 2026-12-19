@@ -8,6 +8,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.history import HistoryMixin, change_reason
 from apps.indicators.models import Indicator
 from apps.rbac.matrix import CREATE
 from apps.rbac.permissions import (
@@ -22,7 +23,7 @@ from .models import IndicatorValue
 from .serializers import IndicatorValueSerializer
 
 
-class IndicatorValueViewSet(ScopedModelViewSet):
+class IndicatorValueViewSet(HistoryMixin, ScopedModelViewSet):
     ministry_scope_field = "indicator__ministry"
     matrix_resource = "indicator_value"
     queryset = IndicatorValue.objects.select_related("indicator", "indicator__ministry").all()
@@ -32,6 +33,18 @@ class IndicatorValueViewSet(ScopedModelViewSet):
 
     def perform_create(self, serializer):
         self.scoped_save(serializer, recorded_by=self.request.user)
+
+    def perform_update(self, serializer):
+        serializer.instance._change_reason = change_reason(
+            self.request, required=True, message="Say why this recorded value is being changed."
+        )
+        self.scoped_save(serializer)
+
+    def perform_destroy(self, instance):
+        instance._change_reason = change_reason(
+            self.request, required=True, message="Say why this recorded value is being deleted."
+        )
+        instance.delete()
 
 
 def _progress_pct(indicator, actual):

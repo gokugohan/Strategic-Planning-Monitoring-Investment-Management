@@ -1,8 +1,9 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
+from apps.common.managers import AllObjectsManager, SoftDeleteManager
 from apps.common.models import SoftDeleteModel
-from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 class DataSource(models.TextChoices):
@@ -49,7 +50,17 @@ class IndicatorValue(SoftDeleteModel):
 
     class Meta:
         ordering = ["-period_year", "-period_quarter"]
-        unique_together = [("indicator", "period_year", "period_quarter", "dimension", "category")]
+        constraints = [
+            # One live value per indicator, period and disaggregation. Deleted
+            # rows are kept for history and must not block re-entry, and an
+            # empty quarter (annual value) counts as a value, not as "unknown".
+            models.UniqueConstraint(
+                fields=["indicator", "period_year", "period_quarter", "dimension", "category"],
+                condition=Q(is_deleted=False),
+                nulls_distinct=False,
+                name="uniq_live_indicator_value",
+            )
+        ]
 
     def __str__(self):
         period = f"{self.period_year}" + (f"Q{self.period_quarter}" if self.period_quarter else "")

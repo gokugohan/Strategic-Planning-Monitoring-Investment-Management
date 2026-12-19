@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -112,7 +113,7 @@ export default function MEPage() {
                   <Fragment key={r.id}>
                     <tr>
                       <td>
-                        <span className="fw-medium">{r.name}</span>
+                        <Link href={`/dashboard/indicators/${r.id}`} className="fw-medium">{r.name}</Link>
                         <span className="d-block text-secondary small">
                           {r.code} ({r.unit})
                         </span>

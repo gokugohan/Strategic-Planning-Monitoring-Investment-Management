@@ -46,6 +46,29 @@ class IndicatorSerializer(serializers.ModelSerializer):
         read_only_fields = ["created_by", "version", "created_at", "updated_at"]
         extra_kwargs = {"ministry": {"required": False}}
 
+    # Changing any of these changes what the indicator measures or how progress
+    # is judged, so it starts a new version of the definition (§8.4).
+    DEFINITION_FIELDS = (
+        "name",
+        "unit",
+        "formula",
+        "direction",
+        "frequency",
+        "baseline_value",
+        "baseline_year",
+        "target_value",
+        "target_year",
+        "disaggregations",
+    )
+
+    def update(self, instance, validated_data):
+        if any(
+            f in validated_data and validated_data[f] != getattr(instance, f)
+            for f in self.DEFINITION_FIELDS
+        ):
+            validated_data["version"] = instance.version + 1
+        return super().update(instance, validated_data)
+
     def validate_disaggregations(self, value):
         if not isinstance(value, list):
             raise serializers.ValidationError("Must be a list of dimension codes.")
