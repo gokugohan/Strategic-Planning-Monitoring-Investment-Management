@@ -84,6 +84,9 @@ AUDITED_MODELS: set[str] = {
     'budget.FundingSource',
     # datacollection
     'datacollection.IndicatorValue',
+    'datacollection.ReportingPeriod',
+    'datacollection.MinistryReportingRule',
+    'datacollection.EditGrant',
     # documents
     'documents.Document',
     'documents.DocumentVersion',

@@ -3,7 +3,7 @@ from django.db import models
 from django.db.models import Q
 
 from apps.common.managers import AllObjectsManager, SoftDeleteManager
-from apps.common.models import SoftDeleteModel
+from apps.common.models import SoftDeleteModel, TimeStampedModel
 
 
 class DataSource(models.TextChoices):
@@ -69,3 +69,78 @@ class IndicatorValue(SoftDeleteModel):
     @property
     def is_total(self):
         return self.dimension == ""
+
+
+# ---------------------------------------------------------------------------
+# Reporting periods: due dates, completeness/timeliness, data-quality lock
+# ---------------------------------------------------------------------------
+class ReportingPeriod(TimeStampedModel):
+    """A period ministries report on. Once an administrator locks it, ministry
+    users can no longer add, correct or delete its values unless granted access
+    (TOR, Data management). Periods without a record here are not controlled."""
+
+    year = models.PositiveSmallIntegerField()
+    quarter = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="1–4; blank for the annual period."
+    )
+    due_date = models.DateField()
+    is_locked = models.BooleanField(default=False)
+    locked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-year", "-quarter"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["year", "quarter"], nulls_distinct=False, name="uniq_reporting_period"
+            )
+        ]
+
+    def __str__(self):
+        return self.label
+
+    @property
+    def label(self):
+        return f"{self.year} Q{self.quarter}" if self.quarter else str(self.year)
+
+
+class MinistryReportingRule(TimeStampedModel):
+    """What one ministry is measured on in one period. No rule: both checks
+    apply, with the period's own due date."""
+
+    period = models.ForeignKey(ReportingPeriod, on_delete=models.CASCADE, related_name="rules")
+    ministry = models.ForeignKey(
+        "organization.Ministry", on_delete=models.CASCADE, related_name="reporting_rules"
+    )
+    timeliness = models.BooleanField(default=True)
+    completeness = models.BooleanField(default=True)
+    due_date = models.DateField(null=True, blank=True, help_text="Extension for this ministry.")
+
+    class Meta:
+        unique_together = [("period", "ministry")]
+
+    def __str__(self):
+        return f"{self.period} / {self.ministry}"
+
+
+class EditGrant(TimeStampedModel):
+    """Temporary permission for a ministry to edit the values of a locked period."""
+
+    period = models.ForeignKey(ReportingPeriod, on_delete=models.CASCADE, related_name="grants")
+    ministry = models.ForeignKey(
+        "organization.Ministry", on_delete=models.CASCADE, related_name="edit_grants"
+    )
+    reason = models.CharField(max_length=500)
+    expires_on = models.DateField(help_text="Last day of access.")
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.period} / {self.ministry} until {self.expires_on}"
+
+    def is_active(self, today) -> bool:
+        return self.revoked_at is None and self.expires_on >= today
