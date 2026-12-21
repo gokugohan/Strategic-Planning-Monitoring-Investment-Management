@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -20,7 +20,8 @@ import {
   YAxis,
 } from "recharts";
 
-import { ApiError, apiFetch, type Paginated } from "@/lib/api";
+import ExportButtons from "@/components/export/ExportButtons";
+import { ApiError, apiFetch, downloadFile, type Paginated } from "@/lib/api";
 import { useCan, type Scope } from "@/lib/permissions";
 
 interface Indicator {
@@ -46,6 +47,7 @@ interface Indicator {
   valid_min: string | null;
   valid_max: string | null;
   version: number;
+  is_public: boolean;
   updated_at: string;
 }
 
@@ -222,6 +224,38 @@ export default function IndicatorDetailPage() {
 
   const canEdit = mayAct(scope("indicator_value", "edit"), indicator?.ministry, ownMinistry);
   const canDelete = mayAct(scope("indicator_value", "delete"), indicator?.ministry, ownMinistry);
+  // Publishing as open data is a national decision (the server checks too).
+  const canPublish = scope("indicator", "edit") === "national";
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const [topError, setTopError] = useState("");
+
+  async function togglePublic() {
+    if (!indicator) return;
+    setTopError("");
+    try {
+      const next = await apiFetch<Indicator>(`/api/indicators/${indicator.id}/`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_public: !indicator.is_public }),
+      });
+      setIndicator(next);
+    } catch (err) {
+      setTopError(errorText(err, "Could not change the open data setting."));
+    }
+  }
+
+  async function downloadSheet() {
+    if (!indicator) return;
+    setSheetBusy(true);
+    setTopError("");
+    try {
+      await downloadFile(`/api/reports/indicator-sheets/?indicator=${indicator.id}`, `indicator-sheet-${indicator.code}.pdf`);
+    } catch {
+      setTopError("Could not prepare the indicator sheet.");
+    } finally {
+      setSheetBusy(false);
+    }
+  }
 
   // Data-quality problems of a recorded value (entered before the checks
   // existed, or before the indicator's range was set). Shown in the table.
@@ -364,10 +398,47 @@ export default function IndicatorDetailPage() {
             {indicator.code} · {indicator.ministry_name} · {indicator.status_display}
           </div>
         </div>
-        <span className="badge bg-body-secondary text-body border" title="Increases when the definition, baseline or target changes">
-          Definition version {indicator.version}
-        </span>
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <span className="badge bg-body-secondary text-body border" title="Increases when the definition, baseline or target changes">
+            Definition version {indicator.version}
+          </span>
+          {canPublish ? (
+            <div className="form-check form-switch mb-0 small" title="Anyone can download published indicators and their checked values, without logging in">
+              <input
+                className="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="is-public"
+                checked={indicator.is_public}
+                onChange={togglePublic}
+              />
+              <label className="form-check-label" htmlFor="is-public">
+                Open data
+              </label>
+            </div>
+          ) : (
+            indicator.is_public && (
+              <span className="badge bg-body-secondary text-body border">
+                <i className="bi bi-globe2 me-1" aria-hidden="true" />
+                Open data
+              </span>
+            )
+          )}
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={downloadSheet} disabled={sheetBusy}>
+            {sheetBusy ? (
+              <span className="spinner-border spinner-border-sm me-1" role="status" aria-label="Preparing" />
+            ) : (
+              <i className="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
+            )}
+            Indicator sheet
+          </button>
+        </div>
       </div>
+      {topError && (
+        <div className="alert alert-danger py-2 small" role="alert">
+          {topError}
+        </div>
+      )}
 
       <div className="row g-3 mb-3">
         <div className="col-lg-4">
@@ -419,9 +490,18 @@ export default function IndicatorDetailPage() {
         </div>
 
         <div className="col-lg-8">
-          <div className="card h-100">
+          <div className="card h-100" ref={chartRef}>
             <div className="card-body">
-              <h2 className="h6 mb-3">Actual values over time</h2>
+              <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <h2 className="h6 mb-0">
+                  Actual values over time
+                  <span className="visually-hidden"> — </span>
+                  <span className="d-none exporting-only"> · {indicator.code} {indicator.name}</span>
+                </h2>
+                {series.length > 0 && (
+                  <ExportButtons target={chartRef} title={`${indicator.code} trend`} formats={["png", "jpg"]} label="Chart" />
+                )}
+              </div>
               {series.length === 0 ? (
                 <div className="text-secondary small">No total values recorded yet.</div>
               ) : (

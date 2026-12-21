@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from django.db.models import Q, Sum
 from django.http import Http404
+from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import KeepTogether, PageBreak, Spacer
 
@@ -15,8 +16,8 @@ from apps.indicators.progress import latest_total, period_label, progress_pct
 from apps.planning.models import Program
 from apps.rbac.permissions import scope_queryset_to_user
 
-from .filters import as_of, describe
-from .pdf import build, para, table, trend_chart
+from .filters import as_of, describe, sentence
+from .pdf import build, fit_widths, para, table, trend_chart
 
 MAX_SHEETS = 500
 
@@ -145,7 +146,7 @@ def indicator_sheet(ind, filters) -> list:
         labels = dict(category_choices(dimension) or [])
         breakdown += [
             [
-                dimension.capitalize(),
+                sentence(dimension),
                 labels.get(v.category, v.category),
                 period_label(v),
                 num(v.value),
@@ -175,7 +176,7 @@ def indicator_sheets_pdf(user, filters, names) -> tuple[bytes, str]:
     title = "Indicator sheets"
     story = [
         para(title, "title"),
-        para(describe(filters, names).capitalize(), "muted"),
+        para(sentence(describe(filters, names)), "muted"),
         Spacer(1, 8),
     ]
     if not indicators:
@@ -183,22 +184,7 @@ def indicator_sheets_pdf(user, filters, names) -> tuple[bytes, str]:
     else:
         story.append(
             table(
-                ["Code", "Indicator", "Ministry", "Achievement"],
-                [
-                    [
-                        i.code,
-                        i.name,
-                        i.ministry.name,
-                        pct(
-                            progress_pct(
-                                i,
-                                (latest_total(i, as_of(i.values.all(), filters)) or _NoValue).value,
-                            )
-                        ),
-                    ]
-                    for i in indicators
-                ],
-                widths=[35 * mm, 80 * mm, 45 * mm, 20 * mm],
+                *_contents(indicators, filters),
                 right={3},
             )
         )
@@ -359,3 +345,23 @@ def _latest_budget_year(user, programme) -> int:
         .first()
     )
     return latest or current
+
+
+def _contents(indicators, filters):
+    """Header, rows and widths of the contents table of the sheets."""
+    header = ["Code", "Indicator", "Ministry", "Achievement"]
+    rows = [
+        [
+            i.code,
+            i.name,
+            i.ministry.name,
+            pct(
+                progress_pct(
+                    i,
+                    (latest_total(i, as_of(i.values.all(), filters)) or _NoValue).value,
+                )
+            ),
+        ]
+        for i in indicators
+    ]
+    return header, rows, fit_widths(header, rows, A4[0] - 30 * mm)

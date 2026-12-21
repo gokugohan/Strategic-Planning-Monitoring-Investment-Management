@@ -7,10 +7,11 @@
  * filter replaces the other; the sector filter combines with either.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { GroupTable, MunicipalityTable } from "@/components/inclusion/GroupTables";
 import { PairTable } from "@/components/inclusion/PairTable";
+import ExportButtons from "@/components/export/ExportButtons";
 import { apiFetch } from "@/lib/api";
 import type { CrossDashboard, DimensionCode } from "@/lib/crossCutting";
 import { useI18n } from "@/lib/i18n";
@@ -24,6 +25,7 @@ const HEADINGS: Record<DimensionCode, string> = {
 
 export default function InclusionPage() {
   const { t } = useI18n();
+  const pageRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<CrossDashboard | null>(null);
   const [error, setError] = useState("");
   const [group, setGroup] = useState<{ dimension: DimensionCode; category: string } | null>(null);
@@ -57,8 +59,11 @@ export default function InclusionPage() {
   const womenBehind = compared.filter((i) => i.breakdowns.sex?.behind === "female").length;
 
   return (
-    <div>
-      <h1 className="h3 fw-semibold mb-1">{t("nav.inclusion")}</h1>
+    <div ref={pageRef}>
+      <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        <h1 className="h3 fw-semibold mb-1">{t("nav.inclusion")}</h1>
+        <ExportButtons target={pageRef} title={t("nav.inclusion")} />
+      </div>
       <p className="text-secondary small">
         Differences between groups, from the latest data of each indicator.
         {!data.national && " Showing only your ministry's indicators."}

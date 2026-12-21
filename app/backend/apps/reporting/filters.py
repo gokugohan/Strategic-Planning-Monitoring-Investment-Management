@@ -75,3 +75,8 @@ def as_of(values, filters):
         return quarter is None or v.period_quarter <= quarter
 
     return [v for v in values if keep(v)]
+
+
+def sentence(text: str) -> str:
+    """First letter upper case, the rest as written (unlike str.capitalize)."""
+    return text[:1].upper() + text[1:]

@@ -116,6 +116,7 @@ def _pdf(report: ReportDef, rows: list[dict], user, subtitle) -> HttpResponse:
     from reportlab.lib.units import mm
     from reportlab.platypus import Spacer
 
+    from .filters import sentence
     from .pdf import build, fit_widths, para, table
 
     numeric = {
@@ -126,7 +127,7 @@ def _pdf(report: ReportDef, rows: list[dict], user, subtitle) -> HttpResponse:
     cells = [[_pdf_cell(r.get(k)) for k in report.column_keys] for r in rows]
     story = [
         para(report.name, "title"),
-        para(subtitle.capitalize() if subtitle else report.description, "muted"),
+        para(sentence(subtitle) if subtitle else report.description, "muted"),
         Spacer(1, 8),
         (
             table(
