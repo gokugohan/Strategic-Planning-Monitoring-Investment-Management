@@ -84,14 +84,21 @@ export default function MapPage() {
       const L = await import("leaflet");
       if (cancelled || !mapRef.current || mapInstanceRef.current) return;
 
-      // CartoDB Positron = clean minimalist basemap
-      const map = L.map(mapRef.current, { zoomControl: true }).setView([-8.87, 125.7], 9);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      // Google satellite with roads and place names (hybrid) by default; the
+      // light street map stays available from the layer switch.
+      const map = L.map(mapRef.current, { zoomControl: true, maxZoom: 20 }).setView([-8.87, 125.7], 9);
+      const googleHybrid = L.tileLayer("https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}", {
+        maxZoom: 20,
+        subdomains: ["mt0", "mt1", "mt2", "mt3"],
+        attribution: '&copy; <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google</a>',
+      }).addTo(map);
+      const streets = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
         subdomains: "abcd",
         maxZoom: 19,
-      }).addTo(map);
+      });
+      L.control.layers({ "Google Hybrid": googleHybrid, "Street map": streets }, undefined, { position: "topright" }).addTo(map);
 
       // Add municipality name labels as lightweight markers
       TL_MUNICIPALITIES.forEach((m) => {
