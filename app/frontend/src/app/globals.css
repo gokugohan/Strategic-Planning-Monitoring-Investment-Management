@@ -1,1 +1,9 @@
 /* Global overrides or utility classes that fall outside the main theme */
+
+/* Page downloads (lib/exportImage.ts): controls are left out of the file. */
+.exporting [data-export-ignore] {
+  display: none !important;
+}
+.exporting .exporting-only {
+  display: inline !important;
+}

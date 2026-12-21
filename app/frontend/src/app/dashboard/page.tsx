@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip,
   ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend,
   RadialBarChart, RadialBar,
 } from "recharts";
 
+import ExportButtons from "@/components/export/ExportButtons";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -318,6 +319,7 @@ function SdgTab() {
 export default function DashboardPage() {
   const { user } = useAuth();
   const { t } = useI18n();
+  const pageRef = useRef<HTMLDivElement>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
@@ -358,7 +360,7 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div>
+    <div ref={pageRef}>
       {/* Page Header */}
       <div className="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-2">
         <div>
@@ -373,6 +375,7 @@ export default function DashboardPage() {
             {t("dashboard.scope")}:{" "}
             {user.has_national_scope ? t("dashboard.scope.national") : t("dashboard.scope.ministry")}
           </span>
+          <ExportButtons target={pageRef} title="Executive dashboard" />
         </div>
       </div>
 

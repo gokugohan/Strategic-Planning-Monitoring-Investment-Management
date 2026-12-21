@@ -40,6 +40,7 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "disaggregations",
             "status",
             "status_display",
+            "is_public",
             "version",
             "created_by",
             "created_at",
@@ -47,6 +48,17 @@ class IndicatorSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["created_by", "version", "created_at", "updated_at"]
         extra_kwargs = {"ministry": {"required": False}}
+
+    def validate_is_public(self, value):
+        """Publishing is a national decision: a ministry user cannot put its
+        indicators on the open data portal, nor take them off."""
+        current = self.instance.is_public if self.instance else False
+        user = self.context["request"].user
+        if value != current and not (user.has_national_scope or user.is_superuser):
+            raise serializers.ValidationError(
+                "Only national planning staff can publish an indicator as open data."
+            )
+        return value
 
     # Changing any of these changes what the indicator measures or how progress
     # is judged, so it starts a new version of the definition (§8.4).

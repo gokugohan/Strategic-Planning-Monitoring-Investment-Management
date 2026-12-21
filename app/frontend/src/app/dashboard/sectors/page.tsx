@@ -6,10 +6,11 @@
  * chosen sector.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { IndicatorTable } from "@/components/programmes/IndicatorTable";
 import { StatusBadge } from "@/components/programmes/StatusBadge";
+import ExportButtons from "@/components/export/ExportButtons";
 import { apiFetch } from "@/lib/api";
 import type { SectorDashboard } from "@/lib/crossCutting";
 import { useI18n } from "@/lib/i18n";
@@ -17,6 +18,7 @@ import { errorText, pct } from "@/lib/programmes";
 
 export default function SectorsPage() {
   const { t } = useI18n();
+  const pageRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<SectorDashboard | null>(null);
   const [error, setError] = useState("");
   const [framework, setFramework] = useState("sdp");
@@ -45,8 +47,11 @@ export default function SectorsPage() {
   const frameworkLabel = data.frameworks.find((f) => f.code === framework)?.label;
 
   return (
-    <div>
-      <h1 className="h3 fw-semibold mb-1">{t("nav.sectors")}</h1>
+    <div ref={pageRef}>
+      <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        <h1 className="h3 fw-semibold mb-1">{t("nav.sectors")}</h1>
+        <ExportButtons target={pageRef} title={t("nav.sectors")} />
+      </div>
       <p className="text-secondary small">
         Goals, targets and indicators of each sector.
         {!data.national && " Showing only your ministry's goals and indicators."}

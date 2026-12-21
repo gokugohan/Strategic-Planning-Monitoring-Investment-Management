@@ -6,12 +6,13 @@
  * by sector: programmes, their indicators and their budget lines.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ProgrammeForm } from "@/components/programmes/ProgrammeForm";
 import type { LinkKind } from "@/components/programmes/ResultsBranch";
 import { SectorCard } from "@/components/programmes/SectorCard";
 import { sectorKey, SectorSection } from "@/components/programmes/SectorSection";
+import ExportButtons from "@/components/export/ExportButtons";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
@@ -22,6 +23,7 @@ const fetchDashboard = (year: number | null) =>
 
 export default function ProgrammesPage() {
   const { t } = useI18n();
+  const pageRef = useRef<HTMLDivElement>(null);
   const { can, scope, ownMinistry } = useCan();
   const [data, setData] = useState<ProgrammeDashboard | null>(null);
   const [year, setYear] = useState<number | null>(null);
@@ -118,7 +120,7 @@ export default function ProgrammesPage() {
   ];
 
   return (
-    <div>
+    <div ref={pageRef}>
       <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
         <div>
           <h1 className="h3 fw-semibold mb-1">{t("nav.programmes")}</h1>
@@ -127,6 +129,7 @@ export default function ProgrammesPage() {
           </p>
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">
+          <ExportButtons target={pageRef} title={`${t("nav.programmes")} ${year ?? data.year}`} />
           <label className="small text-secondary" htmlFor="programme-year">
             Fiscal year
           </label>

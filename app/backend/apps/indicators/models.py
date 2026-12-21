@@ -80,6 +80,10 @@ class Indicator(SoftDeleteModel):
     status = models.CharField(
         max_length=16, choices=IndicatorStatus.choices, default=IndicatorStatus.ACTIVE
     )
+    is_public = models.BooleanField(
+        default=False,
+        help_text="Published as open data: definition and values of locked periods.",
+    )
     version = models.PositiveIntegerField(default=1)
 
     created_by = models.ForeignKey(
