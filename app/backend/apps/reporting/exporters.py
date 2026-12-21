@@ -2,6 +2,7 @@
 
 import csv
 import io
+from decimal import Decimal
 
 from django.http import HttpResponse, JsonResponse
 
@@ -14,24 +15,53 @@ def _cell(value):
     return "" if value is None else str(value)
 
 
+def _pdf_cell(value):
+    """Readable numbers for print: 45.0000 → 45, 12500000.00 → 12,500,000."""
+    if isinstance(value, Decimal):
+        value = float(value)
+    if isinstance(value, float):
+        return f"{value:,.0f}" if value == int(value) else f"{value:,.2f}".rstrip("0")
+    return _cell(value)
+
+
 def _sanitize_csv_cell(value):
+    """Stop spreadsheet formula injection from text, but keep numbers intact:
+    a negative value such as -3.2 must stay a number."""
+    if isinstance(value, int | float | Decimal) and not isinstance(value, bool):
+        return str(value)
     val = _cell(value)
-    if val.startswith(("=", "+", "-", "@")):
+    if val.startswith(("=", "+", "-", "@", "\t", "\r")):
         return "'" + val
     return val
 
 
-def export_report(report: ReportDef, rows: list[dict], fmt: str) -> HttpResponse:
+def _xlsx_cell(value):
+    """Numbers as numbers, so they can be summed; text guarded like CSV."""
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return value
+    if isinstance(value, Decimal):
+        return float(value)
+    return None if value is None else _sanitize_csv_cell(value)
+
+
+def export_report(
+    report: ReportDef, rows: list[dict], fmt: str, user=None, subtitle=""
+) -> HttpResponse:
     if fmt == "json":
         return JsonResponse(
-            {"report": report.key, "name": report.name, "rows": _jsonable(rows)},
+            {
+                "report": report.key,
+                "name": report.name,
+                "filters": subtitle,
+                "rows": _jsonable(rows),
+            },
         )
     if fmt == "csv":
         return _csv(report, rows)
     if fmt == "xlsx":
         return _xlsx(report, rows)
     if fmt == "pdf":
-        return _pdf(report, rows)
+        return _pdf(report, rows, user, subtitle)
     raise ValueError(f"Unsupported format: {fmt}")
 
 
@@ -56,7 +86,8 @@ def _csv(report: ReportDef, rows: list[dict]) -> HttpResponse:
     writer.writerow(report.column_labels)
     for row in rows:
         writer.writerow([_sanitize_csv_cell(row.get(k)) for k in report.column_keys])
-    response = HttpResponse(buffer.getvalue(), content_type="text/csv")
+    # The byte-order mark lets Excel read accented names (Liquiçá) correctly.
+    response = HttpResponse("\ufeff" + buffer.getvalue(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{report.key}.csv"'
     return response
 
@@ -69,7 +100,7 @@ def _xlsx(report: ReportDef, rows: list[dict]) -> HttpResponse:
     ws.title = report.name[:31]
     ws.append(report.column_labels)
     for row in rows:
-        ws.append([_cell(row.get(k)) for k in report.column_keys])
+        ws.append([_xlsx_cell(row.get(k)) for k in report.column_keys])
     buffer = io.BytesIO()
     wb.save(buffer)
     response = HttpResponse(
@@ -80,36 +111,39 @@ def _xlsx(report: ReportDef, rows: list[dict]) -> HttpResponse:
     return response
 
 
-def _pdf(report: ReportDef, rows: list[dict]) -> HttpResponse:
-    from reportlab.lib import colors
+def _pdf(report: ReportDef, rows: list[dict], user, subtitle) -> HttpResponse:
     from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.lib.styles import getSampleStyleSheet
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import Spacer
 
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), title=report.name)
-    styles = getSampleStyleSheet()
-    elements = [Paragraph(f"SPIMIS — {report.name}", styles["Title"]), Spacer(1, 12)]
+    from .pdf import build, fit_widths, para, table
 
-    data = [report.column_labels]
-    for row in rows:
-        data.append([_cell(row.get(k)) for k in report.column_keys])
+    numeric = {
+        i
+        for i, k in enumerate(report.column_keys)
+        if any(isinstance(r.get(k), int | float | Decimal) for r in rows)
+    }
+    cells = [[_pdf_cell(r.get(k)) for k in report.column_keys] for r in rows]
+    story = [
+        para(report.name, "title"),
+        para(subtitle.capitalize() if subtitle else report.description, "muted"),
+        Spacer(1, 8),
+        (
+            table(
+                report.column_labels,
+                cells,
+                fit_widths(report.column_labels, cells, landscape(A4)[0] - 36 * mm),
+                right=numeric,
+            )
+            if rows
+            else para("No data matches these filters.")
+        ),
+    ]
+    content, filename = build(report.name, user, story, f"{report.key}.pdf", wide=True)
+    return pdf_response(content, filename)
 
-    table = Table(data, repeatRows=1)
-    table.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#4f46e5")),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                ("FONTSIZE", (0, 0), (-1, -1), 8),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f3f4f6")]),
-            ]
-        )
-    )
-    elements.append(table)
-    doc.build(elements)
 
-    response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="{report.key}.pdf"'
+def pdf_response(content: bytes, filename: str) -> HttpResponse:
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response

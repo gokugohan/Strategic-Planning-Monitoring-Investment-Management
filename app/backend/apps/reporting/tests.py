@@ -47,7 +47,7 @@ def test_csv_export(api_client, admin_user, budget_data):
     api_client.force_authenticate(admin_user)
     resp = api_client.get("/api/reports/budget-execution/export/?fmt=csv")
     assert resp.status_code == 200
-    assert resp["Content-Type"] == "text/csv"
+    assert resp["Content-Type"].startswith("text/csv")
     body = resp.content.decode()
     assert "Ministry" in body and "Execution %" in body
     assert "MPIE" in body  # ministry rows present
