@@ -61,6 +61,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       items: [
         { href: "/dashboard", label: t("nav.dashboard"), icon: "bi-speedometer2" },
         { href: "/dashboard/programmes", label: t("nav.programmes"), icon: "bi-collection" },
+        { href: "/dashboard/sectors", label: t("nav.sectors"), icon: "bi-pie-chart" },
+        { href: "/dashboard/inclusion", label: t("nav.inclusion"), icon: "bi-people-fill" },
       ],
     },
     {

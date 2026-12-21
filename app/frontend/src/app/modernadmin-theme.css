@@ -516,5 +516,5 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 }
 
 /* Chart series colour, chosen per theme for contrast. */
-:root { --viz-series-1: #257de0; }
-[data-bs-theme="dark"] { --viz-series-1: #338ced; }
+:root { --viz-series-1: #257de0; --viz-series-2: #f47230; }
+[data-bs-theme="dark"] { --viz-series-1: #338ced; --viz-series-2: #e76624; }

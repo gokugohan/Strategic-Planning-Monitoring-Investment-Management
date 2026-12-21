@@ -9,6 +9,7 @@ from apps.rbac.permissions import HasInternalAccess, ScopedModelViewSet
 
 from .models import Objective, Outcome, Program, StrategicGoal
 from .programme_dashboard import default_year, programme_dashboard
+from .sector_dashboard import sector_dashboard
 from .serializers import (
     ObjectiveSerializer,
     OutcomeSerializer,
@@ -101,3 +102,11 @@ def dashboard_programmes(request):
     else:
         raise ValidationError({"year": ["Enter a year between 2000 and 2100."]})
     return Response(programme_dashboard(request.user, year))
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, HasInternalAccess])
+def dashboard_sectors(request):
+    """Sectoral dashboard: goals, targets and indicators per sector and framework."""
+    return Response(sector_dashboard(request.user))

@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.budget.models import BudgetAllocation
 from apps.datacollection.models import IndicatorValue
 from apps.indicators.models import Indicator, IndicatorStatus
-from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.indicators.progress import indicator_row, indicator_summary
 from apps.rbac.permissions import scope_queryset_to_user
 
 from .models import Program
@@ -70,29 +70,6 @@ def _path(programme) -> list[str]:
     return [] if any(level.is_deleted for level in levels) else [level.title for level in levels]
 
 
-def _indicator_row(indicator) -> dict:
-    latest = latest_total(indicator, indicator.values.all())
-
-    def text(value):
-        return None if value is None else str(value)
-
-    return {
-        "id": indicator.pk,
-        "code": indicator.code,
-        "name": indicator.name,
-        "unit": indicator.unit,
-        "ministry": indicator.ministry_id,
-        "ministry_name": indicator.ministry.name,
-        "baseline_value": text(indicator.baseline_value),
-        "baseline_year": indicator.baseline_year,
-        "target_value": text(indicator.target_value),
-        "target_year": indicator.target_year,
-        "latest_value": text(latest.value) if latest else None,
-        "latest_period": period_label(latest) if latest else None,
-        "achievement": progress_pct(indicator, latest.value if latest else None),
-    }
-
-
 def _allocation_row(allocation) -> dict:
     return {
         "id": allocation.pk,
@@ -101,15 +78,6 @@ def _allocation_row(allocation) -> dict:
         "ministry_name": allocation.ministry.name,
         "funding_source_name": allocation.funding_source.name,
         **_sum_money([allocation]),
-    }
-
-
-def _indicator_summary(rows) -> dict:
-    achieved = [r["achievement"] for r in rows if r["achievement"] is not None]
-    return {
-        "indicator_count": len(rows),
-        "with_data": sum(r["latest_value"] is not None for r in rows),
-        "achievement": round(sum(achieved) / len(achieved), 1) if achieved else None,
     }
 
 
@@ -173,14 +141,14 @@ def programme_dashboard(user, year: int) -> dict:
         sectors.items(), key=lambda kv: (kv[1] is None, kv[1].name if kv[1] else "")
     ):
         lines = allocations_in[sector_id]
-        rows = {pk: [_indicator_row(i) for i in items] for pk, items in indicators_in[sector_id].items()}
+        rows = {pk: [indicator_row(i) for i in items] for pk, items in indicators_in[sector_id].items()}
         this_year = {pk: [a for a in items if a.fiscal_year == year] for pk, items in lines.items()}
         every_line = [a for items in lines.values() for a in items]
 
         def branch(pk, rows=rows, this_year=this_year):
             return {
                 **_sum_money(this_year.get(pk, [])),
-                **_indicator_summary(rows.get(pk, [])),
+                **indicator_summary(rows.get(pk, [])),
                 "indicators": rows.get(pk, []),
                 "allocations": [_allocation_row(a) for a in this_year.get(pk, [])],
             }
@@ -190,7 +158,7 @@ def programme_dashboard(user, year: int) -> dict:
                 "id": sector_id,
                 "name": sector.name if sector else "No sector",
                 **_sum_money([a for a in every_line if a.fiscal_year == year]),
-                **_indicator_summary([r for items in rows.values() for r in items]),
+                **indicator_summary([r for items in rows.values() for r in items]),
                 "trend": [
                     {"year": y, **_sum_money([a for a in every_line if a.fiscal_year == y])}
                     for y in trend_years
@@ -225,7 +193,7 @@ def programme_dashboard(user, year: int) -> dict:
         "totals": {
             **_sum_money([a for a in allocations if a.fiscal_year == year]),
             "programme_count": len(programmes),
-            **_indicator_summary(
+            **indicator_summary(
                 [
                     r
                     for s in out
