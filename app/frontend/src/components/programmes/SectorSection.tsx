@@ -1,6 +1,7 @@
 "use client";
 
 import { ProgrammeForm } from "@/components/programmes/ProgrammeForm";
+import { ProgrammeReportButton } from "@/components/programmes/ProgrammeReportButton";
 import { ResultsBranch, type LinkKind } from "@/components/programmes/ResultsBranch";
 import { StatusBadge } from "@/components/programmes/StatusBadge";
 import { pct, usd, usdShort, type Programme, type Sector } from "@/lib/programmes";
@@ -84,15 +85,14 @@ function ProgrammeBlock({ programme: p, ...props }: SectionProps & { programme: 
               </div>
               {p.description && <div className="mt-1">{p.description}</div>}
             </div>
-            {mayEditProgramme(p.ministry) && editingId !== p.id && (
-              <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm align-self-start"
-                onClick={() => setEditingId(p.id)}
-              >
-                Edit programme
-              </button>
-            )}
+            <div className="d-flex flex-wrap gap-2 align-self-start" data-export-ignore>
+              <ProgrammeReportButton id={p.id} year={year} />
+              {mayEditProgramme(p.ministry) && editingId !== p.id && (
+                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setEditingId(p.id)}>
+                  Edit programme
+                </button>
+              )}
+            </div>
           </div>
           {editingId === p.id && (
             <ProgrammeForm programme={p} onSaved={onSaved} onCancel={() => setEditingId(null)} />
