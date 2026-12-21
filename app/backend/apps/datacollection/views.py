@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import api_view, parser_classes, permission_classes
@@ -10,6 +8,7 @@ from rest_framework.response import Response
 
 from apps.common.history import HistoryMixin, change_reason
 from apps.indicators.models import Indicator
+from apps.indicators.progress import latest_total, period_label, progress_pct
 from apps.rbac.matrix import CREATE, DELETE, EDIT
 from apps.rbac.permissions import (
     HasInternalAccess,
@@ -63,27 +62,6 @@ class IndicatorValueViewSet(HistoryMixin, ScopedModelViewSet):
         instance.delete()
 
 
-def _progress_pct(indicator, actual):
-    """Progress toward target, accounting for direction. Clamped to 0–100."""
-    baseline = indicator.baseline_value
-    target = indicator.target_value
-    if actual is None or baseline is None or target is None:
-        return None
-    actual = Decimal(actual)
-    if indicator.direction == "increase":
-        denom = target - baseline
-        numerator = actual - baseline
-    elif indicator.direction == "decrease":
-        denom = baseline - target
-        numerator = baseline - actual
-    else:
-        return None
-    if denom == 0:
-        return None
-    pct = float(numerator / denom * 100)
-    return round(max(0.0, min(pct, 100.0)), 1)
-
-
 @extend_schema(responses={200: dict})
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, HasInternalAccess])
@@ -96,23 +74,7 @@ def me_progress(request):
 
     rows = []
     for ind in indicators:
-        totals = sorted(
-            (
-                v
-                for v in ind.values.all()
-                # Quarterly rows on an annual indicator are data-entry errors
-                # (now rejected); they must not count as the latest value.
-                if v.dimension == ""
-                and not (ind.frequency == "annual" and v.period_quarter is not None)
-            ),
-            key=lambda v: (v.period_year, v.period_quarter or 0),
-        )
-        latest = totals[-1] if totals else None
-        latest_period = None
-        if latest:
-            latest_period = f"{latest.period_year}" + (
-                f" Q{latest.period_quarter}" if latest.period_quarter else ""
-            )
+        latest = latest_total(ind, ind.values.all())
         rows.append(
             {
                 "id": ind.id,
@@ -125,8 +87,8 @@ def me_progress(request):
                 ),
                 "target_value": str(ind.target_value) if ind.target_value is not None else None,
                 "latest_value": str(latest.value) if latest else None,
-                "latest_period": latest_period,
-                "progress_pct": _progress_pct(ind, latest.value if latest else None),
+                "latest_period": period_label(latest) if latest else None,
+                "progress_pct": progress_pct(ind, latest.value if latest else None),
                 "disaggregations": ind.disaggregations or [],
             }
         )

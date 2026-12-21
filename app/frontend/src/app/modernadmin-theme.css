@@ -514,3 +514,7 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 [data-bs-theme="dark"] .card-footer {
   border-top-color: rgba(255, 255, 255, 0.05);
 }
+
+/* Chart series colour, chosen per theme for contrast. */
+:root { --viz-series-1: #257de0; }
+[data-bs-theme="dark"] { --viz-series-1: #338ced; }

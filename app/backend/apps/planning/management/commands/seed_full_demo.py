@@ -394,6 +394,52 @@ PROGRAMS = {
     ],
 }
 
+# ---- Programme each demo indicator measures (Government Programmes dashboard)
+INDICATOR_PROGRAMMES = {
+    "IND-FDI": "Investment Promotion Capacity Building",
+    "IND-PHC-COVERAGE": "Community Health Infrastructure Expansion",
+    "IND-MMR": "Community Health Infrastructure Expansion",
+    "IND-U5MR": "Community Health Infrastructure Expansion",
+    "IND-ROAD-PAVED": "Dili–Aileu Road Rehabilitation Programme",
+}
+
+# ---- Earlier years' budget lines, for the five-year trend ------------------
+# (ministry code, title, programme, [(fiscal year, budget, spent)])
+BUDGET_HISTORY = [
+    (
+        "mpw",
+        "Road Rehabilitation Programme",
+        "Dili–Aileu Road Rehabilitation Programme",
+        [
+            (2022, "6200000.00", "4900000.00"),
+            (2023, "7800000.00", "6700000.00"),
+            (2024, "9100000.00", "7600000.00"),
+            (2025, "11000000.00", "9800000.00"),
+        ],
+    ),
+    (
+        "moh",
+        "Community Health Infrastructure",
+        "Community Health Infrastructure Expansion",
+        [
+            (2022, "5400000.00", "4700000.00"),
+            (2023, "6100000.00", "5600000.00"),
+            (2024, "7300000.00", "6200000.00"),
+            (2025, "9200000.00", "8100000.00"),
+        ],
+    ),
+    (
+        "mpie",
+        "Investment Promotion",
+        "Investment Promotion Capacity Building",
+        [
+            (2023, "400000.00", "310000.00"),
+            (2024, "550000.00", "480000.00"),
+            (2025, "700000.00", "640000.00"),
+        ],
+    ),
+]
+
 # ---- Indicators ------------------------------------------------------------
 INDICATORS = [
     {
@@ -1042,6 +1088,41 @@ class Command(BaseCommand):
                 alloc_count += 1
 
         self.stdout.write(self.style.SUCCESS(f"    ✓ {alloc_count} budget allocations seeded"))
+
+        # 10b. Programme links and earlier budget years
+        for code, programme_title in INDICATOR_PROGRAMMES.items():
+            if programme_title in programs:
+                # Never overwrite a link somebody chose.
+                Indicator.objects.filter(code=code, program__isnull=True).update(
+                    program=programs[programme_title]
+                )
+        history_count = 0
+        for ministry_code, title, programme_title, years in BUDGET_HISTORY:
+            ministry = ministries.get(ministry_code)
+            if not ministry or not sources.get("government"):
+                continue
+            for year, amount, spent in years:
+                line, created = BudgetAllocation.objects.get_or_create(
+                    title=f"{title} FY{year}",
+                    ministry=ministry,
+                    fiscal_year=year,
+                    defaults={
+                        "amount": amount,
+                        "funding_source": sources["government"],
+                        "program": programs.get(programme_title),
+                        "created_by": admin,
+                    },
+                )
+                if created:
+                    history_count += 1
+                    Expenditure.objects.create(
+                        allocation=line,
+                        date=date(year, 12, 15),
+                        amount=spent,
+                        description=f"Spending in {year}",
+                        recorded_by=admin,
+                    )
+        self.stdout.write(self.style.SUCCESS(f"    ✓ {history_count} earlier budget lines seeded"))
 
         # 11. Implementation of approved projects (stages, milestones, reports)
         self.stdout.write("  Seeding project implementation...")
