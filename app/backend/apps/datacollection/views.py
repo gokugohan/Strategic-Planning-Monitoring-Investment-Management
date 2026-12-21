@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from apps.common.history import HistoryMixin, change_reason
 from apps.indicators.models import Indicator
-from apps.rbac.matrix import CREATE
+from apps.rbac.matrix import CREATE, DELETE, EDIT
 from apps.rbac.permissions import (
     HasInternalAccess,
     ScopedModelViewSet,
@@ -20,6 +20,7 @@ from apps.rbac.permissions import (
 
 from .collection import build_template_xlsx, parse_upload, to_int
 from .models import IndicatorValue
+from .periods import assert_period_open
 from .serializers import IndicatorValueSerializer
 
 
@@ -32,15 +33,30 @@ class IndicatorValueViewSet(HistoryMixin, ScopedModelViewSet):
     ordering_fields = ["period_year", "period_quarter"]
 
     def perform_create(self, serializer):
+        data = serializer.validated_data
+        assert_period_open(
+            self.request.user,
+            CREATE,
+            data["indicator"],
+            data["period_year"],
+            data.get("period_quarter"),
+        )
         self.scoped_save(serializer, recorded_by=self.request.user)
 
     def perform_update(self, serializer):
+        self._assert_open(EDIT, serializer.instance)
         serializer.instance._change_reason = change_reason(
             self.request, required=True, message="Say why this recorded value is being changed."
         )
         self.scoped_save(serializer)
 
+    def _assert_open(self, action, value):
+        assert_period_open(
+            self.request.user, action, value.indicator, value.period_year, value.period_quarter
+        )
+
     def perform_destroy(self, instance):
+        self._assert_open(DELETE, instance)
         instance._change_reason = change_reason(
             self.request, required=True, message="Say why this recorded value is being deleted."
         )
@@ -130,6 +146,13 @@ def _ingest(record_data, user, source, client_uuid=None):
     indicator = serializer.validated_data["indicator"]
     try:
         assert_can_write_ministry(user, "indicator_value", CREATE, indicator.ministry_id)
+        assert_period_open(
+            user,
+            CREATE,
+            indicator,
+            serializer.validated_data["period_year"],
+            serializer.validated_data.get("period_quarter"),
+        )
     except PermissionDenied as exc:
         return {"status": "error", "errors": {"indicator": [str(exc.detail)]}}
     obj = serializer.save(recorded_by=user, source=source, client_uuid=client_uuid)

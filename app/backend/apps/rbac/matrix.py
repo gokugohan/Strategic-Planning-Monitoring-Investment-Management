@@ -45,6 +45,8 @@ WRITE_RULES: dict[str, dict[str, Rule]] = {
         "data_provider": Rule("CED", MINISTRY),
         "me_officer": Rule("CED", MINISTRY),
     },
+    # Reporting periods: due dates, checks per ministry, lock and edit grants
+    "reporting_period": {**_ADMINS},
     "proposal": {
         **_ADMINS,
         "sector_planner": Rule("CE", MINISTRY),
