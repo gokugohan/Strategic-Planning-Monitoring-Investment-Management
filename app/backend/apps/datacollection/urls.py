@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .period_views import ReportingPeriodViewSet
 from .views import (
     IndicatorValueViewSet,
     import_template,
@@ -11,6 +12,7 @@ from .views import (
 
 router = DefaultRouter()
 router.register("indicator-values", IndicatorValueViewSet, basename="indicator-value")
+router.register("reporting-periods", ReportingPeriodViewSet, basename="reporting-period")
 
 urlpatterns = [
     path("me-progress/", me_progress, name="me-progress"),

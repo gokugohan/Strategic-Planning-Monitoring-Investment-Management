@@ -743,7 +743,7 @@ function ReportsCard({
       ) : (
         <ol className="list-group list-group-flush">
           {reports.map((r) => (
-            <li key={r.id} className="list-group-item">
+            <li key={r.id} className="list-group-item bg-transparent">
               <div className="d-flex flex-wrap justify-content-between gap-2">
                 <div>
                   <span className="fw-semibold">{day(r.report_date)}</span>
@@ -859,7 +859,7 @@ function EvidenceCard({
       ) : (
         <ul className="list-group list-group-flush">
           {docs.map((d) => (
-            <li key={d.id} className="list-group-item d-flex justify-content-between align-items-center small">
+            <li key={d.id} className="list-group-item bg-transparent d-flex justify-content-between align-items-center small">
               <span>
                 <i className="bi bi-paperclip me-1" aria-hidden="true" />
                 {d.title}

@@ -86,6 +86,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       header: `5 · ${t("phase.monitoring")}`,
       items: [
         { href: "/dashboard/me", label: t("nav.me"), icon: "bi-clipboard-data" },
+        {
+          href: "/dashboard/reporting-periods",
+          label: t("nav.reportingPeriods"),
+          icon: "bi-calendar-check",
+        },
         { href: "/dashboard/collect", label: t("nav.collect"), icon: "bi-cloud-arrow-up" },
         { href: "/dashboard/documents", label: t("nav.documents"), icon: "bi-folder" },
       ],
@@ -158,6 +163,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     { prefix: "/dashboard/budget", num: 3, name: t("phase.allocation") },
     { prefix: "/dashboard/projects", num: 4, name: t("phase.implementation") },
     { prefix: "/dashboard/me", num: 5, name: t("phase.monitoring") },
+    { prefix: "/dashboard/reporting-periods", num: 5, name: t("phase.monitoring") },
     { prefix: "/dashboard/collect", num: 5, name: t("phase.monitoring") },
     { prefix: "/dashboard/documents", num: 5, name: t("phase.monitoring") },
     { prefix: "/dashboard/reports", num: 6, name: t("phase.evaluation") },
@@ -263,7 +269,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     {LOCALES.map((l) => (
                       <button
                         key={l.code}
-                        className={`dropdown-item py-2 px-3 d-flex align-items-center gap-3 rounded-2 border-0 bg-transparent text-start w-100 ${locale === l.code ? "bg-primary-subtle text-primary fw-medium" : "text-dark"}`}
+                        className={`dropdown-item py-2 px-3 d-flex align-items-center gap-3 rounded-2 border-0 bg-transparent text-start w-100 ${locale === l.code ? "bg-primary-subtle text-primary fw-medium" : "text-body-emphasis"}`}
                         onClick={() => {
                           setLocale(l.code as typeof locale);
                           setLangOpen(false);
@@ -355,7 +361,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     {t("nav.dashboard")}
                   </Link>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">
+                <li className="breadcrumb-item active text-body-emphasis" aria-current="page">
                   {title}
                 </li>
               </ol>
@@ -371,7 +377,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </main>
 
         <footer className="app-footer text-center">
-          <div className="fw-medium text-dark mb-1">
+          <div className="fw-medium text-body-emphasis mb-1">
             {settings.portal_short_name} — {settings.portal_tagline}
           </div>
           <div className="text-muted small">
@@ -403,7 +409,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <p>
                     This system facilitates the alignment of state budgets with the Strategic Development Plan (SDP) and Sustainable Development Goals (SDGs), ensuring transparency, efficiency, and data-driven decision-making across all ministries.
                   </p>
-                  <div className="bg-light p-3 rounded-3 mt-4 border">
+                  <div className="bg-body-tertiary p-3 rounded-3 mt-4 border">
                     <h6 className="fw-bold mb-3"><i className="bi bi-star-fill text-warning me-2"></i>Key Features</h6>
                     <ul className="mb-0">
                       <li className="mb-2"><strong>Strategic Framework:</strong> Align and track SDP and SDG indicators.</li>
@@ -412,7 +418,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     </ul>
                   </div>
                 </div>
-                <div className="modal-footer bg-light border-0 rounded-bottom-4 d-flex justify-content-between align-items-center">
+                <div className="modal-footer bg-body-tertiary border-0 rounded-bottom-4 d-flex justify-content-between align-items-center">
                   <div className="form-check">
                     <input 
                       className="form-check-input" 
