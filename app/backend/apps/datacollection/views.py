@@ -18,6 +18,7 @@ from apps.rbac.permissions import (
 )
 
 from .collection import build_template_xlsx, parse_upload, to_int
+from .cross_cutting import cross_cutting_dashboard
 from .models import IndicatorValue
 from .periods import assert_period_open
 from .serializers import IndicatorValueSerializer
@@ -207,3 +208,11 @@ def import_template(request):
     )
     response["Content-Disposition"] = 'attachment; filename="indicator_values_template.xlsx"'
     return response
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, HasInternalAccess])
+def dashboard_cross_cutting(request):
+    """Cross-cutting dashboard: indicators by sex, disability and municipality."""
+    return Response(cross_cutting_dashboard(request.user))

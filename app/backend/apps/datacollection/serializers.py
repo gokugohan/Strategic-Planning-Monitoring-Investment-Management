@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.indicators.disaggregation import category_choices, match_category
+
 from .models import IndicatorValue
 
 
@@ -102,6 +104,19 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"dimension": "Dimension is required when a category is set."}
             )
+
+        # Sex, disability and municipality have a fixed list, stored one way so
+        # figures can be compared. New entries only, as with the frequency.
+        if self.instance is None and dimension:
+            choices = category_choices(dimension)
+            if choices is not None:
+                code = match_category(choices, category)
+                if code is None:
+                    allowed = ", ".join(label for _, label in choices)
+                    raise serializers.ValidationError(
+                        {"category": f"'{category}' is not in the list. Use one of: {allowed}."}
+                    )
+                attrs["category"] = category = code
 
         duplicates = IndicatorValue.objects.filter(
             indicator=indicator,

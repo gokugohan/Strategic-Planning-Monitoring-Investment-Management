@@ -11,6 +11,7 @@ import {
   type QueuedRecord,
 } from "@/lib/offlineQueue";
 import { useI18n } from "@/lib/i18n";
+import { CategoryField, useDimensions } from "@/components/CategoryField";
 import { useCan } from "@/lib/permissions";
 
 interface SyncResult {
@@ -23,6 +24,7 @@ export default function CollectPage() {
   const { can } = useCan();
   const canEnter = can("indicator_value", "create");
   const { t } = useI18n();
+  const dimensions = useDimensions();
   const [online, setOnline] = useState(true);
   const [indicators, setIndicators] = useState<CachedIndicator[]>([]);
   const [items, setItems] = useState<QueuedRecord[]>([]);
@@ -203,7 +205,7 @@ export default function CollectPage() {
                   value={dimension}
                   onChange={(e) => {
                     setDimension(e.target.value);
-                    if (!e.target.value) setCategory("");
+                    setCategory("");
                   }}
                   className="form-select"
                 >
@@ -217,12 +219,13 @@ export default function CollectPage() {
               </div>
               {dimension && (
                 <div className="col-6 col-md-2">
-                  <label className="form-label">{t("me.field.category")}</label>
-                  <input
-                    required
+                  <label className="form-label" htmlFor="value-category">{t("me.field.category")}</label>
+                  <CategoryField
+                    id="value-category"
+                    dimensions={dimensions}
+                    dimension={dimension}
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="form-control"
+                    onChange={setCategory}
                   />
                 </div>
               )}

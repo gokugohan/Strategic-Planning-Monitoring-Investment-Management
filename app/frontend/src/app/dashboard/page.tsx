@@ -436,15 +436,21 @@ export default function DashboardPage() {
                 </button>
               </li>
             ))}
-            <li className="nav-item">
-              <Link
-                href="/dashboard/programmes"
-                className="nav-link rounded-pill d-flex align-items-center gap-2 bg-white text-dark border"
-              >
-                <i className="bi bi-collection" />
-                {t("nav.programmes")}
-              </Link>
-            </li>
+            {[
+              { href: "/dashboard/programmes", label: t("nav.programmes"), icon: "bi-collection" },
+              { href: "/dashboard/sectors", label: t("nav.sectors"), icon: "bi-pie-chart" },
+              { href: "/dashboard/inclusion", label: t("nav.inclusion"), icon: "bi-people-fill" },
+            ].map((d) => (
+              <li key={d.href} className="nav-item">
+                <Link
+                  href={d.href}
+                  className="nav-link rounded-pill d-flex align-items-center gap-2 bg-white text-dark border"
+                >
+                  <i className={`bi ${d.icon}`} />
+                  {d.label}
+                </Link>
+              </li>
+            ))}
           </ul>
 
           {/* Overview Tab */}

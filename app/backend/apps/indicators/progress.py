@@ -42,3 +42,38 @@ def latest_total(indicator, values):
 def period_label(value) -> str:
     quarter = f" Q{value.period_quarter}" if value.period_quarter else ""
     return f"{value.period_year}{quarter}"
+
+
+def indicator_row(indicator) -> dict:
+    """One dashboard row: baseline, target, current value and achievement.
+    Reads ``indicator.values``, so prefetch them."""
+    latest = latest_total(indicator, indicator.values.all())
+
+    def text(value):
+        return None if value is None else str(value)
+
+    return {
+        "id": indicator.pk,
+        "code": indicator.code,
+        "name": indicator.name,
+        "unit": indicator.unit,
+        "ministry": indicator.ministry_id,
+        "ministry_name": indicator.ministry.name,
+        "baseline_value": text(indicator.baseline_value),
+        "baseline_year": indicator.baseline_year,
+        "target_value": text(indicator.target_value),
+        "target_year": indicator.target_year,
+        "latest_value": text(latest.value) if latest else None,
+        "latest_period": period_label(latest) if latest else None,
+        "achievement": progress_pct(indicator, latest.value if latest else None),
+    }
+
+
+def indicator_summary(rows) -> dict:
+    """How many of the rows have data, and their average achievement."""
+    achieved = [r["achievement"] for r in rows if r["achievement"] is not None]
+    return {
+        "indicator_count": len(rows),
+        "with_data": sum(r["latest_value"] is not None for r in rows),
+        "achievement": round(sum(achieved) / len(achieved), 1) if achieved else None,
+    }

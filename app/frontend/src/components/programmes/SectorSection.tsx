@@ -2,19 +2,10 @@
 
 import { ProgrammeForm } from "@/components/programmes/ProgrammeForm";
 import { ResultsBranch, type LinkKind } from "@/components/programmes/ResultsBranch";
-import { pct, STATUS_META, usd, usdShort, type Programme, type Sector } from "@/lib/programmes";
+import { StatusBadge } from "@/components/programmes/StatusBadge";
+import { pct, usd, usdShort, type Programme, type Sector } from "@/lib/programmes";
 
-function StatusBadge({ programme }: { programme: Programme }) {
-  const { tone, icon } = STATUS_META[programme.status] ?? STATUS_META.draft;
-  return (
-    <span className={`badge rounded-pill text-${tone}-emphasis bg-${tone}-subtle border border-${tone}-subtle`}>
-      <i className={`bi ${icon} me-1`} aria-hidden="true" />
-      {programme.status_display}
-    </span>
-  );
-}
-
-function Figures({ items }: { items: [string, string][] }) {
+export function Figures({ items }: { items: [string, string][] }) {
   return (
     <span className="d-flex flex-wrap column-gap-3 small text-secondary">
       {items.map(([label, value]) => (
@@ -59,7 +50,7 @@ function ProgrammeBlock({ programme: p, ...props }: SectionProps & { programme: 
           <span className="d-flex flex-wrap align-items-center gap-2">
             <i className={`bi ${open ? "bi-chevron-down" : "bi-chevron-right"}`} aria-hidden="true" />
             <span className="fw-medium">{p.title}</span>
-            <StatusBadge programme={p} />
+            <StatusBadge status={p.status} label={p.status_display} />
           </span>
           <span className="d-block mt-1 ps-4">
             <Figures
