@@ -5,6 +5,7 @@ import { Fragment, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { CategoryField, useDimensions } from "@/components/CategoryField";
 
 interface ProgressRow {
   id: number;
@@ -28,6 +29,7 @@ function barClass(pct: number | null): string {
 
 export default function MEPage() {
   const { t } = useI18n();
+  const dimensions = useDimensions();
   const [rows, setRows] = useState<ProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -184,7 +186,7 @@ export default function MEPage() {
                                 value={dimension}
                                 onChange={(e) => {
                                   setDimension(e.target.value);
-                                  if (!e.target.value) setCategory("");
+                                  setCategory("");
                                 }}
                                 className="form-select form-select-sm"
                               >
@@ -198,15 +200,16 @@ export default function MEPage() {
                             </div>
                             {dimension && (
                               <div className="col-auto">
-                                <label className="form-label small mb-1">
+                                <label className="form-label small mb-1" htmlFor="value-category">
                                   {t("me.field.category")}
                                 </label>
-                                <input
-                                  required
+                                <CategoryField
+                                  id="value-category"
+                                  dimensions={dimensions}
+                                  dimension={dimension}
                                   value={category}
-                                  onChange={(e) => setCategory(e.target.value)}
-                                  className="form-control form-control-sm"
-                                  placeholder="e.g. female"
+                                  onChange={setCategory}
+                                  small
                                 />
                               </div>
                             )}

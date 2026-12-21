@@ -64,7 +64,7 @@ def moh_user(seeded_roles, ministries):
 def _attempts(client, indicator, value):
     """Every way of changing a value of 2026 Q4; {route: was it accepted}."""
     record = {"indicator": indicator.id, "period_year": 2026, "period_quarter": 4}
-    dim = {**record, "dimension": "sex"}
+    dim = {**record, "dimension": "age"}
     url = f"/api/indicator-values/{value.id}/"
     out = {}
     r = client.post(
@@ -77,7 +77,7 @@ def _attempts(client, indicator, value):
         format="json",
     )
     out["sync"] = r.data["counts"]["created"] == 1
-    csv = f"indicator_code,period_year,period_quarter,dimension,category,value\n{indicator.code},2026,4,sex,c,1\n"
+    csv = f"indicator_code,period_year,period_quarter,dimension,category,value\n{indicator.code},2026,4,age,c,1\n"
     r = client.post(
         "/api/data-collection/import/",
         {"file": SimpleUploadedFile("v.csv", csv.encode(), content_type="text/csv")},
@@ -92,7 +92,7 @@ def _attempts(client, indicator, value):
 
 @pytest.fixture
 def sex_indicator(ministries):
-    return _indicator(ministries["mpie"], "OWN-SEX", disaggregations=["sex"])
+    return _indicator(ministries["mpie"], "OWN-AGE", disaggregations=["age"])
 
 
 # --- lock -----------------------------------------------------------------------
@@ -150,7 +150,7 @@ def test_grant_opens_the_period_for_that_ministry_only(
     api_client.force_authenticate(data_user)
     assert all(_attempts(api_client, sex_indicator, _value(sex_indicator)).values())
 
-    other = _indicator(ministries["moh"], "MOH-1", disaggregations=["sex"])
+    other = _indicator(ministries["moh"], "MOH-1", disaggregations=["age"])
     api_client.force_authenticate(moh_user)
     assert not any(_attempts(api_client, other, _value(other)).values())
 
@@ -169,7 +169,7 @@ def test_expired_and_revoked_grants_do_not_work(
     grant.save()
     assert _attempts(api_client, sex_indicator, value)["edit"]
 
-    value = _value(sex_indicator, dimension="sex", category="z")
+    value = _value(sex_indicator, dimension="age", category="z")
     api_client.force_authenticate(admin_user)
     resp = api_client.post(
         f"{URL}{locked.id}/revoke/", {"ministry": ministries["mpie"].id}, format="json"
@@ -273,7 +273,7 @@ def test_completeness_and_timeliness(ministries, period):
     _value(on_time)
     v = _value(late)
     IndicatorValue.objects.filter(pk=v.pk).update(created_at=timezone.now() + timedelta(days=11))
-    _value(partial, dimension="sex", category="female")  # a breakdown without a total
+    _value(partial, dimension="age", category="female")  # a breakdown without a total
 
     (row,) = period_status(period)
     assert (row["expected"], row["submitted"], row["on_time"]) == (4, 2, 1)
