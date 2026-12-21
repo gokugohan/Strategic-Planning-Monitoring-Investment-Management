@@ -6,6 +6,7 @@ import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { ProgrammeField } from "@/components/ProgrammeField";
 
 interface Ministry {
   id: number;
@@ -76,6 +77,7 @@ export default function BudgetPage() {
   const [fiscalYear, setFiscalYear] = useState("2026");
   const [amount, setAmount] = useState("");
   const [source, setSource] = useState<number | "">("");
+  const [programme, setProgramme] = useState<number | "">("");
 
   const [expAmount, setExpAmount] = useState("");
   const [expDate, setExpDate] = useState("");
@@ -149,12 +151,14 @@ export default function BudgetPage() {
           fiscal_year: Number(fiscalYear),
           amount,
           funding_source: source,
+          program: programme === "" ? null : programme,
         }),
       });
       setTitle("");
       setMinistry("");
       setAmount("");
       setSource("");
+      setProgramme("");
       setShowForm(false);
       const newLastPage = Math.ceil((totalCount + 1) / actualPageSize);
       setPage(newLastPage);
@@ -285,6 +289,9 @@ export default function BudgetPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="col-12">
+                <ProgrammeField id="budget-programme" value={programme} onChange={setProgramme} />
               </div>
 
               <div className="col-12">

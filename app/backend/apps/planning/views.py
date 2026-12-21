@@ -1,10 +1,14 @@
 from django.db.models import Count, Prefetch, Q
-from rest_framework.decorators import action
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.rbac.permissions import ScopedModelViewSet
+from apps.rbac.permissions import HasInternalAccess, ScopedModelViewSet
 
 from .models import Objective, Outcome, Program, StrategicGoal
+from .programme_dashboard import default_year, programme_dashboard
 from .serializers import (
     ObjectiveSerializer,
     OutcomeSerializer,
@@ -79,3 +83,21 @@ class ProgramViewSet(ScopedModelViewSet):
 
     def perform_create(self, serializer):
         self.scoped_save(serializer, created_by=self.request.user)
+
+
+@extend_schema(
+    parameters=[OpenApiParameter("year", int, description="Fiscal year; default: latest budgeted")],
+    responses={200: dict},
+)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, HasInternalAccess])
+def dashboard_programmes(request):
+    """Government Programmes dashboard: results chain, budget and execution by sector."""
+    raw = request.query_params.get("year")
+    if not raw:
+        year = default_year(request.user)
+    elif raw.isdecimal() and 2000 <= int(raw) <= 2100:
+        year = int(raw)
+    else:
+        raise ValidationError({"year": ["Enter a year between 2000 and 2100."]})
+    return Response(programme_dashboard(request.user, year))

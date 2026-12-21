@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from apps.budget.models import BudgetAllocation, Expenditure
 from apps.indicators.models import Indicator
+from apps.indicators.progress import latest_total, progress_pct
 from apps.proposals.models import ProjectProposal
 from apps.rbac.permissions import scope_queryset_to_user
 
@@ -28,31 +29,11 @@ class ReportDef:
         return [label for _, label in self.columns]
 
 
-def _progress_pct(indicator, actual):
-    baseline, target = indicator.baseline_value, indicator.target_value
-    if actual is None or baseline is None or target is None:
-        return None
-    actual = Decimal(actual)
-    if indicator.direction == "increase":
-        denom, num = target - baseline, actual - baseline
-    elif indicator.direction == "decrease":
-        denom, num = baseline - target, baseline - actual
-    else:
-        return None
-    if denom == 0:
-        return None
-    return round(max(0.0, min(float(num / denom * 100), 100.0)), 1)
-
-
 def _indicators_progress(user):
     indicators = scope_queryset_to_user(Indicator.objects.all(), user).prefetch_related("values")
     rows = []
     for ind in indicators.order_by("code"):
-        totals = sorted(
-            (v for v in ind.values.all() if v.dimension == ""),
-            key=lambda v: (v.period_year, v.period_quarter or 0),
-        )
-        latest = totals[-1] if totals else None
+        latest = latest_total(ind, ind.values.all())
         rows.append(
             {
                 "code": ind.code,
@@ -61,7 +42,7 @@ def _indicators_progress(user):
                 "baseline": ind.baseline_value,
                 "target": ind.target_value,
                 "latest": latest.value if latest else None,
-                "progress_pct": _progress_pct(ind, latest.value if latest else None),
+                "progress_pct": progress_pct(ind, latest.value if latest else None),
             }
         )
     return rows

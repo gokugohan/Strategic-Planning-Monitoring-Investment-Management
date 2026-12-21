@@ -6,6 +6,7 @@ from drf_spectacular.views import (
 )
 
 from apps.common.views import dashboard_sdg, dashboard_sdp, dashboard_summary, health
+from apps.planning.views import dashboard_programmes
 
 urlpatterns = [
     path("console/", admin.site.urls),
@@ -13,6 +14,7 @@ urlpatterns = [
     path("api/dashboard/summary/", dashboard_summary, name="dashboard-summary"),
     path("api/dashboard/sdp/", dashboard_sdp, name="dashboard-sdp"),
     path("api/dashboard/sdg/", dashboard_sdg, name="dashboard-sdg"),
+    path("api/dashboard/programmes/", dashboard_programmes, name="dashboard-programmes"),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/portal/", include("apps.portal.urls")),
     path("api/", include("apps.common.urls")),

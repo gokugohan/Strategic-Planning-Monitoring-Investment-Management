@@ -1,7 +1,7 @@
 from collections import defaultdict
 from decimal import Decimal
 
-from django.db.models import DecimalField, Sum
+from django.db.models import DecimalField, Q, Sum
 from django.db.models.functions import Coalesce
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
@@ -65,7 +65,11 @@ class BudgetAllocationViewSet(ScopedModelViewSet):
             .select_related("ministry")
             .annotate(
                 spent_sum=Coalesce(
-                    Sum("expenditures__amount"), Decimal("0"), output_field=DecimalField()
+                    Sum(
+                        "expenditures__amount", filter=Q(expenditures__is_deleted=False)
+                    ),
+                    Decimal("0"),
+                    output_field=DecimalField(),
                 )
             )
         )

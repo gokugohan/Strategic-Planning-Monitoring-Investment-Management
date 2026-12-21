@@ -72,8 +72,15 @@ class SoftDeleteModel(TimeStampedModel):
         self._cascade_soft_delete(actor)
 
     def _cascade_soft_delete(self, actor):
-        """Walk reverse relations and soft-delete related SoftDeleteModel instances."""
+        """Walk reverse relations and soft-delete related SoftDeleteModel instances.
+
+        Records that only refer to this one (SET_NULL) are kept: deleting a
+        programme must not delete its indicators, their values or its budget.
+        They keep the reference, so restoring this record restores the link.
+        """
         for rel in self._meta.related_objects:
+            if rel.on_delete is models.SET_NULL:
+                continue
             accessor = rel.get_accessor_name()
             related_manager = getattr(self, accessor, None)
             if related_manager is None:

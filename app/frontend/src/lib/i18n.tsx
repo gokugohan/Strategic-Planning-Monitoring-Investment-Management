@@ -28,6 +28,7 @@ const messages: Record<Locale, Dict> = {
     "app.tagline": "Strategic Planning, Monitoring & Investment Management",
     "nav.dashboard": "Dashboard",
     "nav.planning": "Strategic Planning",
+    "nav.programmes": "Government Programmes",
     "nav.indicators": "Indicators",
     "nav.proposals": "Project Proposals",
     "nav.budget": "Budget",
