@@ -1,15 +1,22 @@
-"""Report registry. Each report builds scoped (columns, rows) from live data
-and can be rendered to CSV/JSON/XLSX/PDF (Spec §8.12)."""
+"""Report registry. Each report builds scoped rows from live data, can be
+filtered, and is rendered to CSV/JSON/XLSX/PDF (Spec §8.12)."""
 
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 
-from apps.budget.models import BudgetAllocation, Expenditure
-from apps.indicators.models import Indicator
-from apps.indicators.progress import latest_total, progress_pct
+from django.db.models import Q, Sum
+
+from apps.budget.models import BudgetAllocation
+from apps.indicators.disaggregation import category_choices
+from apps.indicators.models import Frequency, Indicator, IndicatorStatus
+from apps.indicators.progress import indicator_summary, latest_total, period_label, progress_pct
+from apps.planning.models import StrategicGoal
 from apps.proposals.models import ProjectProposal
 from apps.rbac.permissions import scope_queryset_to_user
+
+from .filters import as_of
 
 
 @dataclass(frozen=True)
@@ -18,7 +25,8 @@ class ReportDef:
     name: str
     description: str
     columns: list[tuple[str, str]]
-    builder: Callable[[object], list[dict]]
+    builder: Callable[[object, dict], list[dict]]
+    filters: tuple[str, ...] = ()
 
     @property
     def column_keys(self):
@@ -29,30 +37,122 @@ class ReportDef:
         return [label for _, label in self.columns]
 
 
-def _indicators_progress(user):
-    indicators = scope_queryset_to_user(Indicator.objects.all(), user).prefetch_related("values")
+def _filtered(qs, filters, fields):
+    for key, field in fields.items():
+        if key in filters:
+            qs = qs.filter(**{field: filters[key]})
+    return qs
+
+
+INDICATOR_FIELDS = {
+    "ministry": "ministry_id",
+    "sector": "ministry__sector_id",
+    "framework": "goal__framework",
+}
+
+
+def _indicators(user, filters):
+    qs = scope_queryset_to_user(
+        Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
+        .select_related("ministry", "goal")
+        .prefetch_related("values"),
+        user,
+    )
+    return _filtered(qs, filters, INDICATOR_FIELDS).order_by("code")
+
+
+def _indicators_progress(user, filters):
     rows = []
-    for ind in indicators.order_by("code"):
-        latest = latest_total(ind, ind.values.all())
+    for ind in _indicators(user, filters):
+        latest = latest_total(ind, as_of(ind.values.all(), filters))
         rows.append(
             {
                 "code": ind.code,
                 "name": ind.name,
+                "ministry": ind.ministry.name,
                 "unit": ind.unit,
                 "baseline": ind.baseline_value,
+                "baseline_year": ind.baseline_year,
                 "target": ind.target_value,
+                "target_year": ind.target_year,
                 "latest": latest.value if latest else None,
+                "latest_period": period_label(latest) if latest else None,
                 "progress_pct": progress_pct(ind, latest.value if latest else None),
             }
         )
     return rows
 
 
-def _project_proposals(user):
-    proposals = (
+def _indicator_values(user, filters):
+    """Every recorded value, one row each, for analysis in other tools."""
+    labels = {}
+    rows = []
+    for ind in _indicators(user, filters):
+        values = as_of(ind.values.all(), filters)
+        if ind.frequency == Frequency.ANNUAL:
+            values = [v for v in values if v.period_quarter is None]
+        for v in sorted(
+            values, key=lambda v: (v.period_year, v.period_quarter or 0, v.dimension, v.category)
+        ):
+            if v.dimension and v.dimension not in labels:
+                labels[v.dimension] = dict(category_choices(v.dimension) or [])
+            rows.append(
+                {
+                    "indicator_code": ind.code,
+                    "indicator": ind.name,
+                    "unit": ind.unit,
+                    "year": v.period_year,
+                    "quarter": v.period_quarter,
+                    "dimension": v.dimension or "total",
+                    "category": v.category,
+                    "category_label": labels.get(v.dimension, {}).get(v.category, v.category),
+                    "value": v.value,
+                }
+            )
+    return rows
+
+
+def _strategic_goals(user, filters):
+    goals = _filtered(
+        scope_queryset_to_user(StrategicGoal.objects.select_related("ministry"), user),
+        filters,
+        {"ministry": "ministry_id", "sector": "ministry__sector_id", "framework": "framework"},
+    ).order_by("framework", "code", "title")
+    by_goal = defaultdict(list)
+    for ind in _indicators(user, {}).filter(goal__in=goals):
+        latest = latest_total(ind, as_of(ind.values.all(), filters))
+        by_goal[ind.goal_id].append(
+            {
+                "latest_value": latest and latest.value,
+                "achievement": progress_pct(ind, latest.value if latest else None),
+            }
+        )
+    rows = []
+    for g in goals:
+        summary = indicator_summary(by_goal[g.pk])
+        rows.append(
+            {
+                "framework": g.get_framework_display(),
+                "code": g.code,
+                "title": g.title,
+                "ministry": g.ministry.name,
+                "status": g.get_status_display(),
+                "target_year": g.target_year,
+                "indicators": summary["indicator_count"],
+                "with_data": summary["with_data"],
+                "achievement": summary["achievement"],
+            }
+        )
+    return rows
+
+
+def _project_proposals(user, filters):
+    proposals = _filtered(
         scope_queryset_to_user(ProjectProposal.objects.all(), user)
         .select_related("ministry")
-        .prefetch_related("workflow", "workflow__current_state")
+        .prefetch_related("workflow", "workflow__current_state"),
+        filters,
+        {"ministry": "ministry_id", "sector": "ministry__sector_id"},
     )
     rows = []
     for p in proposals.order_by("code"):
@@ -70,37 +170,35 @@ def _project_proposals(user):
     return rows
 
 
-def _budget_execution(user):
-    allocations = scope_queryset_to_user(BudgetAllocation.objects.all(), user).select_related(
-        "ministry"
-    )
-    from collections import defaultdict
-
-    groups = defaultdict(lambda: {"allocated": Decimal("0"), "spent": Decimal("0"), "name": ""})
+def _budget_execution(user, filters):
+    allocations = _filtered(
+        scope_queryset_to_user(BudgetAllocation.objects.all(), user).select_related("ministry"),
+        filters,
+        {"ministry": "ministry_id", "sector": "ministry__sector_id", "year": "fiscal_year"},
+    ).annotate(spent_total=Sum("expenditures__amount", filter=Q(expenditures__is_deleted=False)))
+    groups = defaultdict(lambda: {"allocated": Decimal(0), "spent": Decimal(0), "name": ""})
     for alloc in allocations:
-        key = (alloc.ministry_id, alloc.fiscal_year)
-        groups[key]["allocated"] += alloc.amount
-        groups[key]["name"] = alloc.ministry.name
-    spent_map = defaultdict(lambda: Decimal("0"))
-    for exp in Expenditure.objects.filter(allocation__in=allocations).select_related("allocation"):
-        spent_map[(exp.allocation.ministry_id, exp.allocation.fiscal_year)] += exp.amount
-
-    rows = []
-    for (ministry_id, fiscal_year), data in groups.items():
-        allocated = data["allocated"]
-        spent = spent_map[(ministry_id, fiscal_year)]
-        rows.append(
-            {
-                "ministry": data["name"],
-                "fiscal_year": fiscal_year,
-                "allocated": allocated,
-                "spent": spent,
-                "execution_rate": round(float(spent / allocated * 100), 1) if allocated else None,
-            }
-        )
+        group = groups[alloc.ministry_id, alloc.fiscal_year]
+        group["allocated"] += alloc.amount
+        group["spent"] += alloc.spent_total or 0
+        group["name"] = alloc.ministry.name
+    rows = [
+        {
+            "ministry": g["name"],
+            "fiscal_year": year,
+            "allocated": g["allocated"],
+            "spent": g["spent"],
+            "execution_rate": (
+                round(float(g["spent"] / g["allocated"] * 100), 1) if g["allocated"] else None
+            ),
+        }
+        for (_, year), g in groups.items()
+    ]
     rows.sort(key=lambda r: (r["ministry"], r["fiscal_year"]))
     return rows
 
+
+INDICATOR_FILTERS = ("ministry", "sector", "framework", "year", "quarter")
 
 REPORTS: dict[str, ReportDef] = {
     r.key: r
@@ -108,17 +206,58 @@ REPORTS: dict[str, ReportDef] = {
         ReportDef(
             key="indicators-progress",
             name="Indicator Progress",
-            description="Baseline, target and latest actual with progress toward target.",
+            description="Baseline, target and latest value with progress toward the target.",
             columns=[
                 ("code", "Code"),
                 ("name", "Indicator"),
+                ("ministry", "Ministry"),
                 ("unit", "Unit"),
                 ("baseline", "Baseline"),
+                ("baseline_year", "Baseline year"),
                 ("target", "Target"),
+                ("target_year", "Target year"),
                 ("latest", "Latest"),
+                ("latest_period", "Latest period"),
                 ("progress_pct", "Progress %"),
             ],
             builder=_indicators_progress,
+            filters=INDICATOR_FILTERS,
+        ),
+        ReportDef(
+            key="indicator-values",
+            name="Indicator Values",
+            description="Every recorded value, including breakdowns, one row each.",
+            columns=[
+                ("indicator_code", "Indicator code"),
+                ("indicator", "Indicator"),
+                ("unit", "Unit"),
+                ("year", "Year"),
+                ("quarter", "Quarter"),
+                ("dimension", "Dimension"),
+                ("category", "Category"),
+                ("category_label", "Category label"),
+                ("value", "Value"),
+            ],
+            builder=_indicator_values,
+            filters=INDICATOR_FILTERS,
+        ),
+        ReportDef(
+            key="strategic-goals",
+            name="Strategic Goals",
+            description="Goals of each framework with their status and indicator achievement.",
+            columns=[
+                ("framework", "Framework"),
+                ("code", "Code"),
+                ("title", "Goal"),
+                ("ministry", "Ministry"),
+                ("status", "Status"),
+                ("target_year", "Target year"),
+                ("indicators", "Indicators"),
+                ("with_data", "With data"),
+                ("achievement", "Avg. achievement %"),
+            ],
+            builder=_strategic_goals,
+            filters=("ministry", "sector", "framework", "year", "quarter"),
         ),
         ReportDef(
             key="project-proposals",
@@ -133,6 +272,7 @@ REPORTS: dict[str, ReportDef] = {
                 ("priority_score", "Priority"),
             ],
             builder=_project_proposals,
+            filters=("ministry", "sector"),
         ),
         ReportDef(
             key="budget-execution",
@@ -146,6 +286,7 @@ REPORTS: dict[str, ReportDef] = {
                 ("execution_rate", "Execution %"),
             ],
             builder=_budget_execution,
+            filters=("ministry", "sector", "year"),
         ),
     ]
 }

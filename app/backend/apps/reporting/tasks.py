@@ -25,7 +25,7 @@ def email_progress_report():
         return 0
 
     report = REPORTS["indicators-progress"]
-    rows = report.builder(recipients[0])  # national-scope user → all data
+    rows = report.builder(recipients[0], {})  # national-scope user → all data
 
     buffer = io.StringIO()
     writer = csv.writer(buffer)
