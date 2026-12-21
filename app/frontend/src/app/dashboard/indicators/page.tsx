@@ -7,6 +7,7 @@ import { ApiError, apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { ProgrammeField } from "@/components/ProgrammeField";
 
 interface Ministry {
   id: number;
@@ -88,6 +89,7 @@ export default function IndicatorsPage() {
   const [direction, setDirection] = useState("increase");
   const [ministry, setMinistry] = useState<number | "">("");
   const [goal, setGoal] = useState<number | "">("");
+  const [programme, setProgramme] = useState<number | "">("");
   const [baselineValue, setBaselineValue] = useState("");
   const [baselineYear, setBaselineYear] = useState("");
   const [targetValue, setTargetValue] = useState("");
@@ -175,6 +177,7 @@ export default function IndicatorsPage() {
           direction,
           ministry,
           goal: goal === "" ? null : goal,
+          program: programme === "" ? null : programme,
           baseline_value: baselineValue || null,
           baseline_year: baselineYear ? Number(baselineYear) : null,
           target_value: targetValue || null,
@@ -194,6 +197,7 @@ export default function IndicatorsPage() {
       setValidMin("");
       setValidMax("");
       setGoal("");
+      setProgramme("");
       setMinistry("");
       setDisaggregations([]);
       setShowForm(false);
@@ -332,6 +336,9 @@ export default function IndicatorsPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="col-12">
+                <ProgrammeField id="ind-programme" value={programme} onChange={setProgramme} />
               </div>
 
               <div className="col-6 col-md-3">

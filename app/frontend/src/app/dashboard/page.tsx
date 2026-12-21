@@ -436,6 +436,15 @@ export default function DashboardPage() {
                 </button>
               </li>
             ))}
+            <li className="nav-item">
+              <Link
+                href="/dashboard/programmes"
+                className="nav-link rounded-pill d-flex align-items-center gap-2 bg-white text-dark border"
+              >
+                <i className="bi bi-collection" />
+                {t("nav.programmes")}
+              </Link>
+            </li>
           </ul>
 
           {/* Overview Tab */}

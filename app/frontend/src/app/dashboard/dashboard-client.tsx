@@ -58,7 +58,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const groups = [
     {
       header: t("phase.overview"),
-      items: [{ href: "/dashboard", label: t("nav.dashboard"), icon: "bi-speedometer2" }],
+      items: [
+        { href: "/dashboard", label: t("nav.dashboard"), icon: "bi-speedometer2" },
+        { href: "/dashboard/programmes", label: t("nav.programmes"), icon: "bi-collection" },
+      ],
     },
     {
       header: `1 · ${t("phase.planning")}`,
