@@ -330,9 +330,9 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
   "Equal": ["Igual", "Hanesan"],
   "Estimated": ["Estimado", "Estimativa"],
   "Estimated Cost": ["Custo estimado", "Kustu estimadu"],
-  "Every recorded value, including breakdowns, one row each.": [
-    "Todos os valores registados, incluindo desagregações, um por linha.",
-    "Valór hotu ne'ebé rejista ona, ho dezagregasaun, ida kada liña.",
+  "Every approved value, including breakdowns, one row each.": [
+    "Todos os valores aprovados, incluindo desagregações, um por linha.",
+    "Valór hotu ne'ebé aprova ona, ho dezagregasaun, ida kada liña.",
   ],
   "Everything works.": ["Tudo funciona.", "Buat hotu la'o di'ak."],
   "Evidence": ["Prova", "Evidénsia"],

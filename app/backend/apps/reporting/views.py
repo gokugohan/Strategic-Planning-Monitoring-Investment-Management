@@ -13,6 +13,7 @@ from .exporters import FORMATS, export_report, pdf_response
 from .filters import describe, parse_filters
 from .reports import REPORTS
 from .sheets import indicator_sheets_pdf, programme_pdf
+from .words import speak
 
 FILTER_LABELS = {
     "year": "Year: data up to this year (budget: this fiscal year)",
@@ -86,6 +87,7 @@ def report_export(request, key):
             status=400,
         )
     filters = parse_filters(request.query_params, report.filters)
+    speak(request.user.language)
     rows = report.builder(request.user, filters)
     _record_export(request, key, fmt, filters)
     return export_report(report, rows, fmt, request.user, describe(filters, _names(filters)))
@@ -101,6 +103,7 @@ def indicator_sheets(request):
         request.query_params,
         ("indicator", "ministry", "sector", "program", "framework", "year", "quarter"),
     )
+    speak(request.user.language)
     content = indicator_sheets_pdf(request.user, filters, _names(filters))
     _record_export(request, "indicator-sheets", "pdf", filters)
     return pdf_response(*content)
@@ -112,6 +115,7 @@ def indicator_sheets(request):
 def programme_report(request, pk):
     """A programme with its budget and every linked indicator's sheet."""
     filters = parse_filters(request.query_params, ("year", "quarter"))
+    speak(request.user.language)
     content = programme_pdf(request.user, pk, filters)
     _record_export(request, f"programme-{pk}", "pdf", filters)
     return pdf_response(*content)

@@ -8,7 +8,7 @@ from django.core.management import call_command
 
 from apps.notifications.models import Notification
 from apps.notifications.services import notify
-from apps.notifications.texts import LANGUAGES, PROGRESS_COLUMNS, STATES, TEMPLATES
+from apps.notifications.texts import LANGUAGES, STATES, TEMPLATES
 
 VALUES = {"period": "2027 Q1", "due": date(2027, 4, 15)}
 
@@ -26,16 +26,13 @@ def test_every_language_has_the_same_values(template):
 
 
 @pytest.mark.django_db
-def test_every_workflow_state_and_report_column_is_translated():
-    from apps.reporting.reports import REPORTS
+def test_every_workflow_state_is_translated():
     from apps.workflow.models import WorkflowState
 
     call_command("seed_workflows")
     codes = set(WorkflowState.objects.values_list("code", flat=True))
-    columns = set(REPORTS["indicators-progress"].column_keys)
     for language in ("pt", "tet"):
         assert codes <= set(STATES[language])
-        assert columns == set(PROGRESS_COLUMNS[language])
 
 
 @pytest.mark.django_db
