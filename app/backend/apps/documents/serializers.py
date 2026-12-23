@@ -58,7 +58,7 @@ class DocumentSerializer(serializers.ModelSerializer):
     entity_type = serializers.SerializerMethodField()
     latest_version = serializers.SerializerMethodField()
     latest_filename = serializers.SerializerMethodField()
-    version_count = serializers.IntegerField(source="versions.count", read_only=True)
+    version_count = serializers.SerializerMethodField()
     download_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -85,6 +85,9 @@ class DocumentSerializer(serializers.ModelSerializer):
         if obj.content_type_id:
             return f"{obj.content_type.app_label}.{obj.content_type.model}"
         return None
+
+    def get_version_count(self, obj) -> int:
+        return len(obj.versions.all())
 
     def get_latest_version(self, obj):
         latest = obj.latest_version

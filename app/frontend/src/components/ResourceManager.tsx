@@ -10,7 +10,7 @@ import { errorText } from "@/lib/programmes";
 export interface FieldDef {
   name: string;
   label: string;
-  type: "text" | "select" | "checkbox";
+  type: "text" | "number" | "select" | "checkbox";
   options?: { value: string | number; label: string }[];
   numericValue?: boolean;
   required?: boolean;
@@ -22,6 +22,8 @@ export interface ColumnDef {
   label: string;
   /** Show true and false as "Active" and "Inactive". */
   bool?: boolean;
+  /** Show an amount with thousands separators. */
+  amount?: boolean;
   /** Words for coded values. */
   words?: Record<string, string>;
 }
@@ -32,16 +34,19 @@ interface Props {
   endpoint: string;
   columns: ColumnDef[];
   fields: FieldDef[];
+  readOnly?: boolean;
+  /** What a record is called in messages; its name by default. */
+  nameOf?: (row: Row) => string;
 }
 
-type Row = Record<string, unknown> & { id: number };
+export type Row = Record<string, unknown> & { id: number };
 interface Impact {
   has_dependencies: boolean;
   impacts: { entity: string; count: number; samples: string[] }[];
 }
 
 /** A list of simple records with search, add, change and delete. */
-export function ResourceManager({ title, subtitle, endpoint, columns, fields }: Props) {
+export function ResourceManager({ title, subtitle, endpoint, columns, fields, readOnly = false, nameOf = (row) => String(row.name) }: Props) {
   const { t } = useI18n();
   const uid = useId();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -131,6 +136,7 @@ export function ResourceManager({ title, subtitle, endpoint, columns, fields }: 
       );
     }
     if (value === null || value === undefined || value === "") return "—";
+    if (column.amount) return Number(value).toLocaleString("en-US");
     return column.words?.[String(value)] ?? String(value);
   }
 
@@ -155,10 +161,12 @@ export function ResourceManager({ title, subtitle, endpoint, columns, fields }: 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <button type="button" className="btn btn-primary" onClick={() => open(null)}>
-            <i className="bi bi-plus-lg me-1" aria-hidden />
-            {t("c.add")}
-          </button>
+          {!readOnly && (
+            <button type="button" className="btn btn-primary" onClick={() => open(null)}>
+              <i className="bi bi-plus-lg me-1" aria-hidden />
+              {t("c.add")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -177,19 +185,19 @@ export function ResourceManager({ title, subtitle, endpoint, columns, fields }: 
           <table className="table align-middle mb-0">
             <thead>
               <tr>
-                {columns.map((c) => <th key={c.key}>{c.label}</th>)}
-                <th className="text-end">{t("c.actions")}</th>
+                {columns.map((c) => <th key={c.key} className={c.amount ? "text-end" : undefined}>{c.label}</th>)}
+                {!readOnly && <th className="text-end">{t("c.actions")}</th>}
               </tr>
             </thead>
             <tbody>
               {shown.map((row) => (
                 <tr key={row.id}>
-                  {columns.map((c) => <td key={c.key}>{cell(row, c)}</td>)}
-                  <td className="text-end text-nowrap">
+                  {columns.map((c) => <td key={c.key} className={c.amount ? "text-end" : undefined}>{cell(row, c)}</td>)}
+                  {!readOnly && <td className="text-end text-nowrap">
                     <button
                       type="button"
                       className="btn btn-sm btn-outline-secondary me-1"
-                      aria-label={`${t("c.edit")}: ${row.name}`}
+                      aria-label={`${t("c.edit")}: ${nameOf(row)}`}
                       onClick={() => open(row)}
                     >
                       <i className="bi bi-pencil" aria-hidden />
@@ -197,12 +205,12 @@ export function ResourceManager({ title, subtitle, endpoint, columns, fields }: 
                     <button
                       type="button"
                       className="btn btn-sm btn-outline-danger"
-                      aria-label={`${t("c.delete")}: ${row.name}`}
+                      aria-label={`${t("c.delete")}: ${nameOf(row)}`}
                       onClick={() => askRemove(row)}
                     >
                       <i className="bi bi-trash3" aria-hidden />
                     </button>
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>
@@ -252,6 +260,8 @@ export function ResourceManager({ title, subtitle, endpoint, columns, fields }: 
                   ) : (
                     <input
                       id={id}
+                      type={f.type}
+                      step={f.type === "number" ? "any" : undefined}
                       className="form-control"
                       required={f.required}
                       placeholder={f.placeholder}
@@ -277,7 +287,7 @@ export function ResourceManager({ title, subtitle, endpoint, columns, fields }: 
 
       {removing && (
         <Confirm
-          title={t("Delete “{name}”?", { name: String(removing.name) })}
+          title={t("Delete “{name}”?", { name: nameOf(removing) })}
           action={t("c.delete")}
           danger
           busy={busy}

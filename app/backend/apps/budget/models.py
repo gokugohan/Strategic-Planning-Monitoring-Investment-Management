@@ -42,7 +42,14 @@ class BudgetCeiling(SoftDeleteModel):
 
     class Meta:
         ordering = ["-fiscal_year", "ministry"]
-        unique_together = [("ministry", "fiscal_year")]
+        constraints = [
+            # A deleted ceiling must not block a new one for the same year.
+            models.UniqueConstraint(
+                fields=["ministry", "fiscal_year"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_live_budget_ceiling",
+            )
+        ]
 
     def __str__(self):
         return f"{self.ministry} FY{self.fiscal_year}: {self.amount}"

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.common.fields import TARGET_YEAR
 from apps.indicators.disaggregation import category_choices, match_category
 from apps.portal.models import SystemSettings
 
@@ -45,6 +46,7 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
             "review_comment",
             "reviewed_at",
         ]
+        extra_kwargs = {"period_year": TARGET_YEAR}
         # Duplicate prevention is handled explicitly in validate() because the
         # model unique_together includes a nullable period_quarter (NULLs are
         # distinct in Postgres, so neither the DB constraint nor DRF's auto

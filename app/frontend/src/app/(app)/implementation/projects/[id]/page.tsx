@@ -32,6 +32,7 @@ import {
   type Project,
 } from "@/lib/projects";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 
 interface Doc {
   id: number;
@@ -40,17 +41,6 @@ interface Doc {
   latest_filename: string | null;
   download_url: string;
   created_at: string;
-}
-
-function errorText(err: unknown, fallback: string): string {
-  if (err instanceof ApiError && err.data && typeof err.data === "object") {
-    const text = Object.entries(err.data as Record<string, unknown>)
-      .flatMap(([, v]) => (Array.isArray(v) ? v : [v]))
-      .filter((m) => typeof m === "string")
-      .join(" ");
-    if (text) return text;
-  }
-  return fallback;
 }
 
 function mayAct(scope: Scope, ministry: number | undefined, own: number | null) {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { apiFetch, apiUpload, downloadFile, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
 
 interface Ministry {
@@ -91,8 +92,8 @@ export default function DocumentsPage() {
       if (fileRef.current) fileRef.current.value = "";
       setShowForm(false);
       await load();
-    } catch {
-      setError(t("Upload failed."));
+    } catch (err) {
+      setError(errorText(err, t("Upload failed.")));
     } finally {
       setSaving(false);
     }
@@ -109,8 +110,8 @@ export default function DocumentsPage() {
       await apiUpload(`/api/documents/${docId}/versions/`, fd);
       if (input) input.value = "";
       await load();
-    } catch {
-      setError(t("Failed to add version."));
+    } catch (err) {
+      setError(errorText(err, t("Failed to add version.")));
     }
   }
 
