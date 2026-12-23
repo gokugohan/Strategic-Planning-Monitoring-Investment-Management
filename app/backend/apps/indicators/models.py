@@ -106,3 +106,29 @@ class Indicator(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.code} — {self.name}"
+
+
+class IndicatorTarget(SoftDeleteModel):
+    """The target of one year on the way to the indicator's final target
+    (SRS IND-003), with the document or decision that set it."""
+
+    indicator = models.ForeignKey(Indicator, on_delete=models.CASCADE, related_name="targets")
+    year = models.PositiveSmallIntegerField()
+    value = models.DecimalField(max_digits=18, decimal_places=4)
+    source = models.CharField(max_length=255)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
+    class Meta:
+        ordering = ["indicator", "year"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["indicator", "year"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_live_indicator_target",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.indicator.code} {self.year}: {self.value}"

@@ -97,6 +97,7 @@ def programme_dashboard(user, year: int) -> dict:
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector")
         .prefetch_related(
+            "targets",
             # Values as they stood in the chosen year, not later ones.
             Prefetch(
                 "values",

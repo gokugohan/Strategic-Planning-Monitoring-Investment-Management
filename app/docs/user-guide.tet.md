@@ -62,6 +62,10 @@ dadus navegadór nian antes ne'e.
 **Valór barak.** Iha pájina hanesan, hasai modelu, prienxe no karrega. Sistema hatudu liña
 ne'ebé sala ho nia razaun.
 
+**Meta tinan-tinan.** Iha pájina indikadór nian, funsionáriu M&A no planeadór nasionál hatama meta
+kada tinan nian ho dokumentu ne'ebé define. Valór ida sukat ho meta tinan ne'e nian, ka meta
+tuirmai; se laiha meta tinan-tinan, ho meta finál.
+
 ## Halo revizaun ba valór
 
 **Revizaun dadus** hatudu buat ne'ebé ema seluk hatama, besik valór ikus ne'ebé aprova ona.
