@@ -78,3 +78,41 @@ def test_list_versions(api_client, planner_user, ministries):
     assert resp.status_code == 200
     assert len(resp.data) == 1
     assert resp.data[0]["version"] == 1
+
+
+@pytest.mark.django_db
+def test_upload_rejects_disallowed_file_type(api_client, planner_user, ministries):
+    api_client.force_authenticate(planner_user)
+    resp = _upload(api_client, ministries["mpie"].id, name="payload.html", content=b"<script>x</script>")
+    assert resp.status_code == 400
+    assert "not allowed" in str(resp.data["file"])
+    assert not Document.objects.exists()
+
+
+@pytest.mark.django_db
+def test_upload_rejects_oversized_file(api_client, planner_user, ministries, settings):
+    settings.DOCUMENT_MAX_UPLOAD_MB = 1
+    api_client.force_authenticate(planner_user)
+    resp = _upload(api_client, ministries["mpie"].id, content=b"x" * (1024 * 1024 + 1))
+    assert resp.status_code == 400
+    assert "1 MB" in str(resp.data["file"])
+
+
+@pytest.mark.django_db
+def test_new_version_is_validated_too(api_client, planner_user, ministries):
+    api_client.force_authenticate(planner_user)
+    doc_id = _upload(api_client, ministries["mpie"].id).data["id"]
+    resp = api_client.post(
+        f"/api/documents/{doc_id}/versions/",
+        {"file": SimpleUploadedFile("run.exe", b"MZ", content_type="application/octet-stream")},
+        format="multipart",
+    )
+    assert resp.status_code == 400
+
+
+@pytest.mark.django_db
+def test_upload_into_other_ministry_refused(api_client, planner_user, ministries):
+    api_client.force_authenticate(planner_user)
+    resp = _upload(api_client, ministries["moh"].id)
+    assert resp.status_code == 403
+    assert not Document.objects.exists()

@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.indicators.disaggregation import category_choices, match_category
+
 from .models import IndicatorValue
 
 
@@ -37,17 +39,58 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
         # UniqueTogetherValidator catches duplicate annual rows reliably).
         validators = []
 
+    # Once recorded, a value stays attached to its indicator, period and
+    # disaggregation; only the number itself may be corrected (with a reason).
+    # A value recorded against the wrong period is deleted and re-entered.
+    IMMUTABLE_ON_UPDATE = ("indicator", "period_year", "period_quarter", "dimension", "category")
+
     def validate_period_quarter(self, value):
         if value is not None and not (1 <= value <= 4):
             raise serializers.ValidationError("Quarter must be between 1 and 4.")
         return value
 
     def validate(self, attrs):
+        if self.instance is not None:
+            changed = [
+                f
+                for f in self.IMMUTABLE_ON_UPDATE
+                if f in attrs and attrs[f] != getattr(self.instance, f)
+            ]
+            if changed:
+                raise serializers.ValidationError(
+                    {
+                        f: ["Cannot be changed on a recorded value; delete it and re-enter."]
+                        for f in changed
+                    }
+                )
         indicator = attrs.get("indicator") or getattr(self.instance, "indicator", None)
         period_year = attrs.get("period_year", getattr(self.instance, "period_year", None))
         period_quarter = attrs.get("period_quarter", getattr(self.instance, "period_quarter", None))
         dimension = attrs.get("dimension", getattr(self.instance, "dimension", ""))
         category = attrs.get("category", getattr(self.instance, "category", ""))
+
+        # Consistency with the indicator's reporting frequency (§8.5).
+        # Checked for new entries only, so a legacy row can still be corrected.
+        if self.instance is None and indicator.frequency == "annual" and period_quarter is not None:
+            raise serializers.ValidationError(
+                {"period_quarter": ["This indicator is reported annually; leave the quarter empty."]}
+            )
+
+        # Range check against the indicator's plausible range (§8.5).
+        value = attrs.get("value", getattr(self.instance, "value", None))
+        if value is not None:
+            low, high = indicator.valid_min, indicator.valid_max
+            if (low is not None and value < low) or (high is not None and value > high):
+                bounds = (
+                    f"between {low.normalize():f} and {high.normalize():f}"
+                    if low is not None and high is not None
+                    else f"at least {low.normalize():f}"
+                    if low is not None
+                    else f"at most {high.normalize():f}"
+                )
+                raise serializers.ValidationError(
+                    {"value": [f"Must be {bounds} {indicator.unit} for this indicator."]}
+                )
 
         if dimension and dimension not in (indicator.disaggregations or []):
             raise serializers.ValidationError(
@@ -61,6 +104,19 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"dimension": "Dimension is required when a category is set."}
             )
+
+        # Sex, disability and municipality have a fixed list, stored one way so
+        # figures can be compared. New entries only, as with the frequency.
+        if self.instance is None and dimension:
+            choices = category_choices(dimension)
+            if choices is not None:
+                code = match_category(choices, category)
+                if code is None:
+                    allowed = ", ".join(label for _, label in choices)
+                    raise serializers.ValidationError(
+                        {"category": f"'{category}' is not in the list. Use one of: {allowed}."}
+                    )
+                attrs["category"] = category = code
 
         duplicates = IndicatorValue.objects.filter(
             indicator=indicator,

@@ -1,7 +1,23 @@
+import os
+
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
 from .models import Document, DocumentVersion
+
+
+def validate_upload(upload):
+    """Size limit and file-type allowlist for evidence/supporting documents."""
+    max_mb = settings.DOCUMENT_MAX_UPLOAD_MB
+    if upload.size > max_mb * 1024 * 1024:
+        raise serializers.ValidationError(f"File is larger than the {max_mb} MB limit.")
+    ext = os.path.splitext(upload.name or "")[1].lower().lstrip(".")
+    if ext not in settings.DOCUMENT_ALLOWED_EXTENSIONS:
+        allowed = ", ".join(sorted(settings.DOCUMENT_ALLOWED_EXTENSIONS))
+        raise serializers.ValidationError(f"File type '.{ext}' is not allowed. Allowed: {allowed}.")
+    return upload
+
 
 
 class DocumentVersionSerializer(serializers.ModelSerializer):
@@ -82,7 +98,7 @@ class DocumentCreateSerializer(serializers.Serializer):
     )
     entity_type = serializers.CharField(required=False, allow_blank=True, default="")
     entity_id = serializers.IntegerField(required=False, allow_null=True, default=None)
-    file = serializers.FileField()
+    file = serializers.FileField(validators=[validate_upload])
 
     def validate(self, attrs):
         entity_type = attrs.get("entity_type") or ""
@@ -97,6 +113,9 @@ class DocumentCreateSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     {"entity_type": "Use 'app_label.model' for an existing model."}
                 ) from exc
+            model_class = attrs["_content_type"].model_class()
+            if model_class is None or not model_class._default_manager.filter(pk=entity_id).exists():
+                raise serializers.ValidationError({"entity_id": "No such record to link to."})
         return attrs
 
     def create(self, validated):
@@ -125,4 +144,4 @@ class DocumentCreateSerializer(serializers.Serializer):
 
 
 class DocumentVersionUploadSerializer(serializers.Serializer):
-    file = serializers.FileField()
+    file = serializers.FileField(validators=[validate_upload])

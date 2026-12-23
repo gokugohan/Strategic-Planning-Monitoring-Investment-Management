@@ -18,18 +18,18 @@ def _payload(ministry_id, **overrides):
 
 
 @pytest.mark.django_db
-def test_create_indicator_sets_created_by(api_client, planner_user, ministries):
-    api_client.force_authenticate(planner_user)
+def test_create_indicator_sets_created_by(api_client, me_user, ministries):
+    api_client.force_authenticate(me_user)
     resp = api_client.post("/api/indicators/", _payload(ministries["mpie"].id), format="json")
     assert resp.status_code == 201, resp.data
     ind = Indicator.objects.get(id=resp.data["id"])
-    assert ind.created_by == planner_user
+    assert ind.created_by == me_user
     assert ind.version == 1
 
 
 @pytest.mark.django_db
-def test_invalid_disaggregation_rejected(api_client, planner_user, ministries):
-    api_client.force_authenticate(planner_user)
+def test_invalid_disaggregation_rejected(api_client, me_user, ministries):
+    api_client.force_authenticate(me_user)
     resp = api_client.post(
         "/api/indicators/",
         _payload(ministries["mpie"].id, code="IND-BAD", disaggregations=["sex", "nonsense"]),

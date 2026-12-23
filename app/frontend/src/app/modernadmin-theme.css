@@ -101,13 +101,15 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s;
   border-right: 1px solid rgba(255, 255, 255, 0.05);
   z-index: 1040;
 }
 .app-sidebar.collapsed {
   margin-left: -280px;
+  visibility: hidden; /* keeps the keyboard out of the hidden menu */
 }
+.sidebar-backdrop { display: none; }
 .brand-link {
   display: flex;
   flex-direction: column;
@@ -359,15 +361,37 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 .small-box .sb-foot:hover { background: rgba(0,0,0,0.2); color: #fff; }
 
 @media (max-width: 991px) {
-  .app-sidebar {
+  .app-sidebar,
+  .app-sidebar.collapsed {
     position: fixed;
     margin-left: -280px;
+    visibility: hidden;
   }
-  .app-sidebar.collapsed {
+  .app-sidebar.open {
     margin-left: 0;
+    visibility: visible;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 1035;
   }
   .app-main { padding: 1rem; }
 }
+
+/* ---- Dialog (native <dialog>, centred by the browser) ---- */
+.app-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--spimis-card-bg);
+  color: var(--spimis-text-main);
+}
+.app-dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
 
 /* ---- ModernAdmin Table Overrides ---- */
 .table {
@@ -514,3 +538,7 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 [data-bs-theme="dark"] .card-footer {
   border-top-color: rgba(255, 255, 255, 0.05);
 }
+
+/* Chart series colour, chosen per theme for contrast. */
+:root { --viz-series-1: #257de0; --viz-series-2: #f47230; }
+[data-bs-theme="dark"] { --viz-series-1: #338ced; --viz-series-2: #e76624; }

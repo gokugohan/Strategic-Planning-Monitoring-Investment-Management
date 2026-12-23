@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from apps.workflow.engine import available_transitions
+from apps.rbac.matrix import EDIT, MINISTRY, write_rule
+from apps.workflow.engine import role_transitions, submitted_instance_ids, with_author
 
 from .models import ProjectProposal
 
@@ -15,6 +16,17 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
     current_state_name = serializers.SerializerMethodField()
     is_approved = serializers.SerializerMethodField()
     available_transitions = serializers.SerializerMethodField()
+    needs_other_reviewer = serializers.SerializerMethodField()
+    can_edit = serializers.SerializerMethodField()
+    # Coordinates as JSON numbers (DRF renders decimals as strings by default).
+    latitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, coerce_to_string=False,
+        min_value=-90, max_value=90, required=False, allow_null=True,
+    )
+    longitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, coerce_to_string=False,
+        min_value=-180, max_value=180, required=False, allow_null=True,
+    )
 
     class Meta:
         model = ProjectProposal
@@ -38,11 +50,14 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "current_state_name",
             "is_approved",
             "available_transitions",
+            "needs_other_reviewer",
+            "can_edit",
             "created_by",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["ministry", "created_by", "created_at", "updated_at"]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
+        extra_kwargs = {"ministry": {"required": False}}
 
     def get_current_state_code(self, obj):
         inst = obj.instance
@@ -56,12 +71,62 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
         inst = obj.instance
         return bool(inst and inst.current_state.is_approved)
 
-    def get_available_transitions(self, obj):
+    def _transitions(self, obj):
+        """(steps the user may do, whether maker-checker removed any)."""
         inst = obj.instance
         request = self.context.get("request")
         if not inst or not request:
-            return []
+            return [], False
+        user = request.user
+        # Same workflow state -> same transitions for this user: compute once per
+        # (definition, state) for the whole list instead of once per row.
+        memo = self.context.setdefault("_transitions_memo", {})
+        key = (inst.definition_id, inst.current_state_id)
+        if key not in memo:
+            memo[key] = role_transitions(inst, user)
+        allowed = memo[key]
+        if all(t.maker_allowed for t in allowed):
+            return allowed, False
+        if obj.created_by_id != user.pk:
+            if "_submitted_ids" not in self.context:
+                self.context["_submitted_ids"] = submitted_instance_ids(user)
+            if inst.pk not in self.context["_submitted_ids"]:
+                return allowed, False
+        return [t for t in allowed if t.maker_allowed], True
+
+    def get_available_transitions(self, obj):
         return [
-            {"code": t.code, "name": t.name, "target_state": t.target_state.code}
-            for t in available_transitions(inst, request.user)
+            {
+                "code": t.code,
+                "name": t.name,
+                "target_state": t.target_state.code,
+                "comment_required": t.comment_required,
+            }
+            for t in self._transitions(obj)[0]
         ]
+
+    def get_can_edit(self, obj) -> bool:
+        """Role, ministry and ownership allow it, and it is not locked."""
+        request = self.context.get("request")
+        if not request:
+            return False
+        user = request.user
+        if "_edit_rule" not in self.context:
+            self.context["_edit_rule"] = write_rule(user, "proposal", EDIT)
+        rule = self.context["_edit_rule"]
+        if (
+            rule is None
+            or (rule.scope == MINISTRY and obj.ministry_id != user.ministry_id)
+            or (rule.own_only and obj.created_by_id != user.pk)
+        ):
+            return False
+        inst = obj.instance
+        memo = self.context.setdefault("_with_author_memo", {})
+        key = inst and (inst.definition_id, inst.current_state_id)
+        if key not in memo:
+            memo[key] = with_author(inst)
+        return memo[key]
+
+    def get_needs_other_reviewer(self, obj) -> bool:
+        """The user's role could review this, but it is their own submission."""
+        return self._transitions(obj)[1]

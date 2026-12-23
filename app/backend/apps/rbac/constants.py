@@ -68,7 +68,7 @@ ROLE_DEFINITIONS = [
     {
         "code": "public_user",
         "name": "Public User",
-        "national_scope": True,
+        "national_scope": False,
         "description": "View public dashboards, download open-data exports.",
     },
 ]

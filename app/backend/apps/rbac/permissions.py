@@ -1,8 +1,9 @@
 from rest_framework import viewsets
-from rest_framework.permissions import BasePermission
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthenticated
 
-# Roles that can act on any proposal regardless of authorship.
-_ELEVATED_ROLES = {"system_admin", "mpie_planner", "approver", "reviewer", "financial_officer"}
+from .access import HasInternalAccess  # noqa: F401  (re-export)
+from .matrix import CREATE, DELETE, EDIT, MINISTRY, has_internal_access, write_rule
 
 
 class IsSystemAdmin(BasePermission):
@@ -36,38 +37,10 @@ class HasAnyRole(BasePermission):
         return bool(set(user.role_codes) & required)
 
 
-class IsOwnerOrElevated(BasePermission):
-    """Object-level permission: allow safe (read) methods for everyone, but
-    restrict unsafe methods (PUT, PATCH, DELETE) to:
-
-    * the object's author/owner (``created_by`` FK), OR
-    * a user holding an elevated role or national-scope flag.
-
-    The ``owner_field`` class attribute on the view (default ``"created_by"``)
-    controls which FK is checked.
-    """
-
-    def has_object_permission(self, request, view, obj):
-        from rest_framework.permissions import SAFE_METHODS
-
-        if request.method in SAFE_METHODS:
-            return True
-        user = request.user
-        if not user or not user.is_authenticated:
-            return False
-        if user.is_superuser or user.has_national_scope:
-            return True
-        if user.role_codes & _ELEVATED_ROLES:
-            return True
-        owner_field = getattr(view, "owner_field", "created_by")
-        owner_id = getattr(obj, f"{owner_field}_id", None)
-        return owner_id is not None and owner_id == user.pk
-
-
 def scope_queryset_to_user(qs, user, ministry_field="ministry"):
     """Restrict ``qs`` to the user's ministry unless they hold a national-scope
     role (data-level RBAC, Unified Spec §7.2). Reusable outside viewsets."""
-    if not getattr(user, "is_authenticated", False):
+    if not has_internal_access(user):
         return qs.none()
     if user.has_national_scope:
         return qs
@@ -88,7 +61,125 @@ class MinistryScopedQuerysetMixin:
         )
 
 
-class ScopedModelViewSet(MinistryScopedQuerysetMixin, viewsets.ModelViewSet):
-    """ModelViewSet with ministry data-scoping baked in."""
+def ministry_id_of(obj, path: str):
+    """Follow a scope path such as "ministry" or "allocation__ministry"."""
+    *parents, last = path.split("__")
+    for name in parents:
+        obj = getattr(obj, name, None)
+        if obj is None:
+            return None
+    return getattr(obj, f"{last}_id", None)
 
-    pass
+
+def request_action(request, view) -> str | None:
+    """Matrix action for this request; None for reads and for actions whose
+    permission is decided elsewhere (e.g. workflow transitions)."""
+    if request.method in SAFE_METHODS:
+        return None
+    if getattr(view, "action", None) in getattr(view, "delegated_actions", ()):
+        return None
+    if request.method == "DELETE":
+        return DELETE
+    if getattr(view, "action", None) == "create":
+        return CREATE
+    return EDIT
+
+
+class RoleMatrixPermission(BasePermission):
+    """Enforce apps.rbac.matrix for the view's ``matrix_resource``.
+
+    Reads need internal access (any role except public_user); writes need a
+    matching rule, and ministry-scoped rules only reach the user's own ministry.
+    """
+
+    message = "Your role does not allow this action."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not has_internal_access(user):
+            return False
+        action = request_action(request, view)
+        if action is None:
+            return True
+        return write_rule(user, view.matrix_resource, action) is not None
+
+    def has_object_permission(self, request, view, obj):
+        action = request_action(request, view)
+        if action is None:
+            return True
+        user = request.user
+        rule = write_rule(user, view.matrix_resource, action)
+        if rule is None:
+            return False
+        if rule.scope == MINISTRY:
+            if ministry_id_of(obj, view.ministry_scope_field) != user.ministry_id:
+                return False
+        if rule.own_only:
+            owner_id = getattr(obj, f"{getattr(view, 'owner_field', 'created_by')}_id", None)
+            if owner_id != user.pk:
+                return False
+        return True
+
+
+def can_write_ministry(user, resource: str, action: str, ministry_id) -> bool:
+    """Whether ``user`` may perform ``action`` on ``resource`` in that ministry."""
+    rule = write_rule(user, resource, action)
+    return rule is not None and (rule.scope != MINISTRY or ministry_id == user.ministry_id)
+
+
+def assert_can_write_ministry(user, resource: str, action: str, ministry_id) -> None:
+    """Raise unless ``user`` may perform ``action`` on ``resource`` in that ministry."""
+    rule = write_rule(user, resource, action)
+    if rule is None:
+        raise PermissionDenied("Your role does not allow this action.")
+    if rule.scope == MINISTRY and ministry_id != user.ministry_id:
+        raise PermissionDenied("You can only manage data of your own ministry.")
+
+
+class ScopedModelViewSet(MinistryScopedQuerysetMixin, viewsets.ModelViewSet):
+    """ModelViewSet with ministry read-scoping and the role write matrix.
+
+    Subclasses set ``matrix_resource`` and, if the ministry is reached through
+    a relation, ``ministry_scope_field`` (e.g. "indicator__ministry"). Saves go
+    through ``scoped_save`` which decides the record's ministry:
+
+    * ministry-scoped writers always write into their own ministry; asking for
+      another ministry is refused (403), never silently changed;
+    * national writers choose the ministry (default: their own, if any).
+    """
+
+    permission_classes = [IsAuthenticated, RoleMatrixPermission]
+    matrix_resource: str = ""
+    delegated_actions: tuple = ()
+
+    def perform_create(self, serializer):
+        self.scoped_save(serializer)
+
+    def perform_update(self, serializer):
+        self.scoped_save(serializer)
+
+    def scoped_save(self, serializer, **extra):
+        user = self.request.user
+        instance = serializer.instance
+        action = CREATE if instance is None else EDIT
+        field = self.ministry_scope_field
+
+        if field == "ministry":
+            requested = serializer.validated_data.get("ministry")
+            if requested is not None:
+                ministry = requested
+            elif instance is not None:
+                ministry = instance.ministry
+            else:
+                ministry = user.ministry
+            if ministry is None:
+                raise ValidationError({"ministry": ["Choose the ministry this record belongs to."]})
+            assert_can_write_ministry(user, self.matrix_resource, action, ministry.pk)
+            extra["ministry"] = ministry
+        else:
+            parent_name, rest = field.split("__", 1)
+            parent = serializer.validated_data.get(parent_name) or getattr(instance, parent_name, None)
+            assert_can_write_ministry(
+                user, self.matrix_resource, action, ministry_id_of(parent, rest) if parent else None
+            )
+        return serializer.save(**extra)
