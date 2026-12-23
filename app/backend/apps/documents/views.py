@@ -3,10 +3,13 @@ from django.db.models import Max, Q
 from django.http import FileResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
+from apps.common.models import AuditLog
+from apps.common.signals import record_event
 from apps.rbac.matrix import CREATE
 from apps.rbac.permissions import ScopedModelViewSet, assert_can_write_ministry
 
@@ -107,11 +110,20 @@ class DocumentViewSet(ScopedModelViewSet):
         document = self.get_object()
         version_num = request.query_params.get("version")
         if version_num:
+            if not version_num.isdigit():
+                raise ValidationError({"version": ["Use a version number."]})
             version = document.versions.filter(version=version_num).first()
         else:
             version = document.latest_version
         if not version:
             return Response({"detail": "No file available."}, status=404)
+        record_event(
+            AuditLog.Action.DOWNLOAD,
+            document._meta.label,
+            document.pk,
+            {"title": document.title, "version": version.version},
+            actor=request.user,
+        )
         return FileResponse(
             version.file.open("rb"),
             as_attachment=True,
