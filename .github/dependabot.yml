@@ -1,20 +1,38 @@
-# Proposes updates of the packages used, as pull requests that run the checks.
+# Proposes small updates of the packages used, as pull requests that run the
+# checks. Large version jumps are left out: they are planned and tested by hand.
+# Corrections of known weaknesses are proposed whatever their size, if "Dependabot
+# security updates" is on in the repository's settings.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /app/backend
     schedule: { interval: weekly }
-    groups: { python: { patterns: ["*"], update-types: [minor, patch] } }
+    groups: { python: { patterns: ["*"] } }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
+      # Must stay in step with the redis package (see requirements.txt).
+      - { dependency-name: kombu, update-types: ["version-update:semver-minor"] }
   - package-ecosystem: npm
     directory: /app/frontend
     schedule: { interval: weekly }
-    groups: { npm: { patterns: ["*"], update-types: [minor, patch] } }
+    groups: { npm: { patterns: ["*"] } }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
+  # Base images: Python 3.12 to 3.13 is a large step, although it counts as minor.
   - package-ecosystem: docker
     directories: [/app/backend, /app/frontend]
     schedule: { interval: monthly }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: docker-compose
     directory: /app/infra
     schedule: { interval: monthly }
+    groups: { services: { patterns: ["*"] } }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
