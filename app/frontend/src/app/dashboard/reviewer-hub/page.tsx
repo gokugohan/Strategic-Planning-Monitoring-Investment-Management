@@ -15,7 +15,7 @@ interface LogEntry {
   id: number;
   from_state_name: string;
   to_state_name: string;
-  actor_name: string;
+  actor_email: string | null;
   comment: string;
   created_at: string;
 }
@@ -354,7 +354,7 @@ export default function ReviewerHubPage() {
                               {log.from_state_name} → <span className="text-primary">{log.to_state_name}</span>
                             </div>
                             <div className="text-secondary">
-                              by {log.actor_name} &bull; {new Date(log.created_at).toLocaleDateString()}
+                              by {log.actor_email ?? "—"} &bull; {new Date(log.created_at).toLocaleDateString()}
                             </div>
                             {log.comment && (
                               <div className="mt-1 p-2 bg-light rounded fst-italic">&ldquo;{log.comment}&rdquo;</div>
