@@ -121,3 +121,32 @@ def test_overview_brings_the_goal_together(api_client, admin_user, goal, ministr
     }
     assert data["milestones"]["next_due"]["title"] == "Late"
     assert data["can_edit"] and data["can_monitor"] and data["latest_update"] is None
+
+
+def test_supporting_ministry_reads_goal_documents_but_cannot_change_them(api_client, goal, ministries, moh_planner):
+    from django.contrib.contenttypes.models import ContentType
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.documents.models import Document
+
+    doc = Document.objects.create(
+        title="Revenue strategy", ministry=ministries["mpie"],
+        content_type=ContentType.objects.get_for_model(StrategicGoal), object_id=goal.pk,
+    )
+    other = Document.objects.create(title="Unrelated MPIE file", ministry=ministries["mpie"])
+    url = f"/api/documents/?entity_type=planning.strategicgoal&entity_id={goal.pk}"
+    api_client.force_authenticate(moh_planner)
+    assert api_client.get(url).data["count"] == 0  # not supporting yet
+
+    goal.supporting_ministries.add(ministries["moh"])
+    assert [d["id"] for d in api_client.get(url).data["results"]] == [doc.pk]
+    assert api_client.get(f"/api/documents/{doc.pk}/").status_code == 200
+    assert api_client.get(f"/api/documents/{other.pk}/").status_code == 404
+    # Reading is shared; changing stays with the lead ministry (writes use the
+    # ministry scope, so the document is simply not found for them).
+    assert api_client.patch(f"/api/documents/{doc.pk}/", {"title": "x"}, format="json").status_code == 404
+    assert api_client.delete(f"/api/documents/{doc.pk}/").status_code == 404
+    new_version = {"file": SimpleUploadedFile("v2.pdf", b"%PDF-1.4", content_type="application/pdf")}
+    assert api_client.post(f"/api/documents/{doc.pk}/versions/", new_version, format="multipart").status_code == 404
+    doc.refresh_from_db()
+    assert (doc.title, doc.is_deleted, doc.versions.count()) == ("Revenue strategy", False, 0)
