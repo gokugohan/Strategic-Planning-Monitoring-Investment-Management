@@ -1,6 +1,8 @@
 from django.contrib.auth.password_validation import validate_password as django_validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.models import User
 from apps.rbac.models import Role
@@ -39,8 +41,9 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "password",
             "created_at",
             "mfa_enabled",
+            "must_change_password",
         ]
-        read_only_fields = ["role_codes", "ministry_name", "created_at", "mfa_enabled"]
+        read_only_fields = ["role_codes", "ministry_name", "created_at", "mfa_enabled", "must_change_password"]
 
     def get_role_codes(self, obj):
         return sorted(obj.role_codes)
@@ -53,18 +56,49 @@ class AdminUserSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(list(exc.messages)) from exc
         return value
 
+    def validate(self, attrs):
+        """Superuser rights come only from a superuser, and nobody can take
+        away their own access (which could leave the system without administrators)."""
+        me = self.context["request"].user
+        user = self.instance
+        if not me.is_superuser:
+            if attrs.get("is_superuser", False) != bool(user and user.is_superuser) and (
+                "is_superuser" in attrs
+            ):
+                raise PermissionDenied("Only a superuser can give or remove superuser rights.")
+            if user and user.is_superuser:
+                raise PermissionDenied("Only a superuser can change a superuser's account.")
+        if user and user.pk == me.pk:
+            if attrs.get("is_active") is False:
+                raise serializers.ValidationError(
+                    {"is_active": ["You cannot deactivate your own account."]}
+                )
+            keeps_role = "system_admin" in {r.code for r in attrs.get("roles", user.roles.all())}
+            if not keeps_role and not attrs.get("is_superuser", user.is_superuser):
+                raise serializers.ValidationError(
+                    {"roles": ["You cannot remove your own administrator role."]}
+                )
+            if attrs.get("password"):
+                raise serializers.ValidationError(
+                    {"password": ["Change your own password on the account page."]}
+                )
+        return attrs
+
+    @transaction.atomic
     def create(self, validated_data):
         password = validated_data.pop("password", "")
         roles = validated_data.pop("roles", [])
         user = User(**validated_data)
         if password:
             user.set_password(password)
+            user.must_change_password = True
         else:
             user.set_unusable_password()
         user.save()
         user.roles.set(roles)
         return user
 
+    @transaction.atomic
     def update(self, instance, validated_data):
         password = validated_data.pop("password", None)
         roles = validated_data.pop("roles", None)
@@ -72,6 +106,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
             setattr(instance, field, value)
         if password:
             instance.set_password(password)
+            instance.must_change_password = True
         instance.save()
         if roles is not None:
             instance.roles.set(roles)

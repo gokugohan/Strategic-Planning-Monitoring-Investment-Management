@@ -412,3 +412,12 @@ def test_system_check_warns_when_admin_2fa_off_in_production(settings):
     assert [w.id for w in mfa_policy_check(None)] == ["spimis.W001"]
     settings.MFA_REQUIRED_FOR_ADMINS = True
     assert mfa_policy_check(None) == []
+
+
+@pytest.mark.django_db
+def test_session_ends_at_its_longest_duration(api_client, planner_user, settings):
+    _login(api_client, "pass12345", planner_user.email)
+    assert _post(api_client, "/api/auth/refresh/", {}).status_code == 200
+    settings.SESSION_MAX_HOURS = 0
+    time.sleep(1.1)
+    assert _post(api_client, "/api/auth/refresh/", {}).status_code == 401

@@ -47,6 +47,11 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 
+    must_change_password = models.BooleanField(
+        default=False,
+        help_text="Set when an administrator chose the password: only its owner may know it.",
+    )
+
     # Two-factor authentication (TOTP authenticator app). The secret is set at
     # enrolment start; mfa_enabled only becomes True once a code is confirmed.
     mfa_secret = models.CharField(max_length=64, blank=True, default="")
