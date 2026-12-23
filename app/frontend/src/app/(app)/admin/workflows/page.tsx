@@ -44,7 +44,7 @@ export default function AdminWorkflowsPage() {
     <div>
       <h1 className="h3 mb-1">{t("nav.adminWorkflows")}</h1>
       <p className="text-secondary">
-        {t("The steps a record goes through and who may take each step. A superuser changes them in the administration console.")}
+        {t("The steps a record goes through and who may take each step.")}
       </p>
       {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
       {!workflows && !failed && <p className="text-secondary">{t("c.loading")}</p>}

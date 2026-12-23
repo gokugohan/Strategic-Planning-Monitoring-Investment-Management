@@ -1188,9 +1188,9 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
     "La konsege halo relatóriu. Koko fali.",
   ],
   "The request failed.": ["O pedido falhou.", "Pedidu la konsege."],
-  "The steps a record goes through and who may take each step. A superuser changes them in the administration console.": [
-    "Os passos de um registo e quem os pode dar. Um superutilizador altera-os na consola de administração.",
-    "Pasu sira rejistu ida nian no sé mak bele halo kada pasu. Superuzuáriu muda sira iha konsola administrasaun.",
+  "The steps a record goes through and who may take each step.": [
+    "Os passos de um registo e quem os pode dar.",
+    "Pasu sira rejistu ida nian no sé mak bele halo kada pasu.",
   ],
   "The steps, and how to practise them without touching live data, are in the operations guide (docs/operations.md).": [
     "Os passos, e como os praticar sem tocar nos dados reais, estão no guia de operações (docs/operations.md).",
