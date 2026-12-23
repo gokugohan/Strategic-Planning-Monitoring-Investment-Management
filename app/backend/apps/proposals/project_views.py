@@ -25,10 +25,12 @@ def _total(qs, group_by):
     )
 
 
-def approved_projects(user):
+def approved_projects(user, year=None):
     """Approved proposals the user may read, with the budget and spending the
-    user may read."""
+    user may read, of one fiscal year or of all."""
     visible = scope_queryset_to_user(BudgetAllocation.objects.all(), user)
+    if year:
+        visible = visible.filter(fiscal_year=year)
     allocations = visible.filter(proposal=OuterRef("pk"))
     expenditures = Expenditure.objects.filter(
         allocation__proposal=OuterRef("pk"), allocation__in=visible

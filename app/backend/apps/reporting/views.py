@@ -1,15 +1,19 @@
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.budget.models import FundingSource
 from apps.common.models import AuditLog
 from apps.common.signals import record_event
 from apps.organization.models import Ministry, Sector
 from apps.planning.models import Framework, Program
 from apps.rbac.permissions import HasInternalAccess
 
-from .exporters import FORMATS, export_report, pdf_response
+from . import donor_report
+from .builder import chosen_columns, datasets, narrowed
+from .exporters import CODED, FORMATS, export_report, pdf_response, preview, xlsx_response
 from .filters import describe, parse_filters
 from .reports import REPORTS
 from .sheets import indicator_sheets_pdf, programme_pdf
@@ -38,6 +42,7 @@ def _names(filters) -> dict:
         ("ministry", Ministry, "name"),
         ("sector", Sector, "name"),
         ("program", Program, "title"),
+        ("funding_source", FundingSource, "name"),
     ):
         if key in filters:
             obj = model.objects.filter(pk=filters[key]).first()
@@ -59,17 +64,23 @@ def report_list(request):
                 "key": r.key,
                 "name": say(r.name),
                 "description": say(r.description),
-                "columns": [say(label) for label in r.column_labels],
+                "columns": [say(label) for _, label in r.columns],
+                "fields": [{"key": key, "label": say(label)} for key, label in r.columns],
                 "filters": list(r.filters),
-                "formats": FORMATS,
+                "required": list(r.required),
+                "formats": r.formats,
             }
-            for r in REPORTS.values()
+            for r in datasets().values()
         ]
     )
 
 
 @extend_schema(
-    parameters=[OpenApiParameter("fmt", str, description="csv | json | xlsx | pdf")],
+    parameters=[
+        OpenApiParameter("fmt", str, description="csv | json | xlsx | pdf"),
+        OpenApiParameter("columns", str, description="Columns to keep, separated by commas"),
+        OpenApiParameter("title", str, description="Heading of the report"),
+    ],
     responses={200: bytes},
 )
 @api_view(["GET"])
@@ -78,6 +89,8 @@ def report_export(request, key):
     """Export a report, scoped to the caller's ministry, in the requested format.
     Note: the query param is ``fmt`` (not ``format``) — DRF reserves ``format``
     for renderer negotiation."""
+    if key == donor_report.KEY:
+        return _donor_report(request)
     report = REPORTS.get(key)
     if not report:
         return Response({"detail": "Unknown report."}, status=404)
@@ -89,9 +102,54 @@ def report_export(request, key):
         )
     filters = parse_filters(request.query_params, report.filters)
     speak(request.user.language)
+    report = narrowed(report, request.query_params)
     rows = report.builder(request.user, filters)
     _record_export(request, key, fmt, filters)
-    return export_report(report, rows, fmt, request.user, describe(filters, _names(filters)))
+    return export_report(report, rows, fmt, request.user, describe(filters, _names(filters), report.year_is))
+
+
+@extend_schema(
+    parameters=[OpenApiParameter("columns", str, description="Columns to keep, separated by commas")],
+    responses={200: dict},
+)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, HasInternalAccess])
+def report_preview(request, key):
+    """The first rows of a report as an export would hold them, by section."""
+    dataset = datasets().get(key)
+    if not dataset:
+        return Response({"detail": "Unknown report."}, status=404)
+    params = request.query_params
+    filters = parse_filters(params, dataset.filters)
+    columns = chosen_columns(dataset, [c for c in params.get("columns", "").split(",") if c])
+    speak(request.user.language)
+    if key == donor_report.KEY:
+        _, sections = donor_report.sections_of(request.user, filters, columns)
+        return Response([preview(*section) for section in sections])
+    report = narrowed(REPORTS[key], params)
+    rows = [
+        [say(row.get(k)) if k in CODED else row.get(k) for k in report.column_keys]
+        for row in report.builder(request.user, filters)
+    ]
+    return Response([preview(report.name, report.column_labels, rows)])
+
+
+def _donor_report(request):
+    dataset = datasets()[donor_report.KEY]
+    params = request.query_params
+    fmt = params.get("fmt", "pdf").lower()
+    if fmt not in dataset.formats:
+        raise ValidationError({"fmt": [f"Use one of: {', '.join(dataset.formats)}."]})
+    filters = parse_filters(params, dataset.filters)
+    sections = chosen_columns(dataset, [c for c in params.get("columns", "").split(",") if c])
+    speak(request.user.language)
+    content, filename = donor_report.donor_report(
+        request.user, filters, sections, fmt, params.get("title", "").strip()[:120]
+    )
+    _record_export(request, dataset.key, fmt, filters)
+    if fmt == "pdf":
+        return pdf_response(content, filename)
+    return xlsx_response(content, filename)
 
 
 @extend_schema(responses={200: bytes})

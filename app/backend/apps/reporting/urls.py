@@ -1,12 +1,19 @@
 from django.urls import path
+from rest_framework.routers import DefaultRouter
 
 from . import open_data
-from .views import indicator_sheets, programme_report, report_export, report_list
+from .builder import SavedReportViewSet
+from .views import indicator_sheets, programme_report, report_export, report_list, report_preview
+
+router = DefaultRouter()
+router.register("saved-reports", SavedReportViewSet, basename="saved-report")
 
 urlpatterns = [
+    *router.urls,
     path("reports/", report_list, name="report-list"),
     path("reports/indicator-sheets/", indicator_sheets, name="indicator-sheets"),
     path("reports/programmes/<int:pk>/", programme_report, name="programme-report"),
+    path("reports/<str:key>/preview/", report_preview, name="report-preview"),
     path("reports/<str:key>/export/", report_export, name="report-export"),
     # Public, no login: published indicators only (TOR open data formats).
     path("open-data/", open_data.catalogue, name="open-data"),
