@@ -28,8 +28,12 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.common.models import AuditLog
+from apps.common.signals import record_event
+
 from . import lockout, mfa
 from .cookies import REFRESH_COOKIE, clear_auth_cookies, set_auth_cookies
+from .models import User
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -245,9 +249,16 @@ class LogoutView(PublicAuthView):
         raw = request.COOKIES.get(REFRESH_COOKIE)
         if raw:
             try:
-                RefreshToken(raw).blacklist()
+                token = RefreshToken(raw)
+                token.blacklist()
             except TokenError:
                 pass
+            else:
+                user = User.objects.filter(pk=token.get("user_id")).first()
+                if user:
+                    record_event(
+                        AuditLog.Action.LOGOUT, "accounts.User", user.pk, actor=user
+                    )
         return clear_auth_cookies(Response(status=status.HTTP_204_NO_CONTENT))
 
 

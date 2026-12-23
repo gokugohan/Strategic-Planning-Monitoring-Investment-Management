@@ -1,5 +1,7 @@
 from rest_framework.routers import DefaultRouter
-from .views import AuditLogViewSet, RecycleBinViewSet
+
+from .audit_views import AuditLogViewSet
+from .recycle_bin import RecycleBinViewSet
 
 router = DefaultRouter()
 router.register('audit-logs', AuditLogViewSet, basename='auditlog')

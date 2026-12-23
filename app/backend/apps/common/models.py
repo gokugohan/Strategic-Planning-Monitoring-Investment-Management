@@ -115,7 +115,10 @@ class SoftDeleteModel(TimeStampedModel):
 
 
 class AuditLog(models.Model):
-    """Immutable record of a write action, for §14 audit/compliance.
+    """Immutable record of a write action or a security event, for §14.
+
+    Changing or deleting entries is refused here and by a trigger in the
+    database (migration 0004), which also covers bulk and direct SQL statements.
 
     This model intentionally does NOT inherit TimeStampedModel to avoid
     the updated_by FK which would allow apparent modification tracking.
@@ -129,14 +132,21 @@ class AuditLog(models.Model):
         RESTORE = "restore", "Restore"
         LOGIN = "login", "Login"
         LOGIN_FAILED = "login_failed", "Login Failed"
+        LOGOUT = "logout", "Logout"
+        LOCKED = "locked", "Account locked"
+        DOWNLOAD = "download", "Download"
+        EXPORT = "export", "Export"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
+        # People who did something here are deactivated, never deleted.
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="audit_logs",
     )
+    # As it was at that moment; the account's address can change later.
+    actor_email = models.CharField(max_length=254, blank=True, default="")
     action = models.CharField(max_length=16, choices=Action.choices)
     entity = models.CharField(max_length=128)
     entity_id = models.CharField(max_length=64, blank=True)
@@ -150,6 +160,10 @@ class AuditLog(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["-created_at"], name="auditlog_created"),
+            models.Index(fields=["entity", "entity_id"], name="auditlog_record"),
+        ]
 
     def __str__(self):
         return f"{self.action} {self.entity}#{self.entity_id}"

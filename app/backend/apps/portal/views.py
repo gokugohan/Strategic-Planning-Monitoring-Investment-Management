@@ -32,6 +32,10 @@ class AdminViewSet(viewsets.ModelViewSet):
 
 
 class UserAdminViewSet(AdminViewSet):
+    """Accounts are deactivated, not deleted: the audit log and every record
+    they made must keep naming them."""
+
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
     queryset = User.objects.select_related("ministry").prefetch_related("roles").all()
     serializer_class = AdminUserSerializer
     filterset_fields = ["is_active", "ministry"]
