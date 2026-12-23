@@ -106,7 +106,7 @@ class ProjectProposalViewSet(ScopedModelViewSet):
                 + (f"\n\nReviewer's comment: {comment}" if comment else ""),
                 level=_level_for_state(state),
                 category="workflow",
-                url="/dashboard/proposals",
+                url="/appraisal/proposals",
                 related=proposal,
                 email=True,
             )

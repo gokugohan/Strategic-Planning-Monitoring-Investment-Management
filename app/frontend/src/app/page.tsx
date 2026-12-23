@@ -9,7 +9,7 @@ export default function Home() {
   const router = useRouter();
   const { user, loading } = useAuth();
   useEffect(() => {
-    if (!loading) router.replace(user ? "/dashboard" : "/login");
+    if (!loading) router.replace(user ? "/overview" : "/login");
   }, [router, user, loading]);
   return null;
 }

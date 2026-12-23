@@ -58,7 +58,7 @@ export default function LoginPage() {
       if (result.recovery_codes_remaining !== undefined && result.recovery_codes_remaining <= 3) {
         window.alert(t("mfa.lowCodes"));
       }
-      router.replace("/dashboard");
+      router.replace("/overview");
     }
   }
 
@@ -202,7 +202,7 @@ export default function LoginPage() {
             )}
 
             {step === "codes" && (
-              <RecoveryCodes codes={recoveryCodes} onDone={() => router.replace("/dashboard")} />
+              <RecoveryCodes codes={recoveryCodes} onDone={() => router.replace("/overview")} />
             )}
 
             {(step === "code" || step === "setup") && (

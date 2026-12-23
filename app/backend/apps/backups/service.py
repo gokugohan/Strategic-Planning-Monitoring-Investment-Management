@@ -189,7 +189,7 @@ def _alert(backup: Backup, title: str, message: str):
 
     notify(
         _admins(), title, message, level="error", category="backup",
-        url="/dashboard/admin/backups", related=backup, email=True,
+        url="/admin/backups", related=backup, email=True,
     )
 
 
