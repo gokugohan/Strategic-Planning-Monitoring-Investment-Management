@@ -101,13 +101,15 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s;
   border-right: 1px solid rgba(255, 255, 255, 0.05);
   z-index: 1040;
 }
 .app-sidebar.collapsed {
   margin-left: -280px;
+  visibility: hidden; /* keeps the keyboard out of the hidden menu */
 }
+.sidebar-backdrop { display: none; }
 .brand-link {
   display: flex;
   flex-direction: column;
@@ -359,12 +361,22 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 .small-box .sb-foot:hover { background: rgba(0,0,0,0.2); color: #fff; }
 
 @media (max-width: 991px) {
-  .app-sidebar {
+  .app-sidebar,
+  .app-sidebar.collapsed {
     position: fixed;
     margin-left: -280px;
+    visibility: hidden;
   }
-  .app-sidebar.collapsed {
+  .app-sidebar.open {
     margin-left: 0;
+    visibility: visible;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 1035;
   }
   .app-main { padding: 1rem; }
 }
