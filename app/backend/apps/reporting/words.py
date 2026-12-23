@@ -128,6 +128,7 @@ WORDS = {
     "program": ("programa", "programa"),
     "framework": ("quadro", "kuadru"),
     "all ministries": ("todos os ministérios", "ministériu hotu"),
+    "funded by {sources}": ("financiado por {sources}", "finansia hosi {sources}"),
     "no ministry": ("sem ministério", "laiha ministériu"),
     "Generated {when} by {who} · Data for {scope}": (
         "Gerado em {when} por {who} · Dados de {scope}",

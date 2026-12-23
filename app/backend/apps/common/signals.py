@@ -288,11 +288,14 @@ def _on_login_failed(sender, credentials, request, **kwargs):
 def _on_m2m_changed(sender, instance, action, pk_set, model, **kwargs):
     from django.contrib.auth import get_user_model
     User = get_user_model()
-    # Only care about User.roles M2M
-    if not isinstance(instance, User) or sender is not User.roles.through:
+    # What decides a person's access: roles and, for partners, funding sources
+    field = {
+        User.roles.through: 'roles', User.funding_sources.through: 'funding_sources'
+    }.get(sender)
+    if field is None or not isinstance(instance, User):
         return
     if action == 'pre_clear':
-        verb, names = 'removed', instance.roles.values_list('name', flat=True)
+        verb, names = 'removed', getattr(instance, field).values_list('name', flat=True)
     elif action in ('post_add', 'post_remove'):
         verb = 'added' if action == 'post_add' else 'removed'
         names = model.objects.filter(pk__in=pk_set).values_list('name', flat=True)
@@ -300,5 +303,5 @@ def _on_m2m_changed(sender, instance, action, pk_set, model, **kwargs):
         return
     if names := list(names):
         record_event(
-            AuditLog.Action.UPDATE, 'accounts.User.roles', instance.pk, {'roles': {verb: names}}
+            AuditLog.Action.UPDATE, f'accounts.User.{field}', instance.pk, {field: {verb: names}}
         )

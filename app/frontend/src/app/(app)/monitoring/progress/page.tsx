@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { errorText, num } from "@/lib/programmes";
@@ -28,6 +29,8 @@ export default function MEPage() {
   const { t } = useI18n();
   const { can } = useCan();
   const dimensions = useDimensions();
+  // An account limited to a municipality records only that municipality's values.
+  const region = useAuth().user?.region_code ?? "";
   const [rows, setRows] = useState<ProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -37,8 +40,8 @@ export default function MEPage() {
 
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [quarter, setQuarter] = useState("");
-  const [dimension, setDimension] = useState("");
-  const [category, setCategory] = useState("");
+  const [dimension, setDimension] = useState(region && "municipality");
+  const [category, setCategory] = useState(region);
   const [value, setValue] = useState("");
 
   async function load() {
@@ -55,8 +58,8 @@ export default function MEPage() {
   function openForm(id: number) {
     setRecordFor(recordFor === id ? null : id);
     setQuarter("");
-    setDimension("");
-    setCategory("");
+    setDimension(region && "municipality");
+    setCategory(region);
     setValue("");
     setError("");
   }
@@ -196,6 +199,7 @@ export default function MEPage() {
                               </label>
                               <select id="src-dimension"
                                 value={dimension}
+ disabled={Boolean(region)}
                                 onChange={(e) => {
                                   setDimension(e.target.value);
                                   setCategory("");
@@ -203,9 +207,9 @@ export default function MEPage() {
                                 className="form-select form-select-sm"
                               >
                                 <option value="">{t("Total")}</option>
-                                {r.disaggregations.map((d) => (
+                                {(region ? ["municipality"] : r.disaggregations).map((d) => (
                                   <option key={d} value={d}>
-                                    {d}
+                                    {t(dimensions.find((x) => x.code === d)?.label ?? d)}
                                   </option>
                                 ))}
                               </select>
@@ -221,6 +225,7 @@ export default function MEPage() {
                                   dimension={dimension}
                                   value={category}
                                   onChange={setCategory}
+ disabled={Boolean(region)}
                                   small
                                 />
                               </div>

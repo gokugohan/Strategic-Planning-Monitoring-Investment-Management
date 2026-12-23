@@ -12,6 +12,7 @@ from apps.indicators.disaggregation import category_choices, match_category
 from apps.indicators.models import Direction, Frequency, Indicator, IndicatorStatus
 from apps.indicators.progress import counted, latest_total, period_label, progress_pct
 from apps.rbac.permissions import scope_queryset_to_user
+from apps.rbac.scoping import readable_values
 
 DIMENSIONS = ("sex", "disability", "municipality")
 RATE_UNIT = re.compile(r"%|\bper\b|\bpercent|\brat(e|io)\b|\bindex\b|\bscore\b|/", re.IGNORECASE)
@@ -101,7 +102,7 @@ def cross_cutting_dashboard(user) -> dict:
     indicators = scope_queryset_to_user(
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector")
-        .prefetch_related("values")
+        .prefetch_related(readable_values(user))
         .order_by("name"),
         user,
     )

@@ -157,14 +157,15 @@ export default function DashboardPage() {
     : [];
   const rate = summary?.budget.execution_rate ?? 0;
 
-  const title = user.has_national_scope ? t("National overview") : t("Ministry overview");
+  const partner = user.role_codes.includes("donor_viewer") && !user.ministry;
+  const title = t(user.has_national_scope ? "National overview" : partner ? "Funded portfolio" : "Ministry overview");
   return (
     <div ref={pageRef}>
       <div className="d-flex flex-wrap align-items-start justify-content-between mb-3 gap-2">
         <div>
           <h1 className="h3 mb-1">{title}</h1>
           <p className="text-secondary mb-0">
-            {user.has_national_scope ? t("c.allMinistries") : user.ministry_name ?? "—"}
+            {user.has_national_scope ? t("c.allMinistries") : (partner ? user.funding_source_names.join(", ") : user.ministry_name) || "—"}
           </p>
         </div>
         <ExportButtons target={pageRef} title={title} />

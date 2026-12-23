@@ -14,6 +14,7 @@ import { PairTable } from "@/components/inclusion/PairTable";
 import ExportButtons from "@/components/export/ExportButtons";
 import { apiFetch } from "@/lib/api";
 import type { CrossDashboard, DimensionCode } from "@/lib/crossCutting";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
 
@@ -25,6 +26,7 @@ const HEADINGS: Record<DimensionCode, string> = {
 
 export default function InclusionPage() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const pageRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<CrossDashboard | null>(null);
   const [error, setError] = useState("");
@@ -66,7 +68,7 @@ export default function InclusionPage() {
       </div>
       <p className="text-secondary small">
         {t("Differences between groups, from the latest data of each indicator.")}
-        {!data.national && " Showing only your ministry's indicators."}
+        {!data.national && user?.ministry && ` ${t("Showing only your ministry's data.")}`}
       </p>
 
       <div className="card mb-3">

@@ -14,6 +14,10 @@ class UserSerializer(serializers.ModelSerializer):
     mfa_required = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
     ministry_name = serializers.CharField(source="ministry.name", default=None, read_only=True)
+    region = serializers.PrimaryKeyRelatedField(source="limited_region", read_only=True)
+    region_code = serializers.CharField(source="limited_region.code", default=None, read_only=True)
+    region_name = serializers.CharField(source="limited_region.name", default=None, read_only=True)
+    funding_source_names = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -25,6 +29,9 @@ class UserSerializer(serializers.ModelSerializer):
             "ministry",
             "ministry_name",
             "region",
+            "region_code",
+            "region_name",
+            "funding_source_names",
             "role_codes",
             "has_national_scope",
             "is_staff",
@@ -49,6 +56,10 @@ class UserSerializer(serializers.ModelSerializer):
             "must_change_password",
             "permissions",
         ]
+
+    def get_funding_source_names(self, obj) -> list[str]:
+        """What a development partner reads; empty for everyone else."""
+        return list(obj.funding_sources.values_list("name", flat=True)) if obj.is_donor else []
 
     def get_permissions(self, obj) -> dict:
         return permissions_for(obj)

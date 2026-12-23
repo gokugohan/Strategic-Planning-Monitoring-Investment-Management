@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { LOCALES, useI18n } from "@/lib/i18n";
 import { QUEUE_CHANGED, queue } from "@/lib/offlineQueue";
 import { useSettings } from "@/lib/settings";
+import { AccessNotice } from "@/components/AccessNotice";
 import { PasswordForm } from "@/components/auth/PasswordForm";
 import { Modal } from "@/components/Modal";
 import packageInfo from "../../../package.json";
@@ -500,7 +501,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           ) : noAccess ? (
             <div className="alert alert-warning" role="alert">{t("You do not have access to this page.")}</div>
           ) : (
-            children
+            <>
+              <AccessNotice />
+              {children}
+            </>
           )}
         </main>
 

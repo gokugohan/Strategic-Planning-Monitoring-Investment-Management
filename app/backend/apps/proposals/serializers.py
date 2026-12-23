@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from apps.common.fields import ZERO_OR_MORE
 from apps.rbac.matrix import EDIT, MINISTRY, write_rule
+from apps.rbac.scoping import is_hidden_from_donor
 from apps.workflow.engine import role_transitions, submitted_instance_ids, with_author
 
 from .models import ProjectProposal
@@ -63,6 +64,13 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "estimated_cost": ZERO_OR_MORE,
             "priority_score": {"max_value": 100},
         }
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        request = self.context.get("request")
+        if request and is_hidden_from_donor(request.user, obj):
+            data["priority_score"] = data["feasibility_notes"] = None
+        return data
 
     def get_current_state_code(self, obj) -> str | None:
         inst = obj.instance

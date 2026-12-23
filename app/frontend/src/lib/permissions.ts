@@ -56,5 +56,15 @@ export function useCan() {
     [scope, user],
   );
 
-  return { can, scope, ministryChoices, ownMinistry: user?.ministry ?? null };
+  /** Records of this ministry are open only because the user funds them:
+   * change histories and internal remarks stay hidden. */
+  const asPartner = useCallback(
+    (ministry: number | undefined): boolean =>
+      Boolean(user?.role_codes.includes("donor_viewer")) &&
+      !user?.has_national_scope &&
+      (user?.role_codes.every((r) => r === "donor_viewer" || r === "public_user") || ministry !== user?.ministry),
+    [user],
+  );
+
+  return { can, scope, asPartner, ministryChoices, ownMinistry: user?.ministry ?? null };
 }

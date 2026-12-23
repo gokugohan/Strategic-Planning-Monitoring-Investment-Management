@@ -13,11 +13,13 @@ import { StatusBadge } from "@/components/programmes/StatusBadge";
 import ExportButtons from "@/components/export/ExportButtons";
 import { apiFetch } from "@/lib/api";
 import type { SectorDashboard } from "@/lib/crossCutting";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { errorText, pct } from "@/lib/programmes";
 
 export default function SectorsPage() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const pageRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<SectorDashboard | null>(null);
   const [error, setError] = useState("");
@@ -54,7 +56,7 @@ export default function SectorsPage() {
       </div>
       <p className="text-secondary small">
         {t("Goals, targets and indicators of each sector.")}
-        {!data.national && " Showing only your ministry's goals and indicators."}
+        {!data.national && user?.ministry && ` ${t("Showing only your ministry's data.")}`}
       </p>
 
       <div className="mb-3" style={{ maxWidth: 420 }}>

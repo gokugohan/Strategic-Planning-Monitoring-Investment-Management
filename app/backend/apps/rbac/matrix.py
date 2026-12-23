@@ -104,6 +104,17 @@ OWN_ONLY_RESOURCES = {"proposal"}
 # Resources with a single thing to allow.
 EDIT_ONLY = {"indicator_review"}
 
+# Tied to a place, so accounts limited to one municipality can write them.
+# Plans, indicator definitions, periods and ceilings are not (scoping.py).
+LOCAL_RESOURCES = {
+    "proposal",
+    "project_monitoring",
+    "budget_entry",
+    "indicator_value",
+    "indicator_review",
+    "document",
+}
+
 # Maker-checker: whoever reviews or approves these cannot also write them.
 CHECKER_ROLES = {"reviewer", "approver"}
 CHECKED_RESOURCES = {"proposal", "indicator_value"}
@@ -176,6 +187,8 @@ def write_rule(user, resource: str, action: str) -> Rule | None:
         return None
     if user.is_superuser:
         return Rule("CED", NATIONAL)
+    if user.limited_region and resource not in LOCAL_RESOURCES:
+        return None
     overrides = user.permission_overrides
     rules = (role_rule(role, resource, overrides) for role in user.role_codes)
     granted = [rule for rule in rules if rule and action in rule.actions]

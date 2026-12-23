@@ -21,6 +21,7 @@ from apps.rbac.permissions import (
     assert_can_write_ministry,
     scope_queryset_to_user,
 )
+from apps.rbac.scoping import in_region, readable_values
 
 from .collection import TooManyRows, build_template_xlsx, parse_upload, to_int
 from .cross_cutting import cross_cutting_dashboard
@@ -76,7 +77,7 @@ def me_progress(request):
     """Baseline vs target vs latest actual + progress per indicator (M&E),
     scoped to the caller's ministry."""
     indicators = scope_queryset_to_user(Indicator.objects.all(), request.user).prefetch_related(
-        "values"
+        readable_values(request.user)
     )
 
     rows = []
@@ -118,6 +119,10 @@ def _ingest(record_data, user, source, client_uuid=None):
     indicator = serializer.validated_data["indicator"]
     try:
         assert_can_write_ministry(user, "indicator_value", CREATE, indicator.ministry_id)
+        data = serializer.validated_data
+        draft = IndicatorValue(dimension=data["dimension"], category=data["category"])
+        if user.limited_region and not in_region(draft, user.limited_region):
+            raise PermissionDenied("Your account can only change data of its own municipality.")
         assert_period_open(
             user,
             CREATE,
