@@ -7,4 +7,10 @@ class AccountsConfig(AppConfig):
     label = "accounts"
 
     def ready(self):
+        from django.contrib import admin
+
         from . import checks  # noqa: F401  (registers the 2FA policy check)
+        from .console_login import ConsoleLoginForm
+
+        admin.site.login_form = ConsoleLoginForm
+        admin.site.login_template = "admin/console_login.html"
