@@ -30,8 +30,9 @@ const RESOURCES: { key: Resource; label: string; help: string }[] = [
   { key: "reporting_period", label: "Reporting periods", help: "Due dates, locks and edit grants" },
   { key: "proposal", label: "Project proposals", help: "Writing proposals, not approving them" },
   { key: "project_monitoring", label: "Project monitoring", help: "Dates, milestones and progress reports" },
+  { key: "publication", label: "Publishing projects", help: "Putting approved projects on the public pages" },
   { key: "budget_config", label: "Budget framework", help: "Ceilings and funding sources" },
-  { key: "budget_entry", label: "Budget entries", help: "Allocations and expenditures" },
+  { key: "budget_entry", label: "Budget entries", help: "Allocations, commitments and expenditures" },
   { key: "document", label: "Documents", help: "Uploads and new versions" },
 ];
 

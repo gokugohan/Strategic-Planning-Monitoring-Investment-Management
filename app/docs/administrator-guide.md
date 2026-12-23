@@ -10,6 +10,16 @@ covered by [operations.md](operations.md).
 - **New user.** Enter the e-mail address, name, ministry and roles, and a first
   password. The person must choose a new one at the first sign-in.
 - **Ministry.** Ministry roles work only in the ministry of the account.
+- **Funding sources.** A development partner sees only what the linked sources fund:
+  approved projects with a budget from them, those budget lines and their spending, the
+  documents attached to either, and the programmes, approved indicator values and goals
+  they serve. Scores, review comments, change histories, ceilings and the budget of other
+  sources stay hidden. Without a linked source the account sees no such data, and the
+  list shows a warning.
+- **Limited to municipality.** The person sees and changes only projects, budget lines
+  and spending of that municipality, the documents attached to them, and its indicator
+  values. A project without a municipality is not shown. National plans and figures can
+  be read but not changed. System administrators are never limited.
 - **Leaving.** Untick *May sign in*; do not delete the account. It ends every session at
   once and keeps the person's name in the records.
 - **Lost phone.** Use *Reset two-step sign-in*. The person sets it up again at the next
@@ -29,10 +39,11 @@ number of administrators (two or three are enough).
 | Ministry planner | Plans and project proposals of the ministry |
 | Data provider | Enters indicator values, project progress and own proposals |
 | M&E officer | Defines indicators and enters values |
-| Financial officer | Allocations and spending; financial step of proposals |
+| Financial officer | Allocations, commitments and spending; financial review of proposals |
 | Reviewer | Reviews proposals and indicator values of the ministry |
-| Approver | Approves proposals |
-| Development partner, Auditor | Read only; auditors also read the audit log |
+| Approver | Gives proposals their final approval; nobody else can |
+| Development partner | Reads what its funding sources pay for |
+| Auditor | Reads everything, with the audit log |
 
 **Administration → Roles & Permissions** shows and changes what each role may
 write. Every change needs a reason and is in the audit log. Some limits are fixed:
@@ -40,6 +51,13 @@ reviewers and approvers cannot write what they check, data providers cannot appr
 values, and auditors and partners can never change data.
 
 Whoever wrote or submitted something never approves it, whatever roles they have.
+
+Approved projects are not public until a second person publishes them. The permission
+**Publishing projects** belongs to national planners and administrators.
+
+The final approval of a proposal always needs an account with the Approver role: not even a
+superuser can give it. Make sure at least one such account is active, and that it does not also
+write proposals, or proposals will wait at the last step.
 
 ## Settings
 
@@ -49,12 +67,24 @@ Whoever wrote or submitted something never approves it, whatever roles they have
 - **Review indicator values.** On: new and corrected values count only after a
   second person approved them. Values that already wait stay on *Data review* when
   it is switched off.
+- **Smallest group in public data.** Public pages and open data hide numbers of people
+  below this (5), and what they could be calculated from. See
+  [data-protection.md](data-protection.md).
 - **Maintenance mode.** Only administrators can work. Use it during updates.
 
 **Administration → Reference Data**: ministries, sectors, municipalities and funding
-sources. **Budget → Ministry ceilings**: the most each ministry can be allocated in
-a year. **Administration → Workflows** shows who approves what; its steps are changed
-in the Django console.
+sources. **Appraisal criteria**, on the same page: what reviewers score in a proposal and the weight
+of each. The button adds the nine dimensions of the specification with equal weights;
+agree on the weights before using them. **Budget → Ministry ceilings**: the most each ministry can be allocated in
+a year. **Administration → Workflows** shows who approves what.
+
+**Changing the workflow.** Choose **Change workflow**, add, rename, reorder or remove statuses
+and steps, then **Check workflow** and **Save changes** with a reason. Nothing changes before you
+save; then it applies at once, also to proposals in progress. The system refuses a workflow
+that has a dead end, that removes a status where proposals are, or whose next step nobody
+could take. Four things are fixed: the draft, approved and rejected statuses; the author's own
+steps and the rule that authors never review; the comment for corrections and rejections; and
+the Approver for the final approval. A new name is shown as entered in every language.
 
 ## Reporting periods
 

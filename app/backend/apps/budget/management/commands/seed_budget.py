@@ -34,6 +34,10 @@ class Command(BaseCommand):
                 code=code, defaults={"name": name, "source_type": stype}
             )
 
+        partner = User.objects.filter(email="donor@spimis.tl").first()
+        if partner:  # reads only what its sources fund
+            partner.funding_sources.add(sources["undp"], sources["worldbank"])
+
         BudgetCeiling.objects.update_or_create(
             ministry=mpie, fiscal_year=2026, defaults={"amount": "50000000.00"}
         )

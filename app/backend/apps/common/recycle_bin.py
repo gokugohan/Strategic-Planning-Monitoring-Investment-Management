@@ -1,6 +1,7 @@
 """Deleted records: list, restore, remove for good."""
 
 from django.apps import apps
+from django.core.exceptions import ValidationError as InvalidRecord
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404
@@ -95,6 +96,8 @@ class RecycleBinViewSet(ViewSet):
             with transaction.atomic():
                 obj = self._record(request)
                 obj.restore()
+        except InvalidRecord as exc:
+            raise ValidationError({"detail": exc.messages[0]}) from exc
         except IntegrityError as exc:
             raise ValidationError(
                 {"detail": "A record with the same code or period exists now. Change or delete it first."}

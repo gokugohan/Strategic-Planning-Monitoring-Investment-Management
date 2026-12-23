@@ -4,7 +4,7 @@ from django.db.models import Max, Q
 from django.http import FileResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
@@ -13,6 +13,7 @@ from apps.common.models import AuditLog
 from apps.common.signals import record_event
 from apps.rbac.matrix import CREATE
 from apps.rbac.permissions import ScopedModelViewSet, assert_can_write_ministry
+from apps.rbac.scoping import in_region
 
 from .models import Document, DocumentVersion
 from .serializers import (
@@ -59,11 +60,11 @@ class DocumentViewSet(ScopedModelViewSet):
         from apps.planning.models import StrategicGoal
 
         user = self.request.user
-        if user.has_national_scope:
+        if user.has_national_scope or user.scope_ministry_id is None:
             return scoped
         shared = Q(
             content_type=ContentType.objects.get_for_model(StrategicGoal),
-            object_id__in=goals_visible_to(user).values("pk"),
+            object_id__in=goals_visible_to(user, as_partner=False).values("pk"),
         )
         return self.queryset.filter(Q(pk__in=scoped.values("pk")) | shared)
 
@@ -79,6 +80,11 @@ class DocumentViewSet(ScopedModelViewSet):
         assert_can_write_ministry(
             request.user, "document", CREATE, serializer.validated_data["ministry"].pk
         )
+        data = serializer.validated_data
+        draft = Document(content_type=data.get("_content_type"), object_id=data["entity_id"])
+        region = request.user.limited_region
+        if region and not in_region(draft, region):
+            raise PermissionDenied("Attach the document to a project of your own municipality.")
         document = serializer.save()
         out = DocumentSerializer(document, context={"request": request})
         return Response(out.data, status=201)

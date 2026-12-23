@@ -75,6 +75,8 @@ def test_author_with_approver_role_cannot_approve(api_client, make_user, step):
     assert row["needs_other_reviewer"] is True
 
     advance(step, pid, (other, "financial_pass"))
+    assert step(both, pid, "final_approve").data["code"] == "maker"
+    advance(step, pid, (other, "final_approve"))
     assert state(pid) == "approved"
 
 
@@ -149,5 +151,5 @@ def test_only_author_steps_are_open_to_makers(make_user):
 def test_console_cannot_change_state_or_history(client, make_user):
     boss = make_user("boss", "system_admin", is_superuser=True, is_staff=True)
     client.force_login(boss)
-    for name in ("workflowinstance", "workflowtransitionlog"):
+    for name in ("workflowinstance", "workflowtransitionlog", "workflowdefinition"):
         assert client.get(f"/console/workflow/{name}/add/").status_code == 403

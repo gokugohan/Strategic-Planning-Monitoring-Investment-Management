@@ -3,11 +3,11 @@ from datetime import date
 from django.db.models import Count, Prefetch, Q
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.common.history import HistoryMixin
+from apps.common.years import YEAR, chosen_year
 from apps.indicators.models import Indicator, IndicatorStatus
 from apps.indicators.progress import indicator_row, indicator_summary
 from apps.rbac.matrix import CREATE, EDIT
@@ -17,6 +17,7 @@ from apps.rbac.permissions import (
     can_write_ministry,
     scope_queryset_to_user,
 )
+from apps.rbac.scoping import readable_values
 
 from .access import goals_visible_to
 from .models import (
@@ -39,6 +40,25 @@ from .serializers import (
     ResultsChainStrategicGoalSerializer,
     StrategicGoalSerializer,
 )
+
+
+def _chain_records(model, user):
+    """Outcomes, objectives or programmes below a goal the user may read. A
+    ministry sees the whole chain of a goal it shares, a partner its own part."""
+    records = model.objects.select_related("ministry")
+    if user.is_donor and not user.has_national_scope:
+        return scope_queryset_to_user(records, user)
+    return records
+
+
+def _chain(user, first) -> list[Prefetch]:
+    """Prefetches from ``first`` ("outcomes" or "objectives") down."""
+    models = {"outcomes": Outcome, "objectives": Objective, "programs": Program}
+    names = list(models)[list(models).index(first) :]
+    return [
+        Prefetch("__".join(names[: i + 1]), queryset=_chain_records(models[name], user))
+        for i, name in enumerate(names)
+    ]
 
 
 class StrategicGoalViewSet(ScopedModelViewSet):
@@ -70,12 +90,7 @@ class StrategicGoalViewSet(ScopedModelViewSet):
     def results_chain(self, request):
         qs = self.filter_queryset(self.get_queryset())
         qs = qs.prefetch_related(
-            Prefetch("outcomes", queryset=Outcome.objects.select_related("ministry")),
-            Prefetch("outcomes__objectives", queryset=Objective.objects.select_related("ministry")),
-            Prefetch(
-                "outcomes__objectives__programs",
-                queryset=Program.objects.select_related("ministry"),
-            ),
+            *_chain(request.user, "outcomes")
         )
         serializer = ResultsChainStrategicGoalSerializer(qs, many=True)
         return Response(serializer.data)
@@ -85,7 +100,9 @@ class StrategicGoalViewSet(ScopedModelViewSet):
         """The goal detail page: the goal, its results chain, linked indicators
         with achievement, and milestone and progress-update summaries."""
         goal = self.get_object()
-        outcomes = goal.outcomes.prefetch_related("objectives__programs").all()
+        outcomes = _chain_records(Outcome, request.user).filter(goal=goal)
+        outcomes = outcomes.prefetch_related(*_chain(request.user, "objectives"))
+        internal = goals_visible_to(request.user, as_partner=False).filter(pk=goal.pk).exists()
         programme_ids = [
             p.pk for o in outcomes for ob in o.objectives.all() for p in ob.programs.all()
         ]
@@ -95,16 +112,20 @@ class StrategicGoalViewSet(ScopedModelViewSet):
             )
             .filter(Q(goal=goal) | Q(program_id__in=programme_ids))
             .select_related("ministry")
-            .prefetch_related("values")
+            .prefetch_related("targets", readable_values(request.user))
             .order_by("code")
         )
         rows = [indicator_row(i) for i in indicators]
         today = date.today()
-        milestones = list(goal.milestones.all())
-        latest = goal.progress_updates.select_related("recorded_by").first()
+        milestones = list(goal.milestones.all()) if internal else []
+        latest = (
+            goal.progress_updates.select_related("recorded_by").first() if internal else None
+        )
         return Response(
             {
                 "goal": StrategicGoalSerializer(goal, context={"request": request}).data,
+                # False for a partner who reads the goal through what it funds.
+                "monitoring_visible": internal,
                 "can_edit": can_write_ministry(request.user, "planning", EDIT, goal.ministry_id),
                 "can_monitor": can_write_ministry(
                     request.user, "goal_monitoring", CREATE, goal.ministry_id
@@ -190,22 +211,16 @@ class ProgramViewSet(ScopedModelViewSet):
 @permission_classes([IsAuthenticated, HasInternalAccess])
 def dashboard_programmes(request):
     """Government Programmes dashboard: results chain, budget and execution by sector."""
-    raw = request.query_params.get("year")
-    if not raw:
-        year = default_year(request.user)
-    elif raw.isdecimal() and 2000 <= int(raw) <= 2100:
-        year = int(raw)
-    else:
-        raise ValidationError({"year": ["Enter a year between 2000 and 2100."]})
+    year = chosen_year(request) or default_year(request.user)
     return Response(programme_dashboard(request.user, year))
 
 
-@extend_schema(responses={200: dict})
+@extend_schema(parameters=[YEAR], responses={200: dict})
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, HasInternalAccess])
 def dashboard_sectors(request):
     """Sectoral dashboard: goals, targets and indicators per sector and framework."""
-    return Response(sector_dashboard(request.user))
+    return Response(sector_dashboard(request.user, chosen_year(request)))
 
 
 class _GoalChildViewSet(HistoryMixin, ScopedModelViewSet):
@@ -217,7 +232,8 @@ class _GoalChildViewSet(HistoryMixin, ScopedModelViewSet):
     filterset_fields = ["goal"]
 
     def get_queryset(self):
-        return self.queryset.filter(goal__in=goals_visible_to(self.request.user))
+        goals = goals_visible_to(self.request.user, as_partner=False)
+        return self.queryset.filter(goal__in=goals)
 
 
 class GoalMilestoneViewSet(_GoalChildViewSet):

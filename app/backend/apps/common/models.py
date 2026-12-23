@@ -86,10 +86,13 @@ class SoftDeleteModel(TimeStampedModel):
             related_manager = getattr(self, accessor, None)
             if related_manager is None:
                 continue
-            try:
-                related_qs = related_manager.all()
-            except Exception:
-                continue
+            if rel.one_to_one:
+                related_qs = [related_manager]
+            else:
+                try:
+                    related_qs = related_manager.all()
+                except Exception:
+                    continue
             for child in related_qs:
                 if isinstance(child, SoftDeleteModel) and not child.is_deleted:
                     child.delete(deleted_by=actor)

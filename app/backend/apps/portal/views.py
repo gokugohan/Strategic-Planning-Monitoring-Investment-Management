@@ -22,10 +22,13 @@ from apps.organization.serializers import (
     MunicipalitySerializer,
     SectorSerializer,
 )
+from apps.proposals.appraisal import CriterionSerializer, propose_criteria
+from apps.proposals.models import AppraisalCriterion
 from apps.rbac.models import Role
 from apps.rbac.permissions import IsSystemAdmin
+from apps.workflow import design
 from apps.workflow.models import WorkflowDefinition
-from apps.workflow.serializers import WorkflowDefinitionSerializer
+from apps.workflow.serializers import WorkflowAdminSerializer
 
 from .models import SystemSettings
 from .serializers import AdminUserSerializer, RoleSerializer, SystemSettingsSerializer
@@ -42,7 +45,11 @@ class UserAdminViewSet(AdminViewSet):
     they made must keep naming them."""
 
     http_method_names = ["get", "post", "put", "patch", "head", "options"]
-    queryset = User.objects.select_related("ministry").prefetch_related("roles").order_by("email")
+    queryset = (
+        User.objects.select_related("ministry", "region")
+        .prefetch_related("roles", "funding_sources")
+        .order_by("email")
+    )
     serializer_class = AdminUserSerializer
     filterset_fields = ["is_active", "ministry"]
     search_fields = ["email", "full_name"]
@@ -92,6 +99,21 @@ class FundingSourceAdminViewSet(AdminViewSet):
     search_fields = ["name", "code"]
 
 
+class AppraisalCriterionViewSet(AdminViewSet):
+    """The scoring matrix of proposals. Scores already given keep the criteria
+    and weights they were given with."""
+
+    queryset = AppraisalCriterion.objects.all()
+    serializer_class = CriterionSerializer
+    search_fields = ["name"]
+
+    @extend_schema(request=None, responses=CriterionSerializer(many=True))
+    @action(detail=False, methods=["post"])
+    def propose(self, request):
+        """Start from the minimum dimensions of the specification, equal weights."""
+        return Response(CriterionSerializer(propose_criteria(), many=True).data, status=201)
+
+
 class RoleAdminViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsSystemAdmin]
     queryset = Role.objects.all()
@@ -102,9 +124,22 @@ class RoleAdminViewSet(viewsets.ReadOnlyModelViewSet):
 class WorkflowAdminViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsSystemAdmin]
     queryset = WorkflowDefinition.objects.prefetch_related("states", "transitions").all()
-    serializer_class = WorkflowDefinitionSerializer
+    serializer_class = WorkflowAdminSerializer
     filterset_fields = ["entity_type", "is_active"]
     search_fields = ["name", "code"]
+
+    @extend_schema(request=design.DesignInput, responses={200: dict})
+    @action(detail=True, methods=["put"])
+    def design(self, request, pk=None):
+        """Save the statuses and steps as a whole, or with ``check_only`` say
+        what is wrong with them."""
+        definition = self.get_object()
+        data = design.DesignInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        problems = design.save_design(definition.pk, data.validated_data)
+        if data.validated_data["check_only"]:
+            return Response({"problems": problems})
+        return Response(self.get_serializer(self.get_queryset().get(pk=definition.pk)).data)
 
 
 class SystemSettingsPublicView(APIView):

@@ -80,6 +80,6 @@ A restore runs in one transaction: if anything fails, the database is left as it
 | [Operations guide](./app/docs/operations.md) | The people who run the server |
 | [Personal data](./app/docs/data-protection.md) | Data protection officer, security reviewers |
 | [Developer guide](./app/README.md) | Developers |
-| `SPIMIS-Unified-Spec.md` and the other files in this folder | Specifications and requirements |
+| Specifications and requirements | Kept by the project team, not part of this repository |
 
 People with an account can read the API description at `/api/schema/swagger-ui/`.

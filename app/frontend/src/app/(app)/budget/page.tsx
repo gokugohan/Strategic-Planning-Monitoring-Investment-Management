@@ -1,15 +1,18 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
+import { useYear, withYear } from "@/lib/year";
+import { Commitments, useCommitments } from "@/components/Commitments";
 import { DataTableHeader } from "@/components/DataTableHeader";
 import { Pager } from "@/components/Pager";
 import { ProgrammeField } from "@/components/ProgrammeField";
 import { ResourceManager } from "@/components/ResourceManager";
+import { YearSelect } from "@/components/YearSelect";
 
 interface Ministry {
   id: number;
@@ -40,6 +43,7 @@ interface Allocation {
   funding_source_name: string;
   proposal_code: string | null;
   spent: string;
+  committed: string;
   remaining: string;
   execution_rate: number | null;
 }
@@ -65,7 +69,14 @@ export default function BudgetPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [expenseFor, setExpenseFor] = useState<number | null>(null);
+  // The budget line that is open below its row, and what is shown there.
+  const [openLine, setOpenLine] = useState<{ id: number; view: "expense" | "commitments" } | null>(null);
+  const { commitments, reload: reloadCommitments } = useCommitments(openLine?.id ?? null);
+  const toggleLine = (id: number, view: "expense" | "commitments") => {
+    setError("");
+    setExpCommitment("");
+    setOpenLine((now) => (now?.id === id && now.view === view ? null : { id, view }));
+  };
 
   // Pagination & Filter state
   const [page, setPage] = useState(1);
@@ -84,6 +95,7 @@ export default function BudgetPage() {
   const [source, setSource] = useState<number | "">("");
   const [programme, setProgramme] = useState<number | "">("");
 
+  const [year, setYear] = useYear();
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [proposal, setProposal] = useState<number | "">("");
   const [tab, setTab] = useState<"allocations" | "ceilings">("allocations");
@@ -91,6 +103,7 @@ export default function BudgetPage() {
   const [expAmount, setExpAmount] = useState("");
   const [expDate, setExpDate] = useState("");
   const [expDesc, setExpDesc] = useState("");
+  const [expCommitment, setExpCommitment] = useState("");
 
   const actualPageSize = pageSize === "all" ? 1000 : pageSize;
 
@@ -105,9 +118,12 @@ export default function BudgetPage() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterMinistry, pageSize]);
+  }, [debouncedSearch, filterMinistry, pageSize, year]);
+
+  const request = useRef(0); // a slow answer for an earlier choice is dropped
 
   async function loadAllocations(p = page) {
+    const mine = ++request.current;
     setLoading(true);
     try {
       const ps = pageSize === "all" ? 1000 : pageSize;
@@ -118,11 +134,13 @@ export default function BudgetPage() {
       if (filterMinistry !== "") {
         url += `&ministry=${filterMinistry}`;
       }
+      url = withYear(url, year, "fiscal_year");
       const data = await apiFetch<Paginated<Allocation>>(url);
+      if (mine !== request.current) return;
       setAllocations(data.results);
       setTotalCount(data.count);
     } finally {
-      setLoading(false);
+      if (mine === request.current) setLoading(false);
     }
   }
 
@@ -140,7 +158,7 @@ export default function BudgetPage() {
   useEffect(() => {
     loadAllocations(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterMinistry, pageSize]);
+  }, [page, debouncedSearch, filterMinistry, pageSize, year]);
 
   // Only approved proposals can receive a budget.
   useEffect(() => {
@@ -207,12 +225,13 @@ export default function BudgetPage() {
           amount: expAmount,
           date: expDate || new Date().toISOString().slice(0, 10),
           description: expDesc,
+          commitment: expCommitment ? Number(expCommitment) : null,
         }),
       });
       setExpAmount("");
       setExpDate("");
       setExpDesc("");
-      setExpenseFor(null);
+      setOpenLine(null);
       await loadAllocations(page);
     } catch (err) {
       setError(errorText(err, t("Failed to record expense.")));
@@ -223,7 +242,7 @@ export default function BudgetPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-4">
+      <div className="d-flex align-items-center justify-content-between mb-3">
         <h1 className="h3 fw-semibold mb-0">{t("budget.title")}</h1>
         {canCreate && tab === "allocations" && (
           <button onClick={toggleForm} className="btn btn-primary">
@@ -233,6 +252,15 @@ export default function BudgetPage() {
       </div>
 
       {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
+
+      <YearSelect
+        year={year}
+        onChange={(next) => {
+          setPage(1);
+          setYear(next);
+        }}
+        note={t("A year shows the budget, commitments and expenses of that fiscal year only.")}
+      />
 
       <ul className="nav nav-pills gap-1 mb-3">
         {(["allocations", "ceilings"] as const).map((key) => (
@@ -257,6 +285,7 @@ export default function BudgetPage() {
           title={t("Ministry ceilings")}
           subtitle={t("The most a ministry can be allocated in a year. Allocations above it are refused.")}
           endpoint="/api/budget-ceilings/"
+          query={year ? `&fiscal_year=${year}` : ""}
           readOnly={!can("budget_config", "edit")}
           nameOf={(row) => `${row.ministry_name} ${row.fiscal_year}`}
           columns={[
@@ -413,7 +442,7 @@ export default function BudgetPage() {
             {t("common.loading")}
           </div>
         ) : allocations.length === 0 ? (
-          <div className="card-body text-secondary small">{t("budget.empty")}</div>
+          <div className="card-body text-secondary small">{year ? t("No budget lines for {year}.", { year }) : t("budget.empty")}</div>
         ) : (
           <>
             <div className="table-responsive">
@@ -450,27 +479,62 @@ export default function BudgetPage() {
                                 className={`progress-bar ${(a.execution_rate ?? 0) > 100 ? "bg-danger" : ""}`}
                                 style={{ width: `${Math.min(a.execution_rate ?? 0, 100)}%` }}
                               />
+                              <div
+                                className="progress-bar opacity-50"
+                                style={{ width: `${(Number(a.committed) / Number(a.amount)) * 100}%` }}
+                              />
                             </div>
                             <span className="small text-nowrap">{a.execution_rate ?? 0}%</span>
                           </div>
                           <span className="text-secondary small">
                             {money(a.spent)} / {money(a.amount)}
                           </span>
-                        </td>
-                        <td>
-                          {can("budget_entry", "create") && (
-                            <button
-                              className="btn btn-sm btn-outline-primary"
-                              onClick={() => setExpenseFor(expenseFor === a.id ? null : a.id)}
-                            >
-                              {t("budget.recordExpense")}
-                            </button>
+                          {Number(a.committed) > 0 && (
+                            <span className="d-block text-secondary small">
+                              {t("Committed: {amount}", { amount: money(a.committed) })}
+                            </span>
                           )}
                         </td>
+                        <td>
+                          <div className="d-flex flex-wrap gap-1">
+                            {canCreate && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-primary"
+                                aria-expanded={openLine?.id === a.id && openLine.view === "expense"}
+                                onClick={() => toggleLine(a.id, "expense")}
+                              >
+                                {t("budget.recordExpense")}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-secondary"
+                              aria-expanded={openLine?.id === a.id && openLine.view === "commitments"}
+                              onClick={() => toggleLine(a.id, "commitments")}
+                            >
+                              {t("Commitments")}
+                            </button>
+                          </div>
+                        </td>
                       </tr>
-                      {expenseFor === a.id && (
+                      {openLine?.id === a.id && openLine.view === "commitments" && (
                         <tr>
-                          <td colSpan={7} className="bg-light">
+                          <td colSpan={7} className="bg-body-tertiary">
+                            <Commitments
+                              allocation={a.id}
+                              commitments={commitments}
+                              canCreate={canCreate}
+                              canEdit={can("budget_entry", "edit")}
+                              canDelete={can("budget_entry", "delete")}
+                              onChanged={() => Promise.all([reloadCommitments(), loadAllocations(page)])}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                      {openLine?.id === a.id && openLine.view === "expense" && (
+                        <tr>
+                          <td colSpan={7} className="bg-body-tertiary">
                             <form
                               onSubmit={(e) => onRecordExpense(e, a.id)}
                               className="row g-2 align-items-end"
@@ -499,6 +563,28 @@ export default function BudgetPage() {
                                   className="form-control form-control-sm"
                                 />
                               </div>
+                              {commitments.some((c) => Number(c.open) > 0) && (
+                                <div className="col-auto">
+                                  <label htmlFor="src-commitment" className="form-label small mb-1">
+                                    {t("Paid from commitment")}
+                                  </label>
+                                  <select
+                                    id="src-commitment"
+                                    className="form-select form-select-sm"
+                                    value={expCommitment}
+                                    onChange={(e) => setExpCommitment(e.target.value)}
+                                  >
+                                    <option value="">{t("c.none")}</option>
+                                    {commitments
+                                      .filter((c) => Number(c.open) > 0)
+                                      .map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                          {c.reference || c.description} ({money(c.open)})
+                                        </option>
+                                      ))}
+                                  </select>
+                                </div>
+                              )}
                               <div className="col">
                                 <label htmlFor="src-description" className="form-label small mb-1">
                                   {t("budget.expense.description")}

@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.common.managers import AllObjectsManager, SoftDeleteManager
@@ -167,3 +168,96 @@ def sync_project_status(project: ProjectProposal) -> None:
         project.stage = stage
         project.physical_progress = progress
         project.save(update_fields=["stage", "physical_progress", "updated_at"])
+
+
+class AppraisalCriterion(SoftDeleteModel):
+    """One line of the scoring matrix (SRS PIM-007). Administrators decide what
+    is scored and how much it counts."""
+
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    weight = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100)],
+        help_text="Counts in proportion to the other active criteria.",
+    )
+    order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name_plural = "appraisal criteria"
+
+    def __str__(self):
+        return self.name
+
+
+class ProposalAppraisal(SoftDeleteModel):
+    """One reviewer's scores for a proposal (SRS PIM-008). They inform the
+    decision; the workflow alone decides who may take it."""
+
+    class Recommendation(models.TextChoices):
+        APPROVE = "approve", "Approve"
+        REVISE = "revise", "Request a revision"
+        REJECT = "reject", "Reject"
+
+    proposal = models.ForeignKey(
+        ProjectProposal, on_delete=models.CASCADE, related_name="appraisals"
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="proposal_appraisals"
+    )
+    # A declared conflict of interest; then there are no scores.
+    conflict = models.TextField(blank=True)
+    # The matrix as it was: [{criterion, name, weight, score, comment}]
+    scores = models.JSONField(default=list, blank=True)
+    total = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    recommendation = models.CharField(max_length=16, choices=Recommendation.choices, blank=True)
+    comment = models.TextField(blank=True)
+    scored_at = models.DateTimeField()
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
+    class Meta:
+        ordering = ["scored_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["proposal", "reviewer"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_live_appraisal",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.proposal.code}: {self.total}"
+
+
+class ProjectPublication(SoftDeleteModel):
+    """What the public may read about one approved project (Spec §8.7
+    "Published"). Nothing is public until somebody else publishes the text."""
+
+    project = models.OneToOneField(
+        ProjectProposal, on_delete=models.CASCADE, related_name="publication"
+    )
+    summary = models.TextField(max_length=2000, help_text="Written for the public.")
+    prepared_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    prepared_at = models.DateTimeField()
+    # Empty while the text waits, or after it was withdrawn or changed.
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
+    class Meta:
+        ordering = ["-published_at", "project"]
+
+    def __str__(self):
+        return f"{self.project.code}: publication"

@@ -12,8 +12,9 @@ from rest_framework.response import Response
 
 from apps.common.history import HistoryMixin, change_reason
 from apps.common.uploads import check_upload
+from apps.common.years import YEAR, chosen_year
 from apps.indicators.models import Indicator
-from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.indicators.progress import period_label, standing
 from apps.rbac.matrix import CREATE, DELETE, EDIT
 from apps.rbac.permissions import (
     HasInternalAccess,
@@ -21,6 +22,7 @@ from apps.rbac.permissions import (
     assert_can_write_ministry,
     scope_queryset_to_user,
 )
+from apps.rbac.scoping import in_region, readable_values
 
 from .collection import TooManyRows, build_template_xlsx, parse_upload, to_int
 from .cross_cutting import cross_cutting_dashboard
@@ -69,20 +71,21 @@ class IndicatorValueViewSet(ValueReviewMixin, HistoryMixin, ScopedModelViewSet):
         instance.delete()
 
 
-@extend_schema(responses={200: dict})
+@extend_schema(parameters=[YEAR], responses={200: dict})
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, HasInternalAccess])
 def me_progress(request):
     """Baseline vs target vs latest actual + progress per indicator (M&E),
-    scoped to the caller's ministry."""
+    scoped to the caller's ministry; with a year, as it stood at its end."""
+    year = chosen_year(request)
     indicators = scope_queryset_to_user(Indicator.objects.all(), request.user).prefetch_related(
-        "values"
+        "targets", readable_values(request.user)
     )
 
     rows = []
     for ind in indicators:
         values = ind.values.all()
-        latest = latest_total(ind, values)
+        latest, target, reached = standing(ind, values, {"year": year})
         rows.append(
             {
                 "id": ind.id,
@@ -93,10 +96,12 @@ def me_progress(request):
                 "baseline_value": (
                     str(ind.baseline_value) if ind.baseline_value is not None else None
                 ),
-                "target_value": str(ind.target_value) if ind.target_value is not None else None,
+                "target_value": str(target.value) if target.value is not None else None,
+                "target_year": target.year,
                 "latest_value": str(latest.value) if latest else None,
                 "latest_period": period_label(latest) if latest else None,
-                "progress_pct": progress_pct(ind, latest.value if latest else None),
+                "older": bool(year and latest and latest.period_year < year),
+                "progress_pct": reached,
                 "disaggregations": ind.disaggregations or [],
                 "in_review": sum(v.status == ReviewStatus.PENDING for v in values),
                 "returned": sum(v.status == ReviewStatus.RETURNED for v in values),
@@ -118,6 +123,10 @@ def _ingest(record_data, user, source, client_uuid=None):
     indicator = serializer.validated_data["indicator"]
     try:
         assert_can_write_ministry(user, "indicator_value", CREATE, indicator.ministry_id)
+        data = serializer.validated_data
+        draft = IndicatorValue(dimension=data["dimension"], category=data["category"])
+        if user.limited_region and not in_region(draft, user.limited_region):
+            raise PermissionDenied("Your account can only change data of its own municipality.")
         assert_period_open(
             user,
             CREATE,

@@ -11,11 +11,12 @@ from collections import defaultdict
 from apps.indicators.models import Indicator, IndicatorStatus
 from apps.indicators.progress import indicator_row, indicator_summary
 from apps.rbac.permissions import scope_queryset_to_user
+from apps.rbac.scoping import readable_values
 
 from .models import Framework, StrategicGoal
 
 
-def sector_dashboard(user) -> dict:
+def sector_dashboard(user, year=None) -> dict:
     goals = {
         g.pk: g
         for g in scope_queryset_to_user(
@@ -26,7 +27,7 @@ def sector_dashboard(user) -> dict:
     indicators = scope_queryset_to_user(
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector")
-        .prefetch_related("values")
+        .prefetch_related("targets", readable_values(user))
         .order_by("code"),
         user,
     )
@@ -40,7 +41,7 @@ def sector_dashboard(user) -> dict:
         sectors[sector_id] = indicator.ministry.sector
         # A deleted goal, or one the user may not read, counts as no link.
         goal_id = indicator.goal_id if indicator.goal_id in goals else None
-        rows[sector_id, goal_id].append(indicator_row(indicator))
+        rows[sector_id, goal_id].append(indicator_row(indicator, year))
 
     def framework_block(sector_id, code, label):
         listed = [

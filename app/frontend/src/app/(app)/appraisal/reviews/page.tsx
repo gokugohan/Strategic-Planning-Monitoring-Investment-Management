@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { AppraisalPanel } from "@/components/AppraisalPanel";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, useI18n } from "@/lib/i18n";
@@ -37,6 +38,7 @@ interface Proposal {
   current_state_code: string | null;
   current_state_name: string | null;
   is_approved: boolean;
+  in_review: boolean;
   available_transitions: Transition[];
   needs_other_reviewer: boolean;
 }
@@ -48,8 +50,6 @@ function stateBadgeClass(code: string | null, approved: boolean): string {
   if (code === "draft") return "bg-secondary";
   return "bg-info text-dark";
 }
-
-const REVIEW_STATES = ["submitted", "technical_review", "financial_review"];
 
 export default function ReviewerHubPage() {
   const { user } = useAuth();
@@ -114,14 +114,14 @@ export default function ReviewerHubPage() {
   }
 
   const filtered = proposals.filter((p) => {
-    if (filterState === "pending") return REVIEW_STATES.includes(p.current_state_code ?? "");
+    if (filterState === "pending") return p.in_review;
     if (filterState === "approved") return p.is_approved;
     if (filterState === "rejected") return p.current_state_code === "rejected";
     return true;
   });
 
   const counts = {
-    pending: proposals.filter((p) => REVIEW_STATES.includes(p.current_state_code ?? "")).length,
+    pending: proposals.filter((p) => p.in_review).length,
     approved: proposals.filter((p) => p.is_approved).length,
     rejected: proposals.filter((p) => p.current_state_code === "rejected").length,
     all: proposals.length,
@@ -208,7 +208,7 @@ export default function ReviewerHubPage() {
                   >
                     <div className="d-flex justify-content-between align-items-start gap-2">
                       <div className="text-truncate">
-                        <div className="fw-semibold small mb-1">{p.code}</div>
+                        <div className={`fw-semibold small mb-1 ${selected?.id === p.id ? "text-white" : ""}`}>{p.code}</div>
                         <div className={`fw-medium ${selected?.id === p.id ? "text-white" : ""}`}>{p.title}</div>
                         <div className={`small mt-1 ${selected?.id === p.id ? "text-white-50" : "text-secondary"}`}>
                           <i className="bi bi-building me-1" />{p.ministry_name}
@@ -286,6 +286,8 @@ export default function ReviewerHubPage() {
                     <i className="bi bi-people me-1" /> {t("proposals.otherReviewer")}
                   </div>
                 )}
+
+                <AppraisalPanel proposal={selected.id} />
 
                 {/* Action Panel */}
                 {selected.available_transitions.length > 0 && (
