@@ -39,7 +39,7 @@ number of administrators (two or three are enough).
 | Ministry planner | Plans and project proposals of the ministry |
 | Data provider | Enters indicator values, project progress and own proposals |
 | M&E officer | Defines indicators and enters values |
-| Financial officer | Allocations, commitments and spending; financial review of proposals |
+| Financial officer | Allocations, commitments and spending of the ministry; financial review of the proposals of all ministries |
 | Reviewer | Reviews proposals and indicator values of the ministry |
 | Approver | Gives proposals their final approval; nobody else can |
 | Development partner | Reads what its funding sources pay for |
@@ -49,6 +49,12 @@ number of administrators (two or three are enough).
 write. Every change needs a reason and is in the audit log. Some limits are fixed:
 reviewers and approvers cannot write what they check, data providers cannot approve
 values, and auditors and partners can never change data.
+
+A financial officer reads a proposal of another ministry, with its documents, history and
+scores, only while it waits for a step of that role, and cannot change it. It does not count
+in the reports of the officer's own ministry. If you give the role other steps under
+**Workflows**, it also sees the proposals that wait there. An account limited to a municipality
+sees only proposals of that municipality.
 
 Whoever wrote or submitted something never approves it, whatever roles they have.
 
