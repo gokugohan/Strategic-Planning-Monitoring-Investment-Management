@@ -14,7 +14,7 @@ class UserSerializer(serializers.ModelSerializer):
     mfa_required = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
     ministry_name = serializers.CharField(source="ministry.name", default=None, read_only=True)
-    region = serializers.PrimaryKeyRelatedField(source="limited_region", read_only=True)
+    region = serializers.IntegerField(source="limited_region.pk", default=None, read_only=True)
     region_code = serializers.CharField(source="limited_region.code", default=None, read_only=True)
     region_name = serializers.CharField(source="limited_region.name", default=None, read_only=True)
     funding_source_names = serializers.SerializerMethodField()
