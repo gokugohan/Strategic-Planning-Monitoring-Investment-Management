@@ -66,7 +66,9 @@ Whoever wrote or submitted something never approves it, whatever roles they have
 - **Maintenance mode.** Only administrators can work. Use it during updates.
 
 **Administration → Reference Data**: ministries, sectors, municipalities and funding
-sources. **Budget → Ministry ceilings**: the most each ministry can be allocated in
+sources. **Appraisal criteria**, on the same page: what reviewers score in a proposal and the weight
+of each. The button adds the nine dimensions of the specification with equal weights;
+agree on the weights before using them. **Budget → Ministry ceilings**: the most each ministry can be allocated in
 a year. **Administration → Workflows** shows who approves what; its steps are changed
 in the Django console.
 

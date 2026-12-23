@@ -35,6 +35,11 @@ lists under **Needs action** what is waiting for you.
 
 You cannot review or approve your own proposal.
 
+**Scores.** Reviewers and approvers can score a proposal in the **Reviewer hub** while it is in
+review: a score from 0 to 5 for each criterion, a recommendation and an explanation, or a
+declared conflict of interest. Everyone who takes part in the decision sees the total. It
+is advice only, and the author does not see it. After a resubmission, score again.
+
 ## Budget
 
 **Budget → New allocation**: choose the ministry, the approved proposal, the funding

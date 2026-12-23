@@ -22,6 +22,8 @@ from apps.organization.serializers import (
     MunicipalitySerializer,
     SectorSerializer,
 )
+from apps.proposals.appraisal import CriterionSerializer, propose_criteria
+from apps.proposals.models import AppraisalCriterion
 from apps.rbac.models import Role
 from apps.rbac.permissions import IsSystemAdmin
 from apps.workflow.models import WorkflowDefinition
@@ -94,6 +96,21 @@ class FundingSourceAdminViewSet(AdminViewSet):
     serializer_class = FundingSourceSerializer
     filterset_fields = ["source_type"]
     search_fields = ["name", "code"]
+
+
+class AppraisalCriterionViewSet(AdminViewSet):
+    """The scoring matrix of proposals. Scores already given keep the criteria
+    and weights they were given with."""
+
+    queryset = AppraisalCriterion.objects.all()
+    serializer_class = CriterionSerializer
+    search_fields = ["name"]
+
+    @extend_schema(request=None, responses=CriterionSerializer(many=True))
+    @action(detail=False, methods=["post"])
+    def propose(self, request):
+        """Start from the minimum dimensions of the specification, equal weights."""
+        return Response(CriterionSerializer(propose_criteria(), many=True).data, status=201)
 
 
 class RoleAdminViewSet(viewsets.ReadOnlyModelViewSet):
