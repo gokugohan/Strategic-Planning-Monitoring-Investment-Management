@@ -11,6 +11,8 @@ env = environ.Env(
 )
 
 SECRET_KEY = env("DJANGO_SECRET_KEY")
+# Former keys, so that encrypted columns stay readable after a change of key.
+SECRET_KEY_FALLBACKS = env.list("DJANGO_SECRET_KEY_FALLBACKS", default=[])
 DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
@@ -279,13 +281,19 @@ MFA_REQUIRED_FOR_ADMINS = env.bool("MFA_REQUIRED_FOR_ADMINS", default=True)
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",
     "DESCRIPTION": "Strategic Planning, Monitoring & Investment Management Information System",
-    "VERSION": "0.1.0",
+    "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     # The description of the API is for people with an account.
     "SERVE_PERMISSIONS": ["apps.rbac.access.HasInternalAccess"],
     # Swagger UI from this server, not from a public CDN.
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "ENUM_NAME_OVERRIDES": {
+        "PlanStatusEnum": "apps.planning.models.PlanStatus",
+        "MilestoneStatusEnum": "apps.planning.models.MilestoneStatus",
+        "IndicatorStatusEnum": "apps.indicators.models.IndicatorStatus",
+        "ReviewStatusEnum": "apps.datacollection.models.ReviewStatus",
+    },
 }
 
 # ---------------------------------------------------------------------------

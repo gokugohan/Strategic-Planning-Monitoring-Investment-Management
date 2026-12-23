@@ -421,3 +421,24 @@ def test_session_ends_at_its_longest_duration(api_client, planner_user, settings
     settings.SESSION_MAX_HOURS = 0
     time.sleep(1.1)
     assert _post(api_client, "/api/auth/refresh/", {}).status_code == 401
+
+
+@pytest.mark.django_db
+def test_two_factor_secret_is_encrypted_in_the_database(planner_user, settings):
+    from django.db import connection
+
+    secret = mfa.start_enrolment(planner_user)
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT mfa_secret FROM accounts_user WHERE id = %s", [planner_user.pk])
+        stored = cursor.fetchone()[0]
+    assert stored.startswith("enc1:") and secret not in stored
+    planner_user.refresh_from_db()
+    assert planner_user.mfa_secret == secret
+
+    # After a change of key the former one still reads it, if it was kept.
+    settings.SECRET_KEY_FALLBACKS, settings.SECRET_KEY = [settings.SECRET_KEY], "k" * 60
+    planner_user.refresh_from_db()
+    assert planner_user.mfa_secret == secret
+    settings.SECRET_KEY_FALLBACKS = []
+    planner_user.refresh_from_db()
+    assert planner_user.mfa_secret == ""

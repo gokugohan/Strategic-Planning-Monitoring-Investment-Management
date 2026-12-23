@@ -6,6 +6,7 @@ from django.dispatch import receiver
 from apps.common.models import TimeStampedModel
 
 from .managers import UserManager
+from .secret_field import EncryptedCharField
 
 
 class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
@@ -54,7 +55,7 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
 
     # Two-factor authentication (TOTP authenticator app). The secret is set at
     # enrolment start; mfa_enabled only becomes True once a code is confirmed.
-    mfa_secret = models.CharField(max_length=64, blank=True, default="")
+    mfa_secret = EncryptedCharField(max_length=255, blank=True, default="")
     mfa_enabled = models.BooleanField(default=False)
     mfa_last_step = models.BigIntegerField(default=0)  # replay protection
 
@@ -93,7 +94,7 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
         return super().refresh_from_db(*args, **kwargs)
 
     @property
-    def has_national_scope(self):
+    def has_national_scope(self) -> bool:
         """True if any of the user's roles can see data across all ministries."""
         if self.is_superuser:
             return True
