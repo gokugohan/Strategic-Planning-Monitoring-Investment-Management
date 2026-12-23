@@ -1,178 +1,158 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { useCallback, useEffect, useState } from "react";
 
-interface RecycleBinItem {
+import { Confirm } from "@/components/Modal";
+import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
+
+interface Item {
   id: number;
   entity_type: string;
   entity_model: string;
   display_name: string;
-  deleted_at: string;
+  deleted_at: string | null;
   deleted_by: string;
   deleted_by_email: string;
 }
+type Action = "restore" | "hard-delete";
 
 export default function RecycleBinPage() {
-  const [items, setItems] = useState<RecycleBinItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [types, setTypes] = useState<string[]>([]);
+  const [type, setType] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState<{ item: Item; action: Action } | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [entityFilter, setEntityFilter] = useState("");
-  const [busyId, setBusyId] = useState<number | null>(null);
 
-  async function loadItems() {
+  const load = useCallback(async () => {
+    setFailed(false);
     try {
-      let url = "/api/recycle-bin/";
-      if (entityFilter) url += `?entity=${encodeURIComponent(entityFilter)}`;
-      const res = await apiFetch<{ count: number; results: RecycleBinItem[] }>(url);
-      setItems(res.results);
+      const data = await apiFetch<{ types: string[]; results: Item[] }>(
+        `/api/recycle-bin/?entity=${encodeURIComponent(type)}`,
+      );
+      setItems(data.results);
+      setTypes(data.types);
     } catch {
-      setError("Failed to load recycle bin or you don't have permission.");
-    } finally {
-      setLoading(false);
+      setFailed(true);
     }
-  }
+  }, [type]);
 
   useEffect(() => {
-    loadItems();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entityFilter]);
+    load();
+  }, [load]);
 
-  async function restoreItem(item: RecycleBinItem) {
-    if (!confirm(`Restore ${item.entity_type} "${item.display_name}"?`)) return;
-    setBusyId(item.id);
+  async function confirm() {
+    if (!asking) return;
+    setBusy(true);
     setError("");
     try {
-      await apiFetch("/api/recycle-bin/restore/", {
+      await apiFetch(`/api/recycle-bin/${asking.action}/`, {
         method: "POST",
-        body: JSON.stringify({ entity_model: item.entity_model, id: item.id }),
+        body: JSON.stringify({ entity_model: asking.item.entity_model, id: asking.item.id }),
       });
-      await loadItems();
-    } catch (e: any) {
-      setError(e.message || "Failed to restore item.");
+      setAsking(null);
+      await load();
+    } catch (e) {
+      setError(errorText(e, t("c.failed")));
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   }
 
-  async function hardDeleteItem(item: RecycleBinItem) {
-    if (!confirm(`PERMANENTLY DELETE ${item.entity_type} "${item.display_name}"? This cannot be undone.`)) return;
-    setBusyId(item.id);
+  const ask = (item: Item, action: Action) => {
     setError("");
-    try {
-      await apiFetch("/api/recycle-bin/hard-delete/", {
-        method: "POST",
-        body: JSON.stringify({ entity_model: item.entity_model, id: item.id }),
-      });
-      await loadItems();
-    } catch (e: any) {
-      setError(e.message || "Failed to delete item. You must be a superuser.");
-    } finally {
-      setBusyId(null);
-    }
-  }
+    setAsking({ item, action });
+  };
+  const forGood = asking?.action === "hard-delete";
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-4">
-        <h1 className="h3 fw-semibold mb-0">Recycle Bin</h1>
+      <h1 className="h3 mb-1">{t("Recycle bin")}</h1>
+      <p className="text-secondary">{t("Deleted records stay here until they are restored or deleted for good.")}</p>
+
+      <div className="mb-3" style={{ maxWidth: 320 }}>
+        <label className="form-label" htmlFor="bin-type">{t("Kind of record")}</label>
+        <select id="bin-type" className="form-select" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">{t("c.all")}</option>
+          {types.map((name) => <option key={name} value={name}>{t(name)}</option>)}
+        </select>
       </div>
 
-      <div className="card shadow-sm border-0 mb-4">
-        <div className="card-body p-3">
-          <div className="row g-2 align-items-center">
-            <div className="col-auto">
-              <label className="col-form-label text-muted small">Filter by Entity Type:</label>
-            </div>
-            <div className="col-auto">
-              <select
-                className="form-select"
-                value={entityFilter}
-                onChange={(e) => setEntityFilter(e.target.value)}
-              >
-                <option value="">All Entities</option>
-                <option value="Ministry">Ministry</option>
-                <option value="Project Proposal">Project Proposal</option>
-                <option value="Strategic Goal">Strategic Goal</option>
-                <option value="Program">Program</option>
-                <option value="Indicator">Indicator</option>
-                <option value="Role">Role</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {error && <div className="alert alert-danger">{error}</div>}
-
-      <div className="card shadow-sm border-0">
-        <div className="table-responsive">
-          <table className="table table-hover align-middle mb-0">
-            <thead className="table-light">
-              <tr>
-                <th>Entity Type</th>
-                <th>Name / Details</th>
-                <th>Deleted On</th>
-                <th>Deleted By</th>
-                <th className="text-end">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
+      {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
+      <div className="card">
+        {!items && !failed && <div className="card-body text-secondary">{t("c.loading")}</div>}
+        {items?.length === 0 && <div className="card-body text-secondary">{t("The recycle bin is empty.")}</div>}
+        {!!items?.length && (
+          <div className="table-responsive" tabIndex={0} role="region" aria-label={t("Recycle bin")}>
+            <table className="table align-middle mb-0">
+              <thead>
                 <tr>
-                  <td colSpan={5} className="text-center py-4">
-                    <div className="spinner-border text-primary" />
-                  </td>
+                  <th>{t("Kind of record")}</th>
+                  <th>{t("c.name")}</th>
+                  <th>{t("Deleted")}</th>
+                  <th>{t("Deleted by")}</th>
+                  <th className="text-end">{t("c.actions")}</th>
                 </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-center py-4 text-muted">
-                    Recycle bin is empty.
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => (
+              </thead>
+              <tbody>
+                {items.map((item) => (
                   <tr key={`${item.entity_model}-${item.id}`}>
-                    <td>
-                      <span className="badge bg-secondary rounded-pill fw-normal">
-                        {item.entity_type}
-                      </span>
+                    <td>{t(item.entity_type)}</td>
+                    <td className="fw-medium">{item.display_name}</td>
+                    <td className="text-nowrap">
+                      {item.deleted_at
+                        ? new Date(item.deleted_at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })
+                        : "—"}
                     </td>
                     <td>
-                      <div className="fw-medium">{item.display_name}</div>
-                      <div className="text-muted small">ID: {item.id}</div>
+                      <div>{item.deleted_by || "—"}</div>
+                      <div className="small text-secondary">{item.deleted_by_email}</div>
                     </td>
-                    <td className="text-muted small">
-                      {item.deleted_at ? new Date(item.deleted_at).toLocaleString() : "Unknown"}
-                    </td>
-                    <td>
-                      <div className="fw-medium">{item.deleted_by || "System"}</div>
-                      <div className="text-muted small">{item.deleted_by_email}</div>
-                    </td>
-                    <td className="text-end">
+                    <td className="text-end text-nowrap">
                       <button
-                        className="btn btn-sm btn-outline-primary me-2"
-                        disabled={busyId === item.id}
-                        onClick={() => restoreItem(item)}
+                        type="button"
+                        className="btn btn-sm btn-outline-secondary"
+                        onClick={() => ask(item, "restore")}
                       >
-                        <i className="bi bi-arrow-counterclockwise me-1"></i>
-                        Restore
+                        {t("Restore")}
                       </button>
-                      <button
-                        className="btn btn-sm btn-outline-danger"
-                        disabled={busyId === item.id}
-                        onClick={() => hardDeleteItem(item)}
-                      >
-                        <i className="bi bi-trash3"></i>
-                      </button>
+                      {user?.is_superuser && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-danger ms-1"
+                          onClick={() => ask(item, "hard-delete")}
+                        >
+                          {t("Delete for good")}
+                        </button>
+                      )}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+
+      {asking && (
+        <Confirm
+          title={t(forGood ? "Delete “{name}” for good?" : "Restore “{name}”?", { name: asking.item.display_name })}
+          action={t(forGood ? "Delete for good" : "Restore")}
+          danger={forGood}
+          busy={busy}
+          error={error}
+          onConfirm={confirm}
+          onClose={() => setAsking(null)}
+        >
+          {forGood && <p className="mb-0">{t("This cannot be undone.")}</p>}
+        </Confirm>
+      )}
     </div>
   );
 }

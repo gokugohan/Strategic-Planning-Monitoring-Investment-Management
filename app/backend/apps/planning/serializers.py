@@ -2,6 +2,7 @@ from datetime import date
 
 from rest_framework import serializers
 
+from apps.common.fields import TARGET_YEAR, ZERO_OR_MORE
 from apps.organization.models import Ministry
 
 from .models import (
@@ -49,7 +50,7 @@ class StrategicGoalSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
-        extra_kwargs = {"ministry": {"required": False}}
+        extra_kwargs = {"ministry": {"required": False}, "target_year": TARGET_YEAR}
 
     def get_supporting_ministry_names(self, obj) -> list[str]:
         if not obj.pk:
@@ -99,7 +100,7 @@ class OutcomeSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
-        extra_kwargs = {"ministry": {"required": False}}
+        extra_kwargs = {"ministry": {"required": False}, "target_year": TARGET_YEAR}
 
 
 class ObjectiveSerializer(serializers.ModelSerializer):
@@ -121,7 +122,7 @@ class ObjectiveSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
-        extra_kwargs = {"ministry": {"required": False}}
+        extra_kwargs = {"ministry": {"required": False}, "target_year": TARGET_YEAR}
 
 
 class ProgramSerializer(serializers.ModelSerializer):
@@ -144,7 +145,11 @@ class ProgramSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
-        extra_kwargs = {"ministry": {"required": False}}
+        extra_kwargs = {
+            "ministry": {"required": False},
+            "target_year": TARGET_YEAR,
+            "budget_ceiling": ZERO_OR_MORE,
+        }
 
 
 class ResultsChainObjectiveSerializer(ObjectiveSerializer):

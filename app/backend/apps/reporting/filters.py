@@ -4,6 +4,8 @@ from rest_framework.exceptions import ValidationError
 
 from apps.planning.models import Framework
 
+from .words import say
+
 MAX_IDS = 500
 
 
@@ -43,18 +45,21 @@ def parse_filters(params, allowed) -> dict:
     return out
 
 
+def until(filters) -> str:
+    """The last period of the data, e.g. 2026 Q2."""
+    quarter = f" Q{filters['quarter']}" if "quarter" in filters else ""
+    return f"{filters['year']}{quarter}"
+
+
 def describe(filters, names: dict) -> str:
     """Human description of the filters, for report titles."""
     parts = []
     if "year" in filters:
-        parts.append(
-            f"data up to {filters['year']}"
-            + (f" Q{filters['quarter']}" if "quarter" in filters else "")
-        )
+        parts.append(say("data up to {period}", period=until(filters)))
     for key, label in names.items():
         if key in filters:
-            parts.append(f"{key}: {label}")
-    return "; ".join(parts) or "all data"
+            parts.append(f"{say(key)}: {say(label)}")
+    return "; ".join(parts) or say("all data")
 
 
 def as_of(values, filters):

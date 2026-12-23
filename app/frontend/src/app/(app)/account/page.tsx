@@ -1,291 +1,163 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+
+import { AuditTable, type AuditEntry } from "@/components/AuditTable";
 import { MfaCodeForm, MfaEnrolForm, RecoveryCodes, mfaErrorMessage } from "@/components/auth/Mfa";
-import { apiFetch, confirmMfaSetup, startMfaSetup, type User } from "@/lib/api";
+import { PasswordForm } from "@/components/auth/PasswordForm";
+import { apiFetch, confirmMfaSetup, startMfaSetup, type Paginated, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 
+const TABS = ["profile", "security", "activity"] as const;
+
 export default function AccountPage() {
-  const searchParams = useSearchParams();
-  const initialTab = searchParams.get("tab") || "profile";
-  const [tab, setTab] = useState(initialTab);
-  
+  const { t } = useI18n();
+  const router = useRouter();
+  const wanted = useSearchParams().get("tab");
+  const tab = TABS.find((name) => name === wanted) ?? "profile";
+
   return (
-    <div className="container-fluid py-4">
-      <h3 className="fw-bold mb-4 text-dark">Account Settings</h3>
-      
-      <div className="row">
-        <div className="col-md-3 mb-4">
-          <div className="card shadow-sm border-0">
-            <div className="list-group list-group-flush rounded-3">
-              <button
-                className={`list-group-item list-group-item-action d-flex align-items-center gap-3 py-3 ${tab === "profile" ? "active bg-primary text-white border-primary" : "border-0"}`}
-                onClick={() => setTab("profile")}
-              >
-                <i className="bi bi-person fs-5" />
-                <span className="fw-medium">My Profile</span>
-              </button>
-              <button
-                className={`list-group-item list-group-item-action d-flex align-items-center gap-3 py-3 ${tab === "security" ? "active bg-primary text-white border-primary" : "border-0"}`}
-                onClick={() => setTab("security")}
-              >
-                <i className="bi bi-shield-lock fs-5" />
-                <span className="fw-medium">Security</span>
-              </button>
-              <button
-                className={`list-group-item list-group-item-action d-flex align-items-center gap-3 py-3 ${tab === "activity" ? "active bg-primary text-white border-primary" : "border-0"}`}
-                onClick={() => setTab("activity")}
-              >
-                <i className="bi bi-clock-history fs-5" />
-                <span className="fw-medium">Activity Log</span>
-              </button>
-            </div>
-          </div>
-        </div>
-        
-        <div className="col-md-9">
-          {tab === "profile" && <ProfileTab />}
-          {tab === "security" && <SecurityTab />}
-          {tab === "activity" && <ActivityTab />}
-        </div>
-      </div>
+    <div>
+      <h1 className="h3 mb-3">{t("account.title")}</h1>
+      <ul className="nav nav-pills gap-1 mb-4">
+        {TABS.map((name) => (
+          <li key={name} className="nav-item">
+            <button
+              type="button"
+              className={`nav-link ${tab === name ? "active" : ""}`}
+              aria-current={tab === name ? "page" : undefined}
+              onClick={() => router.replace(`/account?tab=${name}`)}
+            >
+              {t(`account.${name}`)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {tab === "profile" && <ProfileTab />}
+      {tab === "security" && <SecurityTab />}
+      {tab === "activity" && <ActivityTab />}
     </div>
   );
 }
 
 function ProfileTab() {
+  const { t } = useI18n();
   const { user, setUser } = useAuth();
-  const [fullName, setFullName] = useState("");
+  const [fullName, setFullName] = useState(user?.full_name ?? "");
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  
-  useEffect(() => {
-    if (user) {
-      setFullName(user.full_name || "");
-    }
-  }, [user]);
+  const [result, setResult] = useState<"" | "saved" | "failed">("");
+  if (!user) return null;
 
-  async function handleSave(e: React.FormEvent) {
+  async function save(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setMessage("");
+    setResult("");
     try {
-      const updated = await apiFetch<User>("/api/auth/me/", {
-        method: "PUT",
-        body: JSON.stringify({ ...user, full_name: fullName }),
-      });
-      setUser(updated);
-      setMessage("Profile updated successfully.");
-    } catch (err: any) {
-      setMessage("Failed to update profile.");
+      setUser(
+        await apiFetch<User>("/api/auth/me/", {
+          method: "PATCH",
+          body: JSON.stringify({ full_name: fullName }),
+        }),
+      );
+      setResult("saved");
+    } catch {
+      setResult("failed");
     } finally {
       setSaving(false);
     }
   }
 
-  if (!user) return null;
-
   return (
-    <div className="card shadow-sm border-0">
-      <div className="card-body p-4">
-        <h5 className="fw-bold mb-4">Profile Information</h5>
-        {message && (
-          <div className={`alert ${message.includes("success") ? "alert-success" : "alert-danger"} py-2 small`}>
-            {message}
+    <div className="card" style={{ maxWidth: 640 }}>
+      <form className="card-body" onSubmit={save}>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="account-email">
+            {t("account.email")}
+          </label>
+          <input id="account-email" type="email" className="form-control" value={user.email} disabled />
+          <div className="form-text">{t("account.emailFixed")}</div>
+        </div>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="account-name">
+            {t("account.fullName")}
+          </label>
+          <input
+            id="account-name"
+            className="form-control"
+            maxLength={255}
+            autoComplete="name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
+        </div>
+        <dl className="mb-3">
+          <dt className="fw-normal">{t("c.roles")}</dt>
+          <dd className="mb-2">
+            {user.role_codes.map((r) => t(`role.${r}`)).join(", ") || t("account.noRoles")}
+          </dd>
+          <dt className="fw-normal">{t("c.ministry")}</dt>
+          <dd className="mb-0">{user.ministry_name ?? "—"}</dd>
+        </dl>
+        {result && (
+          <div
+            className={`alert py-2 small ${result === "saved" ? "alert-success" : "alert-danger"}`}
+            role="status"
+          >
+            {t(result === "saved" ? "c.saved" : "c.saveFailed")}
           </div>
         )}
-        <form onSubmit={handleSave}>
-          <div className="mb-3">
-            <label className="form-label text-muted small fw-bold">Email Address</label>
-            <input type="email" className="form-control bg-light" value={user.email} disabled />
-            <div className="form-text">Your email address cannot be changed.</div>
-          </div>
-          <div className="mb-4">
-            <label className="form-label text-muted small fw-bold">Full Name</label>
-            <input 
-              type="text" 
-              className="form-control" 
-              value={fullName} 
-              onChange={e => setFullName(e.target.value)} 
-              placeholder="Enter your full name" 
-            />
-          </div>
-          
-          <div className="mb-4">
-            <label className="form-label text-muted small fw-bold">Assigned Roles</label>
-            <div className="d-flex flex-wrap gap-2">
-              {user.role_codes.map(r => (
-                <span key={r} className="badge bg-secondary">{r.replace("_", " ")}</span>
-              ))}
-              {user.role_codes.length === 0 && <span className="text-muted small">No roles assigned.</span>}
-            </div>
-          </div>
-          
-          <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
-        </form>
-      </div>
+        <button type="submit" className="btn btn-primary" disabled={saving}>
+          {saving ? t("c.saving") : t("c.save")}
+        </button>
+      </form>
     </div>
   );
 }
 
 function SecurityTab() {
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState({ type: "", text: "" });
-
-  async function handlePasswordChange(e: React.FormEvent) {
-    e.preventDefault();
-    if (newPassword !== confirmPassword) {
-      setMessage({ type: "danger", text: "New passwords do not match." });
-      return;
-    }
-    
-    setSaving(true);
-    setMessage({ type: "", text: "" });
-    
-    try {
-      await apiFetch("/api/auth/password/change/", {
-        method: "POST",
-        body: JSON.stringify({
-          old_password: oldPassword,
-          new_password: newPassword
-        }),
-      });
-      setMessage({ type: "success", text: "Password changed successfully." });
-      setOldPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } catch (err: any) {
-      if (err.data && err.data.old_password) {
-         setMessage({ type: "danger", text: "Incorrect current password." });
-      } else if (err.data && err.data.new_password) {
-         setMessage({ type: "danger", text: err.data.new_password.join(" ") });
-      } else {
-         setMessage({ type: "danger", text: "Failed to change password." });
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
+  const { t } = useI18n();
+  const [changed, setChanged] = useState(false);
   return (
-    <>
-    <div className="card shadow-sm border-0">
-      <div className="card-body p-4">
-        <h5 className="fw-bold mb-4">Change Password</h5>
-        
-        {message.text && (
-          <div className={`alert alert-${message.type} py-2 small`}>
-            {message.text}
-          </div>
-        )}
-        
-        <form onSubmit={handlePasswordChange}>
-          <div className="mb-3">
-            <label className="form-label text-muted small fw-bold">Current Password</label>
-            <input 
-              type="password" 
-              className="form-control" 
-              required
-              value={oldPassword}
-              onChange={e => setOldPassword(e.target.value)}
-            />
-          </div>
-          <div className="mb-3">
-            <label className="form-label text-muted small fw-bold">New Password</label>
-            <input 
-              type="password" 
-              className="form-control" 
-              required
-              minLength={8}
-              value={newPassword}
-              onChange={e => setNewPassword(e.target.value)}
-            />
-          </div>
-          <div className="mb-4">
-            <label className="form-label text-muted small fw-bold">Confirm New Password</label>
-            <input 
-              type="password" 
-              className="form-control" 
-              required
-              minLength={8}
-              value={confirmPassword}
-              onChange={e => setConfirmPassword(e.target.value)}
-            />
-          </div>
-          <button type="submit" className="btn btn-primary px-4" disabled={saving}>
-            {saving ? "Updating..." : "Update Password"}
-          </button>
-        </form>
+    <div style={{ maxWidth: 640 }}>
+      <div className="card">
+        <div className="card-body">
+          <h2 className="h5 mb-3">{t("account.changePassword")}</h2>
+          {changed && (
+            <div className="alert alert-success py-2 small" role="status">
+              {t("account.passwordChanged")}
+            </div>
+          )}
+          <PasswordForm onChanged={() => setChanged(true)} />
+        </div>
       </div>
+      <TwoFactorCard />
     </div>
-    <TwoFactorCard />
-    </>
   );
 }
 
 function ActivityTab() {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const [entries, setEntries] = useState<AuditEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const userId = user?.id;
 
   useEffect(() => {
-    apiFetch<{ results: any[] }>("/api/audit-logs/?limit=50")
-      .then(res => setLogs(res.results || []))
-      .catch(() => setLogs([]))
-      .finally(() => setLoading(false));
-  }, []);
+    apiFetch<Paginated<AuditEntry>>(`/api/audit-logs/?page_size=50&actor=${userId}`)
+      .then((res) => setEntries(res.results))
+      .catch(() => setFailed(true));
+  }, [userId]);
 
   return (
-    <div className="card shadow-sm border-0">
-      <div className="card-body p-4">
-        <h5 className="fw-bold mb-4">Activity Log</h5>
-        <p className="text-muted small mb-4">A record of your recent actions and logins in the system.</p>
-        
-        {loading ? (
-          <div className="text-center py-4 text-muted">
-            <div className="spinner-border spinner-border-sm me-2" />
-            Loading logs...
-          </div>
-        ) : logs.length === 0 ? (
-          <div className="text-center py-4 text-muted">No recent activity found.</div>
-        ) : (
-          <div className="table-responsive">
-            <table className="table table-hover align-middle">
-              <thead className="table-light text-muted small">
-                <tr>
-                  <th>Time</th>
-                  <th>Action</th>
-                  <th>Entity</th>
-                  <th>IP Address</th>
-                </tr>
-              </thead>
-              <tbody className="small">
-                {logs.map(log => (
-                  <tr key={log.id}>
-                    <td className="text-muted">
-                      {new Date(log.created_at).toLocaleString()}
-                    </td>
-                    <td>
-                      <span className={`badge ${log.action.includes("login") ? "bg-info" : log.action === "update" ? "bg-warning text-dark" : "bg-primary"}`}>
-                        {log.action.toUpperCase()}
-                      </span>
-                    </td>
-                    <td className="fw-medium">
-                      {log.entity} {log.entity_id ? `#${log.entity_id}` : ""}
-                    </td>
-                    <td className="text-muted font-monospace">{log.ip_address || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+    <div className="card">
+      <div className="card-body">
+        <p className="text-secondary">{t("account.activityHelp")}</p>
+        {failed && <div className="alert alert-danger py-2 small" role="alert">{t("c.loadFailed")}</div>}
+        {!entries && !failed && <p className="text-secondary mb-0">{t("c.loading")}</p>}
+        {entries?.length === 0 && <p className="text-secondary mb-0">{t("account.noActivity")}</p>}
+        {!!entries?.length && <AuditTable entries={entries} own />}
       </div>
     </div>
   );
@@ -324,19 +196,15 @@ function TwoFactorCard() {
   };
 
   return (
-    <div className="card shadow-sm border-0 mt-4">
+    <div className="card mt-4">
       <div className="card-body p-4">
-        <h5 className="fw-bold mb-3">
-          <i className="bi bi-shield-lock me-2" />
+        <h2 className="h5 mb-3">
           {t("mfa.codeTitle")}
-        </h5>
+        </h2>
 
         {mode === "idle" && (
           <>
             <p className="mb-3">
-              <span className={`badge me-2 ${user.mfa_enabled ? "bg-success" : "bg-secondary"}`}>
-                {user.mfa_enabled ? "ON" : "OFF"}
-              </span>
               {user.mfa_enabled ? t("mfa.statusOn") : t("mfa.statusOff")}
               {user.mfa_required && <span className="text-muted small ms-2">{t("mfa.mandatory")}</span>}
             </p>
@@ -415,8 +283,9 @@ function TwoFactorCard() {
         {mode === "disable" && (
           <div style={{ maxWidth: 420 }}>
             <div className="mb-3">
-              <label className="form-label text-muted small fw-bold">{t("mfa.password")}</label>
+              <label className="form-label" htmlFor="mfa-off-password">{t("mfa.password")}</label>
               <input
+                id="mfa-off-password"
                 type="password"
                 className="form-control"
                 autoComplete="current-password"
@@ -451,7 +320,7 @@ function TwoFactorCard() {
 
         {mode !== "idle" && mode !== "codes" && (
           <button className="btn btn-link px-0 mt-2" onClick={reset}>
-            {t("common.cancel")}
+            {t("c.cancel")}
           </button>
         )}
       </div>

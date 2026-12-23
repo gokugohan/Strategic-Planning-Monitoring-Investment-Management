@@ -204,11 +204,14 @@ export default function MapPage() {
           {count !== null && (
             <span className="badge bg-white text-dark border p-2">
               <i className="bi bi-geo-alt-fill text-primary me-1" />
-              {count} project{count !== 1 ? "s" : ""} mapped
+              {t("Projects on the map: {n}", { n: count })}
             </span>
           )}
           <button
+            type="button"
             className="btn btn-outline-secondary btn-sm"
+            aria-label={t("Filters")}
+            aria-expanded={sidebarOpen}
             onClick={() => setSidebarOpen((s) => !s)}
           >
             <i className={`bi bi-funnel${sidebarOpen ? "-fill" : ""}`} />
@@ -223,17 +226,17 @@ export default function MapPage() {
             <div className="card h-100">
               <div className="card-body">
                 <h2 className="h6 fw-bold text-uppercase text-secondary mb-3">
-                  <i className="bi bi-funnel me-1" /> Filters
+                  <i className="bi bi-funnel me-1" /> {t("Filters")}
                 </h2>
 
                 <div className="mb-3">
-                  <label className="form-label small fw-medium">Municipality</label>
-                  <select
+                  <label htmlFor="src-municipality" className="form-label small fw-medium">{t("Municipality")}</label>
+                  <select id="src-municipality"
                     className="form-select form-select-sm"
                     value={filterMunicipality}
                     onChange={(e) => setFilterMunicipality(e.target.value)}
                   >
-                    <option value="">All Municipalities</option>
+                    <option value="">{t("All Municipalities")}</option>
                     {municipalities.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.name}
@@ -243,13 +246,13 @@ export default function MapPage() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label small fw-medium">Ministry</label>
-                  <select
+                  <label htmlFor="src-ministry" className="form-label small fw-medium">{t("Ministry")}</label>
+                  <select id="src-ministry"
                     className="form-select form-select-sm"
                     value={filterMinistry}
                     onChange={(e) => setFilterMinistry(e.target.value)}
                   >
-                    <option value="">All Ministries</option>
+                    <option value="">{t("All Ministries")}</option>
                     {ministries.map((m) => (
                       <option key={m.id} value={m.name}>
                         {m.name}
@@ -265,25 +268,25 @@ export default function MapPage() {
                     setFilterMinistry("");
                   }}
                 >
-                  <i className="bi bi-arrow-counterclockwise me-1" /> Reset Filters
+                  <i className="bi bi-arrow-counterclockwise me-1" /> {t("Reset Filters")}
                 </button>
 
                 {/* Legend */}
                 <div className="mt-4">
-                  <h3 className="h6 fw-bold text-uppercase text-secondary mb-2">Legend</h3>
+                  <h3 className="h6 fw-bold text-uppercase text-secondary mb-2">{t("Legend")}</h3>
                   <div className="d-flex align-items-center gap-2 mb-1 small">
                     <span
                       className="rounded-circle d-inline-block"
                       style={{ width: 12, height: 12, background: "#10b981", border: "2px solid #fff", boxShadow: "0 0 0 1px #10b981" }}
                     />
-                    Approved Projects
+                    {t("Approved Projects")}
                   </div>
                   <div className="d-flex align-items-center gap-2 small">
                     <span
                       className="rounded-circle d-inline-block"
                       style={{ width: 12, height: 12, background: "#ce1126", border: "2px solid #fff", boxShadow: "0 0 0 1px #ce1126" }}
                     />
-                    In Progress / Pending
+                    {t("In Progress / Pending")}
                   </div>
                 </div>
               </div>
@@ -296,7 +299,7 @@ export default function MapPage() {
           {count === 0 && (
             <div className="alert alert-info mb-2 small">
               <i className="bi bi-info-circle me-1" />
-              {t("map.empty")} — geo-tag projects from the Proposals page to display them here.
+              {t("map.empty")}
             </div>
           )}
           <div

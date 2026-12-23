@@ -2,8 +2,13 @@
 gated to system admins (Spec §8.1/§7.1). Public read endpoints live in their
 own apps; this app owns the write/management surface for admins."""
 
-from rest_framework import viewsets
+from django.http import FileResponse, Http404
+from drf_spectacular.utils import extend_schema
+from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.accounts import mfa
 from apps.accounts.models import User
@@ -22,7 +27,8 @@ from apps.rbac.permissions import IsSystemAdmin
 from apps.workflow.models import WorkflowDefinition
 from apps.workflow.serializers import WorkflowDefinitionSerializer
 
-from .serializers import AdminUserSerializer, RoleSerializer
+from .models import SystemSettings
+from .serializers import AdminUserSerializer, RoleSerializer, SystemSettingsSerializer
 
 
 class AdminViewSet(viewsets.ModelViewSet):
@@ -32,7 +38,11 @@ class AdminViewSet(viewsets.ModelViewSet):
 
 
 class UserAdminViewSet(AdminViewSet):
-    queryset = User.objects.select_related("ministry").prefetch_related("roles").all()
+    """Accounts are deactivated, not deleted: the audit log and every record
+    they made must keep naming them."""
+
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
+    queryset = User.objects.select_related("ministry").prefetch_related("roles").order_by("email")
     serializer_class = AdminUserSerializer
     filterset_fields = ["is_active", "ministry"]
     search_fields = ["email", "full_name"]
@@ -49,6 +59,8 @@ class UserAdminViewSet(AdminViewSet):
         """Remove a user's 2FA (lost device). They re-enrol at next login if
         2FA is mandatory for them. All their sessions are ended."""
         user = self.get_object()
+        if user.is_superuser and not request.user.is_superuser:
+            raise PermissionDenied("Only a superuser can change a superuser's account.")
         mfa.disable(user)
         revoke_all_refresh_tokens(user)
         return Response(self.get_serializer(user).data)
@@ -95,34 +107,48 @@ class WorkflowAdminViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ["name", "code"]
 
 
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import permissions
-from .models import SystemSettings
-from .serializers import SystemSettingsSerializer
-
-
 class SystemSettingsPublicView(APIView):
     """Public read-only endpoint for portal branding/settings."""
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
     throttle_classes = [PortalSettingsThrottle]
 
+    @extend_schema(responses=SystemSettingsSerializer)
     def get(self, request, *args, **kwargs):
         settings = SystemSettings.load()
         serializer = SystemSettingsSerializer(settings, context={"request": request})
         return Response(serializer.data)
+
+
+class SystemSettingsImageView(APIView):
+    """The portal's logo or browser icon, shown before anyone signs in."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [PortalSettingsThrottle]
+
+    @extend_schema(
+        operation_id="portal_settings_image", responses={(200, "image/*"): bytes}
+    )
+    def get(self, request, name):
+        image = getattr(SystemSettings.load(), name)
+        if not image:
+            raise Http404
+        response = FileResponse(image.open("rb"))
+        response["Cache-Control"] = "public, max-age=86400"
+        return response
 
 
 class SystemSettingsAdminView(APIView):
     """Admin read/write endpoint for portal branding/settings."""
     permission_classes = [IsSystemAdmin]
 
+    @extend_schema(responses=SystemSettingsSerializer)
     def get(self, request, *args, **kwargs):
         settings = SystemSettings.load()
         serializer = SystemSettingsSerializer(settings, context={"request": request})
         return Response(serializer.data)
 
+    @extend_schema(request=SystemSettingsSerializer, responses=SystemSettingsSerializer)
     def put(self, request, *args, **kwargs):
         settings = SystemSettings.load()
         serializer = SystemSettingsSerializer(settings, data=request.data, partial=True, context={"request": request})
@@ -130,6 +156,7 @@ class SystemSettingsAdminView(APIView):
         serializer.save()
         return Response(serializer.data)
 
+    @extend_schema(request=SystemSettingsSerializer, responses=SystemSettingsSerializer)
     def patch(self, request, *args, **kwargs):
         return self.put(request, *args, **kwargs)
 

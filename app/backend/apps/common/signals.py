@@ -74,6 +74,8 @@ AUDITED_MODELS: set[str] = {
     'planning.Outcome',
     'planning.Objective',
     'planning.Program',
+    'planning.GoalMilestone',
+    'planning.GoalProgressUpdate',
     # indicators
     'indicators.Indicator',
     # proposals
@@ -102,15 +104,20 @@ AUDITED_MODELS: set[str] = {
     # workflow config
     'workflow.WorkflowDefinition',
     'workflow.WorkflowState',
+    'workflow.WorkflowTransition',
     # portal
     'portal.SystemSettings',
 }
 
-# Fields to EXCLUDE from diffs (too noisy or binary)
+# Fields to EXCLUDE from diffs: too noisy.
 EXCLUDED_DIFF_FIELDS = {
     'updated_at', 'deleted_at', 'deleted_by_id', 'updated_by_id',
-    'password', 'last_login',
+    'last_login', 'mfa_last_step',
 }
+
+# Secrets: that they changed is recorded, their value never is.
+SECRET_FIELDS = {'password', 'mfa_secret'}
+HIDDEN = '[hidden]'
 
 
 def _label(instance) -> str:
@@ -132,27 +139,40 @@ def _compute_diff(old_instance, new_instance) -> dict:
             continue
         old_val = getattr(old_instance, name, None)
         new_val = getattr(new_instance, name, None)
-        if old_val != new_val:
+        if old_val == new_val:
+            continue
+        if name in SECRET_FIELDS:
+            changes[name] = {'from': HIDDEN if old_val else None, 'to': HIDDEN if new_val else None}
+        else:
             changes[name] = {'from': str(old_val) if old_val is not None else None,
                              'to': str(new_val) if new_val is not None else None}
     return changes
 
 
-def _write_log(action, instance, changes=None):
-    """Create an AuditLog entry using the model's own save() bypass."""
-    # Bypass our immutability guard by calling the parent save directly
-    entry = AuditLog(
-        actor=get_current_user(),
+def record_event(action, entity, entity_id="", changes=None, *, actor=None, reason=""):
+    """Add an entry to the audit log. ``actor`` defaults to the signed-in user."""
+    actor = actor or get_current_user()
+    return AuditLog.objects.create(
+        actor=actor,
+        actor_email=actor.email if actor else "",
         action=action,
-        entity=_label(instance),
-        entity_id=str(instance.pk),
+        entity=entity,
+        entity_id=str(entity_id),
         changes=changes or {},
-        reason=getattr(instance, "_change_reason", "") or "",
+        reason=reason,
         ip_address=_get_ip(),
         user_agent=_get_ua(),
     )
-    # Use super().save() to bypass the immutability check
-    super(AuditLog, entry).save(force_insert=True)
+
+
+def _write_log(action, instance, changes=None):
+    return record_event(
+        action,
+        _label(instance),
+        instance.pk,
+        changes,
+        reason=getattr(instance, "_change_reason", "") or "",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -162,13 +182,10 @@ def _write_log(action, instance, changes=None):
 def _capture_old_instance(sender, instance, **kwargs):
     if not _should_audit(instance):
         return
-    if instance.pk:
-        try:
-            instance._audit_pre_save = sender.objects.get(pk=instance.pk)
-        except sender.DoesNotExist:
-            instance._audit_pre_save = None
-    else:
-        instance._audit_pre_save = None
+    # _base_manager also finds deleted records, so that a restore is recorded.
+    instance._audit_pre_save = (
+        sender._base_manager.filter(pk=instance.pk).first() if instance.pk else None
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -194,7 +211,7 @@ def _on_post_save(sender, instance, created, **kwargs):
         changes = {}
         for field in instance._meta.concrete_fields:
             name = field.attname
-            if name in EXCLUDED_DIFF_FIELDS or name == 'id':
+            if name in EXCLUDED_DIFF_FIELDS or name in SECRET_FIELDS or name == 'id':
                 continue
             val = getattr(instance, name, None)
             if val is not None and val != '' and val is not False:
@@ -216,48 +233,52 @@ def _on_post_save(sender, instance, created, **kwargs):
 def _on_post_delete(sender, instance, **kwargs):
     if not _should_audit(instance):
         return
-    _write_log(AuditLog.Action.DELETE, instance)
+    # The record is gone for good: keep what it contained.
+    content = {
+        field.attname: {'from': str(value), 'to': None}
+        for field in instance._meta.concrete_fields
+        if field.attname not in EXCLUDED_DIFF_FIELDS | SECRET_FIELDS
+        and (value := getattr(instance, field.attname, None)) not in (None, '')
+    }
+    _write_log(AuditLog.Action.DELETE, instance, {**content, 'permanent': {'to': 'True'}})
 
 
 # ---------------------------------------------------------------------------
 # Login / login-failed events
 # ---------------------------------------------------------------------------
+def _request_origin(request):
+    """Address and browser of a sign-in request, before a session exists."""
+    if not request:
+        return {}
+    return {
+        'ip_address': client_ip(request),
+        'user_agent': request.META.get('HTTP_USER_AGENT', ''),
+    }
+
+
 @receiver(user_logged_in)
 def _on_login(sender, request, user, **kwargs):
-    ip = None
-    ua = ''
-    if request:
-        ip = client_ip(request)
-        ua = request.META.get('HTTP_USER_AGENT', '')
-    entry = AuditLog(
+    AuditLog.objects.create(
         actor=user,
+        actor_email=user.email,
         action=AuditLog.Action.LOGIN,
         entity='accounts.User',
         entity_id=str(user.pk),
-        changes={},
-        ip_address=ip,
-        user_agent=ua,
+        **_request_origin(request),
     )
-    super(AuditLog, entry).save(force_insert=True)
 
 
 @receiver(user_login_failed)
 def _on_login_failed(sender, credentials, request, **kwargs):
-    ip = None
-    ua = ''
-    if request:
-        ip = client_ip(request)
-        ua = request.META.get('HTTP_USER_AGENT', '')
-    entry = AuditLog(
-        actor=None,
+    changes = {'email': credentials.get('email', credentials.get('username', ''))}
+    if credentials.get('reason'):
+        changes['reason'] = credentials['reason']
+    AuditLog.objects.create(
         action=AuditLog.Action.LOGIN_FAILED,
         entity='accounts.User',
-        entity_id='',
-        changes={'email': credentials.get('email', credentials.get('username', ''))},
-        ip_address=ip,
-        user_agent=ua,
+        changes=changes,
+        **_request_origin(request),
     )
-    super(AuditLog, entry).save(force_insert=True)
 
 
 # ---------------------------------------------------------------------------
@@ -268,19 +289,16 @@ def _on_m2m_changed(sender, instance, action, pk_set, model, **kwargs):
     from django.contrib.auth import get_user_model
     User = get_user_model()
     # Only care about User.roles M2M
-    if not isinstance(instance, User):
+    if not isinstance(instance, User) or sender is not User.roles.through:
         return
-    if action not in ('post_add', 'post_remove'):
+    if action == 'pre_clear':
+        verb, names = 'removed', instance.roles.values_list('name', flat=True)
+    elif action in ('post_add', 'post_remove'):
+        verb = 'added' if action == 'post_add' else 'removed'
+        names = model.objects.filter(pk__in=pk_set).values_list('name', flat=True)
+    else:
         return
-    verb = 'added' if action == 'post_add' else 'removed'
-    role_names = list(model.objects.filter(pk__in=pk_set).values_list('name', flat=True))
-    entry = AuditLog(
-        actor=get_current_user(),
-        action=AuditLog.Action.UPDATE,
-        entity='accounts.User.roles',
-        entity_id=str(instance.pk),
-        changes={'roles': {verb: role_names}},
-        ip_address=_get_ip(),
-        user_agent=_get_ua(),
-    )
-    super(AuditLog, entry).save(force_insert=True)
+    if names := list(names):
+        record_event(
+            AuditLog.Action.UPDATE, 'accounts.User.roles', instance.pk, {'roles': {verb: names}}
+        )

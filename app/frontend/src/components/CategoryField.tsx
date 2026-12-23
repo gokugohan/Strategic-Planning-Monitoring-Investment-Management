@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 interface Dimension {
   code: string;
@@ -49,6 +50,7 @@ export function CategoryField({
   onChange: (value: string) => void;
   small?: boolean;
 }) {
+  const { t } = useI18n();
   const categories = dimensions.find((d) => d.code === dimension)?.categories;
   if (!categories)
     return (
@@ -69,10 +71,10 @@ export function CategoryField({
       onChange={(e) => onChange(e.target.value)}
       className={`form-select ${small ? "form-select-sm" : ""}`}
     >
-      <option value="">Choose…</option>
+      <option value="">{t("Choose…")}</option>
       {categories.map((c) => (
         <option key={c.code} value={c.code}>
-          {c.label}
+          {t(c.label)}
         </option>
       ))}
     </select>

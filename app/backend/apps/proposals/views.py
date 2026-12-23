@@ -150,8 +150,8 @@ class ProjectProposalViewSet(ScopedModelViewSet):
     @action(detail=False, methods=["get"])
     def geojson(self, request):
         """GeoJSON FeatureCollection of geo-tagged proposals (scoped) for maps."""
-        qs = self.filter_queryset(self.get_queryset()).exclude(
-            latitude__isnull=True, longitude__isnull=True
+        qs = self.filter_queryset(self.get_queryset()).filter(
+            latitude__isnull=False, longitude__isnull=False
         )
         features = []
         for proposal in qs:
@@ -168,6 +168,7 @@ class ProjectProposalViewSet(ScopedModelViewSet):
                         "code": proposal.code,
                         "title": proposal.title,
                         "ministry": proposal.ministry.name,
+                        "municipality_id": proposal.municipality_id,
                         "status": instance.current_state.name if instance else None,
                     },
                 }

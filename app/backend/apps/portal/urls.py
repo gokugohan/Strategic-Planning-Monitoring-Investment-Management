@@ -1,6 +1,6 @@
+from django.urls import path, re_path
 from rest_framework.routers import DefaultRouter
 
-from django.urls import path
 from apps.rbac.role_permissions import RolePermissionsView, RolePermissionView
 
 from .views import (
@@ -9,10 +9,11 @@ from .views import (
     MunicipalityAdminViewSet,
     RoleAdminViewSet,
     SectorAdminViewSet,
+    SystemSettingsAdminView,
+    SystemSettingsImageView,
+    SystemSettingsPublicView,
     UserAdminViewSet,
     WorkflowAdminViewSet,
-    SystemSettingsAdminView,
-    SystemSettingsPublicView,
 )
 
 router = DefaultRouter()
@@ -28,5 +29,10 @@ urlpatterns = [
     path("role-permissions/", RolePermissionsView.as_view(), name="portal-role-permissions"),
     path("role-permissions/<slug:code>/", RolePermissionView.as_view(), name="portal-role-permission"),
     path("settings/", SystemSettingsAdminView.as_view(), name="portal-settings"),
+    re_path(
+        r"^settings/public/(?P<name>logo|favicon)/$",
+        SystemSettingsImageView.as_view(),
+        name="portal-settings-image",
+    ),
     path("settings/public/", SystemSettingsPublicView.as_view(), name="portal-settings-public"),
 ] + router.urls

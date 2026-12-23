@@ -13,6 +13,9 @@ Login is two-step when two-factor authentication applies:
 Session tokens are only ever sent as httpOnly cookies (see cookies.py).
 """
 
+import time
+
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -28,8 +31,12 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.common.models import AuditLog
+from apps.common.signals import record_event
+
 from . import lockout, mfa
-from .cookies import REFRESH_COOKIE, clear_auth_cookies, set_auth_cookies
+from .cookies import REFRESH_COOKIE, SESSION_START, clear_auth_cookies, set_auth_cookies
+from .models import User
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -49,7 +56,7 @@ def start_session(request, user, payload: dict | None = None, http_status=status
     lockout.clear(user.email)
     user_logged_in.send(sender=user.__class__, request=request, user=user)
     body = {"user": UserSerializer(user).data, **(payload or {})}
-    return set_auth_cookies(Response(body, status=http_status), RefreshToken.for_user(user))
+    return set_auth_cookies(Response(body, status=http_status), new_session(user))
 
 
 def _invalid_code(request, user):
@@ -82,7 +89,7 @@ def _expired_token():
 
 class LoginView(PublicAuthView):
 
-    @extend_schema(request=LoginSerializer)
+    @extend_schema(request=LoginSerializer, responses={200: dict})
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -102,8 +109,7 @@ class LoginView(PublicAuthView):
 class MFAVerifyView(PublicAuthView):
     """Second login step: authenticator code or a recovery code."""
 
-
-    @extend_schema(request=MFAPendingCodeSerializer)
+    @extend_schema(request=MFAPendingCodeSerializer, responses={200: dict})
     def post(self, request):
         s = MFAPendingCodeSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -129,7 +135,7 @@ def _enrolment_user(request, mfa_token: str | None):
 class MFASetupView(SignInLimits, APIView):
     permission_classes = [AllowAny]  # logged-in user, or a valid setup token
 
-    @extend_schema(request=MFAPendingSerializer)
+    @extend_schema(request=MFAPendingSerializer, responses={200: dict})
     def post(self, request):
         s = MFAPendingSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -148,7 +154,7 @@ class MFASetupView(SignInLimits, APIView):
 class MFAEnableView(SignInLimits, APIView):
     permission_classes = [AllowAny]  # logged-in user, or a valid setup token
 
-    @extend_schema(request=MFAPendingCodeSerializer)
+    @extend_schema(request=MFAPendingCodeSerializer, responses={200: dict})
     def post(self, request):
         s = MFAPendingSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -173,7 +179,7 @@ class MFADisableView(APIView):
     permission_classes = [IsAuthenticated]
     """Turn 2FA off (password + current code). Not allowed where 2FA is mandatory."""
 
-    @extend_schema(request=MFADisableSerializer)
+    @extend_schema(request=MFADisableSerializer, responses={200: dict})
     def post(self, request):
         s = MFADisableSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -200,7 +206,7 @@ class MFARecoveryCodesView(APIView):
     permission_classes = [IsAuthenticated]
     """Replace all recovery codes (requires a current code)."""
 
-    @extend_schema(request=MFACodeSerializer)
+    @extend_schema(request=MFACodeSerializer, responses={200: dict})
     def post(self, request):
         s = MFACodeSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -213,18 +219,35 @@ class MFARecoveryCodesView(APIView):
         return Response({"recovery_codes": mfa.regenerate_recovery_codes(user)})
 
 
+def new_session(user) -> RefreshToken:
+    token = RefreshToken.for_user(user)
+    token[SESSION_START] = int(time.time())
+    return token
+
+
+def require_session_age(raw) -> None:
+    """Renewing keeps a session alive only until SESSION_MAX_HOURS after sign-in."""
+    token = RefreshToken(raw)
+    started = token.get(SESSION_START, token["iat"])
+    if time.time() - started > settings.SESSION_MAX_HOURS * 3600:
+        token.blacklist()
+        raise TokenError("The session has reached its longest duration.")
+
+
 class CookieTokenRefreshView(PublicAuthView):
     """Rotate the session using the httpOnly refresh cookie."""
 
     # Checks no password; a per-address limit would sign out shared offices.
     throttle_classes = []
 
+    @extend_schema(request=None, responses={200: dict})
     def post(self, request):
         raw = request.COOKIES.get(REFRESH_COOKIE) or request.data.get("refresh")
         if not raw:
             return Response({"detail": "Not signed in."}, status=status.HTTP_401_UNAUTHORIZED)
         s = TokenRefreshSerializer(data={"refresh": raw})
         try:
+            require_session_age(raw)
             s.is_valid(raise_exception=True)
         except (TokenError, AuthenticationFailed):  # expired, revoked, or user disabled
             return clear_auth_cookies(
@@ -241,13 +264,21 @@ class LogoutView(PublicAuthView):
     # Checks no password; a per-address limit would sign out shared offices.
     throttle_classes = []
 
+    @extend_schema(request=None, responses={204: None})
     def post(self, request):
         raw = request.COOKIES.get(REFRESH_COOKIE)
         if raw:
             try:
-                RefreshToken(raw).blacklist()
+                token = RefreshToken(raw)
+                token.blacklist()
             except TokenError:
                 pass
+            else:
+                user = User.objects.filter(pk=token.get("user_id")).first()
+                if user:
+                    record_event(
+                        AuditLog.Action.LOGOUT, "accounts.User", user.pk, actor=user
+                    )
         return clear_auth_cookies(Response(status=status.HTTP_204_NO_CONTENT))
 
 
@@ -291,7 +322,14 @@ class ChangePasswordView(APIView):
         except DjangoValidationError as exc:
             return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
 
+        if new_password == serializer.validated_data["old_password"]:
+            return Response(
+                {"new_password": ["Choose a password different from the current one."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         user.set_password(new_password)
+        user.must_change_password = False
         user.save()
         # End every session, then give this device a fresh one.
         revoke_all_refresh_tokens(user)
@@ -299,7 +337,7 @@ class ChangePasswordView(APIView):
             {"detail": "Password updated successfully. Please sign in again on your other devices."},
             status=status.HTTP_200_OK,
         )
-        return set_auth_cookies(response, RefreshToken.for_user(user))
+        return set_auth_cookies(response, new_session(user))
 
 
 def revoke_all_refresh_tokens(user):

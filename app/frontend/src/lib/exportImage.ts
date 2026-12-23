@@ -122,7 +122,7 @@ export async function exportNode(node: HTMLElement, title: string, format: Expor
     from = to;
   }
 
-  const when = stamp.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const when = stamp.toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
   slices.forEach(([a, b], i) => {
     if (i > 0) pdf.addPage();
     const part = document.createElement("canvas");

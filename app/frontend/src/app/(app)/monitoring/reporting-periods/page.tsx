@@ -11,9 +11,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { ProgressBar } from "@/components/projects/ProjectBits";
-import { ApiError, apiFetch, type Paginated } from "@/lib/api";
+import { apiFetch, type Paginated } from "@/lib/api";
 import { useCan } from "@/lib/permissions";
 import { day, todayIso } from "@/lib/projects";
+import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 
 interface Period {
   id: number;
@@ -42,18 +44,8 @@ interface Row {
 
 type Panel = { ministry: number; kind: "missing" | "due" | "grant" } | null;
 
-function errorText(err: unknown): string {
-  if (err instanceof ApiError && err.data && typeof err.data === "object") {
-    const text = Object.values(err.data as Record<string, unknown>)
-      .flat()
-      .filter((m) => typeof m === "string")
-      .join(" ");
-    if (text) return text;
-  }
-  return "Something went wrong. Please try again.";
-}
-
 export default function ReportingPeriodsPage() {
+  const { t } = useI18n();
   const { can, scope, ownMinistry } = useCan();
   const isAdmin = can("reporting_period", "edit");
   const enters = scope("indicator_value", "edit") === "ministry" && ownMinistry !== null;
@@ -90,7 +82,7 @@ export default function ReportingPeriodsPage() {
   useEffect(() => {
     loadPeriods()
       .then((list) => setSelected(list[0]?.id ?? null))
-      .catch((e) => setError(errorText(e)))
+      .catch((e) => setError(errorText(e, t("Something went wrong. Please try again."))))
       .finally(() => setLoading(false));
   }, [loadPeriods]);
 
@@ -100,7 +92,7 @@ export default function ReportingPeriodsPage() {
     setRows(null);
     loadRows(selected)
       .then((r) => current && setRows(r))
-      .catch((e) => current && setError(errorText(e)));
+      .catch((e) => current && setError(errorText(e, t("Something went wrong. Please try again."))));
     return () => {
       current = false;
     };
@@ -142,7 +134,7 @@ export default function ReportingPeriodsPage() {
       setRows(await loadRows(selected));
       setNotice(message);
     } catch (e) {
-      setError(errorText(e));
+      setError(errorText(e, t("Something went wrong. Please try again.")));
     } finally {
       setBusy(false);
     }
@@ -165,9 +157,9 @@ export default function ReportingPeriodsPage() {
       closeForms();
       await loadPeriods();
       setSelected(p.id);
-      setNotice(`${p.label} opened. The data providers of the reporting ministries have been notified.`);
+      setNotice(t("{label} opened. The data providers of the reporting ministries have been notified.", { label: p.label }));
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, t("Something went wrong. Please try again.")));
     } finally {
       setBusy(false);
     }
@@ -175,13 +167,13 @@ export default function ReportingPeriodsPage() {
 
   const cancel = (
     <button type="button" className="btn btn-sm btn-outline-secondary" onClick={closeForms}>
-      Cancel
+      {t("Cancel")}
     </button>
   );
   const reasonField = (id: string, label: string) => (
     <div className="flex-grow-1">
       <label className="form-label small mb-1" htmlFor={id}>
-        {label}
+        {t(label)}
       </label>
       <input
         id={id}
@@ -198,11 +190,11 @@ export default function ReportingPeriodsPage() {
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div>
-          <h1 className="h4 mb-1">Reporting periods</h1>
+          <h1 className="h4 mb-1">{t("Reporting periods")}</h1>
           <p className="text-secondary small mb-0">
             {isAdmin
-              ? "Request data, follow completeness and timeliness by ministry, and lock the data once it is final."
-              : "What your ministry still has to report, and by when."}
+              ? t("Request data, follow completeness and timeliness by ministry, and lock the data once it is final.")
+              : t("What your ministry still has to report, and by when.")}
           </p>
         </div>
         {isAdmin && (
@@ -217,7 +209,7 @@ export default function ReportingPeriodsPage() {
               setCreating(open);
             }}
           >
-            {creating ? "Cancel" : "Open a period"}
+            {creating ? t("Cancel") : t("Open a period")}
           </button>
         )}
       </div>
@@ -229,40 +221,40 @@ export default function ReportingPeriodsPage() {
         <form className="card card-body mb-3" onSubmit={create}>
           <div className="row g-2 align-items-end">
             <div className="col-6 col-md-2">
-              <label className="form-label small mb-1" htmlFor="p-year">Year</label>
+              <label className="form-label small mb-1" htmlFor="p-year">{t("Year")}</label>
               <input id="p-year" type="number" min={2000} max={2100} required className="form-control form-control-sm" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
             </div>
             <div className="col-6 col-md-3">
-              <label className="form-label small mb-1" htmlFor="p-quarter">Period</label>
+              <label className="form-label small mb-1" htmlFor="p-quarter">{t("Period")}</label>
               <select id="p-quarter" className="form-select form-select-sm" value={form.quarter} onChange={(e) => setForm({ ...form, quarter: e.target.value })}>
-                <option value="">Whole year (annual indicators)</option>
+                <option value="">{t("Whole year (annual indicators)")}</option>
                 {[1, 2, 3, 4].map((q) => (
-                  <option key={q} value={q}>Quarter {q}</option>
+                  <option key={q} value={q}>{t("Quarter")} {q}</option>
                 ))}
               </select>
             </div>
             <div className="col-6 col-md-3">
-              <label className="form-label small mb-1" htmlFor="p-due">Data due by</label>
+              <label className="form-label small mb-1" htmlFor="p-due">{t("Data due by")}</label>
               <input id="p-due" type="date" required className="form-control form-control-sm" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} />
             </div>
             <div className="col-6 col-md-4">
-              <button className="btn btn-sm btn-primary" disabled={busy}>Open and notify providers</button>
+              <button className="btn btn-sm btn-primary" disabled={busy}>{t("Open and notify providers")}</button>
             </div>
           </div>
         </form>
       )}
 
       {loading ? (
-        <div className="text-secondary">Loading…</div>
+        <div className="text-secondary">{t("Loading…")}</div>
       ) : !period ? (
         <div className="card card-body text-secondary small">
-          No reporting period has been opened yet.
+          {t("No reporting period has been opened yet.")}
         </div>
       ) : (
         <div className="card">
           <div className="card-header bg-transparent d-flex flex-wrap align-items-center gap-3">
             <div>
-              <label className="visually-hidden" htmlFor="p-select">Reporting period</label>
+              <label className="visually-hidden" htmlFor="p-select">{t("Reporting period")}</label>
               <select
                 id="p-select"
                 className="form-select form-select-sm fw-semibold"
@@ -275,15 +267,15 @@ export default function ReportingPeriodsPage() {
               >
                 {periods.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.label}{p.is_locked ? " (locked)" : ""}
+                    {p.label}{p.is_locked ? ` (${t("Locked").toLowerCase()})` : ""}
                   </option>
                 ))}
               </select>
             </div>
-            <span className="small text-secondary">Due {day(period.due_date)}</span>
+            <span className="small text-secondary">{t("Due")} {day(period.due_date)}</span>
             <span className="small">
               <i className={`bi ${period.is_locked ? "bi-lock-fill" : "bi-unlock"} me-1`} aria-hidden="true" />
-              {period.is_locked ? "Locked" : "Open for data entry"}
+              {period.is_locked ? t("Locked") : t("Open for data entry")}
             </span>
             {isAdmin && (
               <button
@@ -292,7 +284,7 @@ export default function ReportingPeriodsPage() {
                 disabled={busy}
                 onClick={() => {
                   if (!period.is_locked) {
-                    void act("lock", {}, `${period.label} locked. Ministries can no longer change its data.`);
+                    void act("lock", {}, t("{label} locked. Ministries can no longer change its data.", { label: period.label }));
                     return;
                   }
                   const open = !unlocking;
@@ -301,7 +293,7 @@ export default function ReportingPeriodsPage() {
                   setUnlocking(open);
                 }}
               >
-                {period.is_locked ? "Unlock…" : "Lock data"}
+                {period.is_locked ? t("Unlock…") : t("Lock data")}
               </button>
             )}
             {!isAdmin && enters && rows?.[0] && !rows[0].can_edit && (
@@ -315,7 +307,7 @@ export default function ReportingPeriodsPage() {
                   setRequesting(open);
                 }}
               >
-                Request access…
+                {t("Request access…")}
               </button>
             )}
           </div>
@@ -325,11 +317,11 @@ export default function ReportingPeriodsPage() {
               className="card-body border-bottom d-flex flex-wrap gap-2 align-items-end"
               onSubmit={(e) => {
                 e.preventDefault();
-                void act("unlock", { reason }, `${period.label} unlocked for all ministries.`);
+                void act("unlock", { reason }, t("{label} unlocked for all ministries.", { label: period.label }));
               }}
             >
-              {reasonField("p-unlock", "Why unlock it for every ministry? (To let in just one, use Grant access below.)")}
-              <button className="btn btn-sm btn-primary" disabled={busy}>Unlock</button>
+              {reasonField("p-unlock", t("Why unlock it for every ministry? (To let in just one, use Grant access below.)"))}
+              <button className="btn btn-sm btn-primary" disabled={busy}>{t("Unlock")}</button>
               {cancel}
             </form>
           )}
@@ -338,19 +330,19 @@ export default function ReportingPeriodsPage() {
               className="card-body border-bottom d-flex flex-wrap gap-2 align-items-end"
               onSubmit={(e) => {
                 e.preventDefault();
-                void act("request-access", { reason }, "Request sent to the administrators.");
+                void act("request-access", { reason }, t("Request sent to the administrators."));
               }}
             >
-              {reasonField("p-request", "What needs to change, and why?")}
-              <button className="btn btn-sm btn-primary" disabled={busy}>Send request</button>
+              {reasonField("p-request", t("What needs to change, and why?"))}
+              <button className="btn btn-sm btn-primary" disabled={busy}>{t("Send request")}</button>
               {cancel}
             </form>
           )}
 
           {rows === null ? (
-            <div className="card-body text-secondary small">Loading…</div>
+            <div className="card-body text-secondary small">{t("Loading…")}</div>
           ) : rows.length === 0 ? (
-            <div className="card-body text-secondary small">No indicators are due in this period.</div>
+            <div className="card-body text-secondary small">{t("No indicators are due in this period.")}</div>
           ) : (
             <ul className="list-group list-group-flush">
               {rows.map((r) => {
@@ -361,38 +353,38 @@ export default function ReportingPeriodsPage() {
                       <div className="col-md-4">
                         <div className="fw-medium">{r.ministry_name}</div>
                         <div className="small text-secondary">
-                          Due {day(r.due_date)}{r.extended ? " (own date)" : ""}
+                          {t("Due")} {day(r.due_date)}{r.extended ? " (own date)" : ""}
                         </div>
                         {r.overdue && (
                           <div className="small text-danger-emphasis">
                             <i className="bi bi-exclamation-triangle-fill me-1" aria-hidden="true" />
-                            Overdue
+                            {t("Overdue")}
                           </div>
                         )}
                         {r.grant && (
                           <div className="small text-warning-emphasis">
                             <i className="bi bi-key-fill me-1" aria-hidden="true" />
-                            Can edit until {day(r.grant.expires_on)}: {r.grant.reason}
+                            {t("Can edit until")} {day(r.grant.expires_on)}: {r.grant.reason}
                           </div>
                         )}
                       </div>
                       <div className="col-6 col-md-4">
                         {r.completeness_enabled ? (
-                          <ProgressBar label={`Complete: ${r.submitted} of ${r.expected}`} value={r.completeness} />
+                          <ProgressBar label={t("Complete: {submitted} of {expected}", { submitted: r.submitted, expected: r.expected })} value={r.completeness} />
                         ) : (
-                          <div className="small text-secondary">Completeness not tracked</div>
+                          <div className="small text-secondary">{t("Completeness not tracked")}</div>
                         )}
                         {r.missing.length > 0 && (
                           <button type="button" className="btn btn-sm btn-link p-0" aria-expanded={open === "missing"} onClick={() => openPanel({ ministry: r.ministry, kind: "missing" })}>
-                            {r.missing.length} missing
+                            {t("{n} missing", { n: r.missing.length })}
                           </button>
                         )}
                       </div>
                       <div className="col-6 col-md-4">
                         {r.timeliness_enabled ? (
-                          <ProgressBar label={`On time: ${r.on_time} of ${r.expected}`} value={r.timeliness} />
+                          <ProgressBar label={t("On time: {on_time} of {expected}", { on_time: r.on_time, expected: r.expected })} value={r.timeliness} />
                         ) : (
-                          <div className="small text-secondary">Timeliness not tracked</div>
+                          <div className="small text-secondary">{t("Timeliness not tracked")}</div>
                         )}
                       </div>
                     </div>
@@ -412,26 +404,26 @@ export default function ReportingPeriodsPage() {
                                 act(
                                   "ministry-rule",
                                   { ministry: r.ministry, [check]: e.target.checked },
-                                  `${check === "completeness" ? "Completeness" : "Timeliness"} ${e.target.checked ? "on" : "off"} for ${r.ministry_name}.`,
+                                  t("c.saved"),
                                 )
                               }
                             />
                             <label className="form-check-label" htmlFor={`${check}-${r.ministry}`}>
-                              Track {check}
+                              {t(check === "completeness" ? "Follow completeness" : "Follow timeliness")}
                             </label>
                           </div>
                         ))}
                         <button type="button" className="btn btn-sm btn-link p-0" aria-expanded={open === "due"} onClick={() => openPanel({ ministry: r.ministry, kind: "due" }, r.due_date)}>
-                          Change due date
+                          {t("Change due date")}
                         </button>
                         {period.is_locked &&
                           (r.grant ? (
-                            <button type="button" className="btn btn-sm btn-link p-0 text-danger" disabled={busy} onClick={() => act("revoke", { ministry: r.ministry }, `Access withdrawn from ${r.ministry_name}.`)}>
-                              Withdraw access
+                            <button type="button" className="btn btn-sm btn-link p-0 text-danger" disabled={busy} onClick={() => act("revoke", { ministry: r.ministry }, t("Access withdrawn from {ministry_name}.", { ministry_name: r.ministry_name }))}>
+                              {t("Withdraw access")}
                             </button>
                           ) : (
                             <button type="button" className="btn btn-sm btn-link p-0" aria-expanded={open === "grant"} onClick={() => openPanel({ ministry: r.ministry, kind: "grant" })}>
-                              Grant access
+                              {t("Grant access")}
                             </button>
                           ))}
                       </div>
@@ -453,19 +445,19 @@ export default function ReportingPeriodsPage() {
                         onSubmit={(e) => {
                           e.preventDefault();
                           void (open === "due"
-                            ? act("ministry-rule", { ministry: r.ministry, due_date: date }, `Due date for ${r.ministry_name} set to ${day(date)}.`)
-                            : act("grant", { ministry: r.ministry, reason, expires_on: date }, `${r.ministry_name} can edit until ${day(date)}.`));
+                            ? act("ministry-rule", { ministry: r.ministry, due_date: date }, t("Due date for {ministry_name} set to {b}.", { ministry_name: r.ministry_name, b: day(date) }))
+                            : act("grant", { ministry: r.ministry, reason, expires_on: date }, t("{ministry_name} can edit until {b}.", { ministry_name: r.ministry_name, b: day(date) })));
                         }}
                       >
                         <div>
                           <label className="form-label small mb-1" htmlFor={`date-${r.ministry}`}>
-                            {open === "due" ? "Due date for this ministry" : "Last day of access"}
+                            {open === "due" ? t("Due date for this ministry") : t("Last day of access")}
                           </label>
                           <input id={`date-${r.ministry}`} type="date" required min={open === "grant" ? todayIso() : undefined} className="form-control form-control-sm" value={date} onChange={(e) => setDate(e.target.value)} />
                         </div>
-                        {open === "grant" && reasonField(`why-${r.ministry}`, "Reason")}
+                        {open === "grant" && reasonField(`why-${r.ministry}`, t("Reason"))}
                         <button className="btn btn-sm btn-primary" disabled={busy}>
-                          {open === "due" ? "Save" : "Grant access"}
+                          {open === "due" ? t("Save") : t("Grant access")}
                         </button>
                         {cancel}
                       </form>

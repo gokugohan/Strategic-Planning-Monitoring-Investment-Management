@@ -1,6 +1,9 @@
+from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthenticated
+
+from apps.common.models import SoftDeleteModel
 
 from .access import HasInternalAccess  # noqa: F401  (re-export)
 from .matrix import CREATE, DELETE, EDIT, MINISTRY, has_internal_access, write_rule
@@ -136,6 +139,34 @@ def assert_can_write_ministry(user, resource: str, action: str, ministry_id) -> 
         raise PermissionDenied("You can only manage data of your own ministry.")
 
 
+def assert_readable_references(user, serializer) -> None:
+    """Refuse a link to a record of another ministry that the user cannot read.
+
+    It gets the same answer as a number that does not exist. A link that is
+    already on the record may stay.
+    """
+    from apps.planning.access import goals_visible_to
+    from apps.planning.models import StrategicGoal
+
+    for field, record in serializer.validated_data.items():
+        model = type(record)
+        if (
+            not isinstance(record, SoftDeleteModel)
+            or not any(f.name == "ministry" for f in model._meta.fields)
+            or getattr(serializer.instance, field, None) == record
+        ):
+            continue
+        readable = (
+            goals_visible_to(user)
+            if model is StrategicGoal
+            else scope_queryset_to_user(model.objects.all(), user)
+        )
+        if not readable.filter(pk=record.pk).exists():
+            raise ValidationError(
+                {field: [f'Invalid pk "{record.pk}" - object does not exist.']}
+            )
+
+
 class ScopedModelViewSet(MinistryScopedQuerysetMixin, viewsets.ModelViewSet):
     """ModelViewSet with ministry read-scoping and the role write matrix.
 
@@ -151,6 +182,19 @@ class ScopedModelViewSet(MinistryScopedQuerysetMixin, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, RoleMatrixPermission]
     matrix_resource: str = ""
     delegated_actions: tuple = ()
+
+    # A save and everything that belongs to it succeed or fail together.
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         self.scoped_save(serializer)
@@ -182,4 +226,5 @@ class ScopedModelViewSet(MinistryScopedQuerysetMixin, viewsets.ModelViewSet):
             assert_can_write_ministry(
                 user, self.matrix_resource, action, ministry_id_of(parent, rest) if parent else None
             )
+        assert_readable_references(user, serializer)
         return serializer.save(**extra)

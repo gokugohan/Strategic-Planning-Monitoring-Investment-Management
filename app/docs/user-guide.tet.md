@@ -1,0 +1,76 @@
+# Gia ba uzuáriu SPIMIS nian
+
+Mós iha [English](user-guide.en.md) no [Português](user-guide.pt.md).
+
+> Testu ne'e seidauk hetan revizaun hosi ema ne'ebé ko'alia Tetun hanesan lian-inan.
+
+## Tama iha sistema
+
+1. Loke enderesu ne'ebé ita simu no hatama ita-nia e-mail no liafuan-pasee.
+2. Iha dala uluk, hili ita-nia liafuan-pasee rasik: karakter 12 ka liu. Fraze badak ida
+   fasil atu hanoin hetan.
+3. Se sistema husu, hatama kódigu hosi aplikasaun autentikadór iha ita-nia telemovel.
+   Rai kódigu rekuperasaun iha fatin seguru: ida-idak serve dala ida de'it, se telemovel
+   lakon.
+
+Se liafuan-pasee sala dala lima, konta taka durante minutu 15. Se haluha
+liafuan-pasee, kontaktu administradór. Sai hosi sistema iha komputadór ne'ebé ema barak
+uza.
+
+Hili Tetun, Portugés ka Inglés iha pájina leten. Notifikasaun, e-mail no relatóriu sira
+tuir lian ne'e.
+
+## Buka dalan
+
+Menu tuir servisu: planeamentu, aprovasaun, orsamentu, implementasaun, monitorizasaun no
+avaliasaun. Ita haree dadus ita-nia ministériu nian; papél nasionál haree hotu. Painél
+hatudu, iha **Presiza asaun**, buat ne'ebé hein ita.
+
+## Proposta projetu
+
+1. **Proposta Projetu → Proposta foun.** Prienxe formuláriu; proposta sai rascuñu.
+2. Hatama fatin iha mapa no dokumentu sira.
+3. **Submete** proposta. Depois ne'e la bele muda tan.
+4. Avaliadór no aprovadór sira haree. Ita simu avizu iha pasu ida-idak.
+5. Se sira husu korresaun, lee komentáriu, hadi'a proposta no submete fali.
+
+Ita la bele avalia ka aprova ita-nia proposta rasik.
+
+## Orsamentu
+
+**Orsamentu → Alokasaun foun**: hili ministériu, proposta ne'ebé aprova ona, fonte
+finansiamentu no montante. Totál la bele liu limite ministériu nian. Rejista pagamentu
+ida-idak iha **Rejista despeza**; la bele liu osan ne'ebé hela.
+
+## Projetu
+
+Proposta ne'ebé aprova ona mosu iha **Projetu**. Hatama data no marku sira, depois relata
+progresu ho persentajen, rezumu no problema sira.
+
+## Hatama valór indikadór
+
+**M&A → Rejista valór**, ba valór ida. Valór hein uluk revizaun, depois konta iha painél
+no relatóriu. Se valór fila, ita simu razaun: loke indikadór, hili **Korrije**, no hatete
+tanba sá ita muda.
+
+**La ho internet.** Loke **Rekolla (la ho internet)** dala ida ho internet. Depois serve la ho internet
+durante loron 7: rejistu hela iha aparellu to'o ita hili **Haruka agora**. Keta hamoos
+dadus navegadór nian antes ne'e.
+
+**Valór barak.** Iha pájina hanesan, hasai modelu, prienxe no karrega. Sistema hatudu liña
+ne'ebé sala ho nia razaun.
+
+## Halo revizaun ba valór
+
+**Revizaun dadus** hatudu buat ne'ebé ema seluk hatama, besik valór ikus ne'ebé aprova ona.
+Hili liña sira, depois **Aprova**, ka hakerek komentáriu no hili **Haruka fila atu hadi'a**.
+
+## Relatóriu
+
+**Relatóriu**: hili relatóriu no filtru sira; CSV ka Excel atu halo kálkulu, PDF atu
+imprime. **Fixa indikadór** iha pájina ida ba indikadór ida. Painél bele hasai hanesan
+imajen ka PDF.
+
+## Ajuda
+
+Kontaktu administradór. Se iha erru, hakerek oras, pájina no númeru pedidu, se mosu.

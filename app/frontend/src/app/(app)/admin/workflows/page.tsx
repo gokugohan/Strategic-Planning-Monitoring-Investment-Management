@@ -4,16 +4,13 @@ import { useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { workflowName } from "@/lib/proposalText";
 
 interface State {
   id: number;
   code: string;
   name: string;
-  is_initial: boolean;
-  is_final: boolean;
-  is_approved: boolean;
 }
-
 interface Transition {
   id: number;
   code: string;
@@ -21,111 +18,75 @@ interface Transition {
   source_state_code: string;
   target_state_code: string;
   required_roles: string[];
+  comment_required: boolean;
 }
-
-interface WorkflowDef {
+interface Workflow {
   id: number;
   code: string;
   name: string;
-  description: string;
-  entity_type: string;
   is_active: boolean;
   states: State[];
   transitions: Transition[];
 }
 
 export default function AdminWorkflowsPage() {
-  const { t } = useI18n();
-  const [workflows, setWorkflows] = useState<WorkflowDef[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { t, locale } = useI18n();
+  const [workflows, setWorkflows] = useState<Workflow[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    apiFetch<Paginated<WorkflowDef>>("/api/portal/workflows/")
+    apiFetch<Paginated<Workflow>>("/api/portal/workflows/?page_size=100")
       .then((d) => setWorkflows(d.results))
-      .catch(() => setError("Failed to load (admin access required)."))
-      .finally(() => setLoading(false));
+      .catch(() => setFailed(true));
   }, []);
 
   return (
     <div>
-      <h1 className="h4 fw-semibold mb-3">
-        <i className="bi bi-diagram-2 me-2" />
-        {t("nav.adminWorkflows")}
-      </h1>
-      <p className="text-secondary small">
-        Configured approval workflows (read-only). States and transitions are seeded; editing UI
-        is a future enhancement.
+      <h1 className="h3 mb-1">{t("nav.adminWorkflows")}</h1>
+      <p className="text-secondary">
+        {t("The steps a record goes through and who may take each step. A superuser changes them in the administration console.")}
       </p>
+      {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
+      {!workflows && !failed && <p className="text-secondary">{t("c.loading")}</p>}
 
-      {error && <div className="alert alert-danger py-2 small">{error}</div>}
-      {loading && <p className="text-secondary small">{t("common.loading")}</p>}
-
-      {workflows.map((wf) => (
-        <div key={wf.id} className="card mb-4">
-          <div className="card-header bg-light d-flex justify-content-between align-items-center">
-            <span className="fw-semibold">{wf.name}</span>
-            <span className={`badge ${wf.is_active ? "bg-success" : "bg-secondary"}`}>
-              {wf.is_active ? "active" : "inactive"}
-            </span>
-          </div>
-          <div className="card-body">
-            <p className="small text-secondary">
-              <code>{wf.code}</code> · entity: <code>{wf.entity_type}</code>
-            </p>
-
-            <h3 className="h6 text-uppercase text-secondary mt-3">States</h3>
-            <div className="d-flex flex-wrap gap-2 mb-3">
-              {wf.states.map((s) => (
-                <span
-                  key={s.id}
-                  className={`badge ${
-                    s.is_approved
-                      ? "bg-success"
-                      : s.is_final
-                        ? "bg-danger"
-                        : s.is_initial
-                          ? "bg-secondary"
-                          : "bg-info text-dark"
-                  }`}
-                >
-                  {s.name}
-                </span>
-              ))}
+      {workflows?.map((wf) => {
+        const state = (code: string) =>
+          workflowName(locale, "state", code, wf.states.find((s) => s.code === code)?.name ?? code);
+        return (
+          <section key={wf.id} className="card mb-4">
+            <div className="card-body d-flex justify-content-between align-items-center">
+              <h2 className="h5 mb-0">{wf.name}</h2>
+              <span className={`badge ${wf.is_active ? "badge-soft-success" : "badge-soft-secondary"}`}>
+                {t(wf.is_active ? "c.active" : "c.inactive")}
+              </span>
             </div>
-
-            <h3 className="h6 text-uppercase text-secondary">Transitions</h3>
-            <div className="table-responsive">
-              <table className="table table-sm align-middle mb-0">
-                <thead className="table-light">
+            <div className="table-responsive" tabIndex={0} role="region" aria-label={wf.name}>
+              <table className="table align-middle mb-0">
+                <thead>
                   <tr>
-                    <th>Action</th>
-                    <th>From</th>
-                    <th>To</th>
-                    <th>Allowed roles</th>
+                    <th>{t("Step")}</th>
+                    <th>{t("From status")}</th>
+                    <th>{t("To status")}</th>
+                    <th>{t("Who")}</th>
+                    <th>{t("Comment")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {wf.transitions.map((tr) => (
-                    <tr key={tr.id}>
-                      <td className="fw-medium">{tr.name}</td>
-                      <td className="text-secondary">{tr.source_state_code}</td>
-                      <td className="text-secondary">{tr.target_state_code}</td>
-                      <td>
-                        {(tr.required_roles || []).map((r) => (
-                          <span key={r} className="badge bg-light text-dark border me-1">
-                            {r}
-                          </span>
-                        ))}
-                      </td>
+                  {wf.transitions.map((step) => (
+                    <tr key={step.id}>
+                      <td className="fw-medium">{workflowName(locale, "step", step.code, step.name)}</td>
+                      <td>{state(step.source_state_code)}</td>
+                      <td>{state(step.target_state_code)}</td>
+                      <td>{(step.required_roles ?? []).map((role) => t(`role.${role}`)).join(", ") || "—"}</td>
+                      <td>{t(step.comment_required ? "c.required" : "c.optional")}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
-      ))}
+          </section>
+        );
+      })}
     </div>
   );
 }

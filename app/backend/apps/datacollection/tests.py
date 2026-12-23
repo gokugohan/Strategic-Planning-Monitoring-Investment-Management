@@ -175,3 +175,31 @@ def test_template_download(api_client, planner_user):
     assert resp.status_code == 200
     assert "spreadsheetml" in resp["Content-Type"]
     assert resp.content[:2] == b"PK"
+
+
+@pytest.mark.django_db
+def test_sync_refuses_malformed_and_oversized_batches(api_client, data_user, settings):
+    api_client.force_authenticate(data_user)
+    url = "/api/data-collection/sync/"
+    for bad in ([1], {"records": "x"}, {"records": ["x"]}):
+        assert api_client.post(url, bad, format="json").status_code == 400
+    settings.SYNC_MAX_RECORDS = 1
+    assert api_client.post(url, {"records": [{}, {}]}, format="json").status_code == 400
+    resp = api_client.post(url, {"records": [{"client_uuid": "nope"}]}, format="json")
+    assert resp.status_code == 200 and resp.data["counts"]["error"] == 1
+
+
+@pytest.mark.django_db
+def test_import_limits(api_client, data_user, settings):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    settings.IMPORT_MAX_ROWS = 1
+    api_client.force_authenticate(data_user)
+    for name, content in (
+        ("v.csv", b"indicator_code,value\nA,1\nB,2\n"),
+        ("v.xlsx", b"MZ not a workbook"),
+        ("v.html", b"<table>"),
+    ):
+        file = SimpleUploadedFile(name, content)
+        resp = api_client.post("/api/data-collection/import/", {"file": file}, format="multipart")
+        assert resp.status_code == 400, name

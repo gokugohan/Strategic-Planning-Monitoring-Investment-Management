@@ -8,9 +8,9 @@ import { SettingsProvider } from "@/lib/settings";
 
 import { ThemeProvider } from "next-themes";
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ children, nonce }: { children: ReactNode; nonce?: string }) {
   return (
-    <ThemeProvider attribute="data-bs-theme" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="data-bs-theme" defaultTheme="system" enableSystem nonce={nonce}>
       <I18nProvider>
         <SettingsProvider>
           <AuthProvider>{children}</AuthProvider>

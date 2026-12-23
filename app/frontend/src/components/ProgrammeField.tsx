@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 interface ProgrammeOption {
   id: number;
@@ -19,6 +20,7 @@ export function ProgrammeField({
   value: number | "";
   onChange: (value: number | "") => void;
 }) {
+  const { t } = useI18n();
   const [programmes, setProgrammes] = useState<ProgrammeOption[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -29,7 +31,7 @@ export function ProgrammeField({
   return (
     <>
       <label className="form-label" htmlFor={id}>
-        Government programme
+        {t("Government programme")}
       </label>
       <select
         id={id}
@@ -37,14 +39,14 @@ export function ProgrammeField({
         value={value}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : "")}
       >
-        <option value="">Not linked</option>
+        <option value="">{t("Not linked")}</option>
         {programmes.map((p) => (
           <option key={p.id} value={p.id}>
             {p.title}
           </option>
         ))}
       </select>
-      {failed && <div className="form-text">The programmes could not be loaded. You can link this later.</div>}
+      {failed && <div className="form-text">{t("The programmes could not be loaded. You can link this later.")}</div>}
     </>
   );
 }

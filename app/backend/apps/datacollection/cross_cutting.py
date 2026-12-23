@@ -10,7 +10,7 @@ import re
 from apps.indicators.constants import DISAGGREGATION_DIMENSIONS
 from apps.indicators.disaggregation import category_choices, match_category
 from apps.indicators.models import Direction, Frequency, Indicator, IndicatorStatus
-from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.indicators.progress import counted, latest_total, period_label, progress_pct
 from apps.rbac.permissions import scope_queryset_to_user
 
 DIMENSIONS = ("sex", "disability", "municipality")
@@ -112,7 +112,7 @@ def cross_cutting_dashboard(user) -> dict:
         # Quarterly rows on an annual indicator are data-entry errors.
         values = [
             v
-            for v in indicator.values.all()
+            for v in counted(indicator.values.all())
             if not (indicator.frequency == Frequency.ANNUAL and v.period_quarter is not None)
         ]
         breakdowns = {d: _breakdown(indicator, values, d, choices[d]) for d in DIMENSIONS}

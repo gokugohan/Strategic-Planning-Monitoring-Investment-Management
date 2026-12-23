@@ -1,5 +1,6 @@
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db import connection
 from rest_framework.test import APIClient
 
@@ -22,6 +23,14 @@ def _create_postgis_extension(django_db_setup, django_db_blocker):
         with connection.cursor() as cur:
             cur.execute("CREATE EXTENSION IF NOT EXISTS postgis;")
 
+@pytest.fixture(autouse=True)
+def _own_cache(settings):
+    """Give each test an empty cache of its own, so rate limits and sign-in
+    locks of one test (or of the running application) never reach another."""
+    settings.CACHES = {
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+    }
+    cache.clear()
 
 
 @pytest.fixture

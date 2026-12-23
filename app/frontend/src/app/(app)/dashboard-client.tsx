@@ -10,6 +10,9 @@ import { useAuth } from "@/lib/auth";
 import { LOCALES, useI18n } from "@/lib/i18n";
 import { QUEUE_CHANGED, queue } from "@/lib/offlineQueue";
 import { useSettings } from "@/lib/settings";
+import { PasswordForm } from "@/components/auth/PasswordForm";
+import { Modal } from "@/components/Modal";
+import packageInfo from "../../../package.json";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, loading, offline, recheck, signOut } = useAuth();
@@ -62,11 +65,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }, [userId]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    if (!menuOpen && !userOpen && !langOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      setUserOpen(false);
+      setLangOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
+  }, [menuOpen, userOpen, langOpen]);
 
   if (!loading && !user && offline) {
     return (
@@ -88,8 +96,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  const isAdmin = user.is_superuser || user.role_codes.includes("system_admin");
+
+  if (user.must_change_password && !offline) {
+    return (
+      <Standalone title={t("firstPassword.title")} text={t("firstPassword.text")} onSignOut={signOut}>
+        <PasswordForm onChanged={recheck} />
+      </Standalone>
+    );
+  }
+  if (settings.maintenance_mode && !isAdmin && !offline) {
+    return (
+      <Standalone title={t("maintenance.title")} text={t("maintenance.text")} onSignOut={signOut} />
+    );
+  }
+
   // Sidebar follows the SPIMIS lifecycle: Planning → Approval → Allocation →
-  // Monitoring → Evaluation (Implementation has no screen yet).
+  // Implementation → Monitoring → Evaluation.
   const groups = [
     {
       header: t("phase.overview"),
@@ -126,6 +149,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       header: `5 · ${t("phase.monitoring")}`,
       items: [
         { href: "/monitoring/progress", label: t("nav.me"), icon: "bi-clipboard-data" },
+        ...(user.permissions?.indicator_review?.edit
+          ? [{ href: "/monitoring/review", label: t("Data review"), icon: "bi-check2-square" }]
+          : []),
         {
           href: "/monitoring/reporting-periods",
           label: t("nav.reportingPeriods"),
@@ -144,7 +170,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     },
   ];
 
-  const isAdmin = user.is_superuser || user.role_codes.includes("system_admin");
   if (isAdmin) {
     groups.push({
       header: t("admin.section"),
@@ -190,6 +215,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     });
   }
 
+  // Auditors read the whole audit log.
+  if (!isAdmin && user.role_codes.includes("auditor")) {
+    groups.push({
+      header: t("admin.section"),
+      items: [{ href: "/admin/audit", label: t("nav.adminAudit"), icon: "bi-journal-code" }],
+    });
+  }
+
   // A page belongs to the menu item whose address it is under. Goals and the
   // results chain are opened from Strategic Planning.
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -202,7 +235,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const current = groups.flatMap((g) => g.items).find((i) => isActive(i.href));
   const title = pathname.startsWith("/notifications")
     ? t("nav.notifications")
-    : current?.label || t("nav.dashboard");
+    : pathname.startsWith("/account")
+      ? t("account.title")
+      : current?.label || t("nav.dashboard");
 
   // Which SPIMIS lifecycle phase the current screen belongs to.
   const PHASES = [
@@ -215,18 +250,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   ];
   const phase = PHASES.find((p) => under(p.section));
 
+  const noAccess = under("/admin") && !current;
+
   return (
     <div className="app-wrapper">
+      <PageTitle title={`${title} - ${settings.portal_short_name}`} />
+      <a className="skip-link" href="#content">
+        {t("shell.skip")}
+      </a>
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
       <aside
+        aria-label={t("shell.menu")}
         className={`app-sidebar ${collapsed ? "collapsed" : ""} ${menuOpen ? "open" : ""}`}
         // Choosing a page (even the current one) closes the menu on small screens.
         onClick={(e) => (e.target as HTMLElement).closest("a") && setMenuOpen(false)}
       >
         <Link href="/overview" className="brand-link">
-          {settings.logo || true ? (
-            <img src={settings.logo || "/logo.png"} alt="Logo" style={{ height: "64px", width: "64px", objectFit: "contain", flexShrink: 0, marginBottom: "0.5rem" }} />
-          ) : null}
+          <img src={settings.logo || "/logo.png"} alt="" style={{ height: "64px", width: "64px", objectFit: "contain", flexShrink: 0, marginBottom: "0.5rem" }} />
           <span className="brand-text">
             <span className="brand-title">{settings.portal_short_name}</span>
             {settings.institution && (
@@ -244,6 +284,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     <Link
                       href={item.href}
                       className={`side-link ${isActive(item.href) ? "active" : ""}`}
+                      aria-current={isActive(item.href) ? "page" : undefined}
                     >
                       <i className={`bi ${item.icon}`} />
                       <span>{item.label}</span>
@@ -273,7 +314,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 ? setMenuOpen((o) => !o)
                 : setCollapsed((c) => !c)
             }
-            aria-label="Toggle sidebar"
+            aria-label={t("shell.toggleMenu")}
           >
             <i className="bi bi-list" />
           </button>
@@ -283,7 +324,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <Link
               href="/notifications"
               className="navbar-icon-btn position-relative text-decoration-none"
-              aria-label="Notifications"
+              aria-label={t("shell.notifications", { n: unread })}
             >
               <i className="bi bi-bell" />
               {unread > 0 && (
@@ -297,7 +338,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <button
                 className="navbar-icon-btn"
                 onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                aria-label="Toggle dark mode"
+                aria-label={theme === "dark" ? t("shell.light") : t("shell.dark")}
               >
                 {theme === "dark" ? <i className="bi bi-sun" /> : <i className="bi bi-moon-stars" />}
               </button>
@@ -306,7 +347,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <button
               className="navbar-icon-btn"
               onClick={() => setShowInfoModal(true)}
-              aria-label="System Information"
+              aria-label={t("shell.about")}
             >
               <i className="bi bi-info-circle" />
             </button>
@@ -315,7 +356,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <button
                 className="navbar-icon-btn d-flex align-items-center gap-1 fs-6 fw-medium text-uppercase text-decoration-none"
                 onClick={() => setLangOpen((o) => !o)}
-                aria-label="Language"
+                aria-label={`${locale.toUpperCase()}: ${t("shell.language")}`}
+                aria-expanded={langOpen}
               >
                 {locale}
               </button>
@@ -330,6 +372,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     {LOCALES.map((l) => (
                       <button
                         key={l.code}
+                        lang={l.code}
+                        aria-pressed={locale === l.code}
                         className={`dropdown-item py-2 px-3 d-flex align-items-center gap-3 rounded-2 border-0 bg-transparent text-start w-100 ${locale === l.code ? "bg-primary-subtle text-primary fw-medium" : "text-body-emphasis"}`}
                         onClick={() => {
                           setLocale(l.code as typeof locale);
@@ -349,6 +393,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <button
                 className="user-profile-btn d-flex align-items-center gap-2"
                 onClick={() => setUserOpen((o) => !o)}
+                aria-label={`${user.full_name || user.email}: ${t("shell.account")}`}
+                aria-expanded={userOpen}
               >
                 <div className="avatar-circle bg-primary-subtle text-primary">
                   <i className="bi bi-person-fill" />
@@ -372,10 +418,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                       </div>
                       <div className="min-w-0">
                         <p className="fw-bold mb-0 text-truncate text-white">
-                          {user.full_name || "User"}
+                          {user.full_name || user.email}
                         </p>
-                        <p className="small mb-0 text-truncate text-white-50">
-                          {user.role_codes.length > 0 ? user.role_codes[0].replace("_", " ") : user.email}
+                        <p className="small mb-0 text-truncate text-white">
+                          {user.role_codes.map((r) => t(`role.${r}`)).join(", ") || user.email}
                         </p>
                       </div>
                     </div>
@@ -383,15 +429,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     <div className="py-2">
                       <Link href="/account?tab=profile" className="dropdown-item py-2 d-flex align-items-center gap-3 text-secondary" onClick={() => setUserOpen(false)}>
                         <i className="bi bi-person fs-5" />
-                        <span>My Profile</span>
+                        <span>{t("shell.profile")}</span>
                       </Link>
                       <Link href="/account?tab=security" className="dropdown-item py-2 d-flex align-items-center gap-3 text-secondary" onClick={() => setUserOpen(false)}>
                         <i className="bi bi-gear fs-5" />
-                        <span>Account Settings</span>
+                        <span>{t("shell.security")}</span>
                       </Link>
                       <Link href="/account?tab=activity" className="dropdown-item py-2 d-flex align-items-center gap-3 text-secondary" onClick={() => setUserOpen(false)}>
                         <i className="bi bi-clock-history fs-5" />
-                        <span>Activity Log</span>
+                        <span>{t("shell.activity")}</span>
                       </Link>
                     </div>
 
@@ -403,7 +449,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                         className="dropdown-item py-2 text-danger d-flex align-items-center justify-content-center gap-2 fw-medium rounded-2"
                       >
                         <i className="bi bi-box-arrow-right" />
-                        Sign Out
+                        {t("nav.signOut")}
                       </button>
                     </div>
                   </div>
@@ -413,15 +459,17 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </div>
         </nav>
 
-        <main className="app-main">
+        <main className="app-main" id="content" tabIndex={-1}>
           <div className="content-header">
-            <nav aria-label="breadcrumb">
+            <nav aria-label={t("shell.home")}>
               <ol className="breadcrumb mb-0 small">
-                <li className="breadcrumb-item">
-                  <Link href="/overview" className="text-decoration-none">
-                    {t("nav.dashboard")}
-                  </Link>
-                </li>
+                {pathname !== "/overview" && (
+                  <li className="breadcrumb-item">
+                    <Link href="/overview" className="text-decoration-none">
+                      {t("shell.home")}
+                    </Link>
+                  </li>
+                )}
                 <li className="breadcrumb-item active text-body-emphasis" aria-current="page">
                   {title}
                 </li>
@@ -434,6 +482,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </span>
             )}
           </div>
+          {settings.maintenance_mode && (
+            <div className="alert alert-warning py-2" role="status">
+              {t("maintenance.admin")}
+            </div>
+          )}
           {offline && !under("/monitoring/collect") ? (
             <div className="card">
               <div className="card-body text-center py-5">
@@ -444,6 +497,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 </Link>
               </div>
             </div>
+          ) : noAccess ? (
+            <div className="alert alert-warning" role="alert">{t("You do not have access to this page.")}</div>
           ) : (
             children
           )}
@@ -454,69 +509,89 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             {settings.portal_short_name} — {settings.portal_tagline}
           </div>
           <div className="text-muted small">
-            &copy; {new Date().getFullYear()} {settings.institution || "SPIMIS"}. Version 1.0.0
+            &copy; {new Date().getFullYear()} {settings.institution || settings.portal_short_name} ·{" "}
+            {t("shell.version", { v: packageInfo.version })}
           </div>
         </footer>
       </div>
       
       {showInfoModal && (
-        <>
-          <div className="modal-backdrop fade show" style={{ zIndex: 1050 }} onClick={() => setShowInfoModal(false)}></div>
-          <div className="modal fade show d-block" tabIndex={-1} style={{ zIndex: 1055 }} aria-hidden="false">
-            <div className="modal-dialog modal-dialog-centered modal-lg">
-              <div className="modal-content shadow-lg border-0 rounded-4">
-                <div className="modal-header bg-primary border-0 rounded-top-4" style={{ backgroundColor: 'var(--bs-primary)' }}>
-                  <h5 className="modal-title fw-bold" style={{ color: '#ffffff' }}>
-                    <i className="bi bi-info-circle me-2"></i>
-                    Welcome to SPIMIS
-                  </h5>
-                  <button type="button" className="btn-close btn-close-white" onClick={() => setShowInfoModal(false)} aria-label="Close"></button>
-                </div>
-                <div className="modal-body p-4">
-                  <p className="lead fw-medium mb-4">
-                    Strategic Planning and Investment Management Information System
-                  </p>
-                  <p>
-                    SPIMIS is a centralized, digital platform developed to streamline the formulation, appraisal, and monitoring of national development initiatives.
-                  </p>
-                  <p>
-                    This system facilitates the alignment of state budgets with the Strategic Development Plan (SDP) and Sustainable Development Goals (SDGs), ensuring transparency, efficiency, and data-driven decision-making across all ministries.
-                  </p>
-                  <div className="bg-body-tertiary p-3 rounded-3 mt-4 border">
-                    <h6 className="fw-bold mb-3"><i className="bi bi-star-fill text-warning me-2"></i>Key Features</h6>
-                    <ul className="mb-0">
-                      <li className="mb-2"><strong>Strategic Framework:</strong> Align and track SDP and SDG indicators.</li>
-                      <li className="mb-2"><strong>Project Management:</strong> Submit and appraise investment proposals.</li>
-                      <li><strong>Data Collection:</strong> Monitor progress efficiently across state organizations.</li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="modal-footer bg-body-tertiary border-0 rounded-bottom-4 d-flex justify-content-between align-items-center">
-                  <div className="form-check">
-                    <input 
-                      className="form-check-input" 
-                      type="checkbox" 
-                      id="hideInfoCheck" 
-                      defaultChecked={typeof window !== 'undefined' ? localStorage.getItem("spimis_hide_info") === "true" : false}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          localStorage.setItem("spimis_hide_info", "true");
-                        } else {
-                          localStorage.removeItem("spimis_hide_info");
-                        }
-                      }}
-                    />
-                    <label className="form-check-label small text-muted user-select-none" htmlFor="hideInfoCheck">
-                      Do not show this automatically on startup
-                    </label>
-                  </div>
-                  <button type="button" className="btn btn-primary px-4" onClick={() => setShowInfoModal(false)}>Understood</button>
-                </div>
-              </div>
-            </div>
+        <Modal
+          title={t("shell.welcome", { name: settings.portal_short_name })}
+          onClose={() => setShowInfoModal(false)}
+          footer={
+            <button type="button" className="btn btn-primary" onClick={() => setShowInfoModal(false)}>
+              {t("shell.understood")}
+            </button>
+          }
+        >
+          <p>{t("shell.welcomeText")}</p>
+          <ul>
+            <li>{t("shell.welcomePlan")}</li>
+            <li>{t("shell.welcomeInvest")}</li>
+            <li>{t("shell.welcomeMonitor")}</li>
+          </ul>
+          <div className="form-check">
+            <input
+              className="form-check-input"
+              type="checkbox"
+              id="hideInfoCheck"
+              defaultChecked={localStorage.getItem("spimis_hide_info") === "true"}
+              onChange={(e) => {
+                if (e.target.checked) localStorage.setItem("spimis_hide_info", "true");
+                else localStorage.removeItem("spimis_hide_info");
+              }}
+            />
+            <label className="form-check-label" htmlFor="hideInfoCheck">
+              {t("shell.welcomeHide")}
+            </label>
           </div>
-        </>
+        </Modal>
       )}
     </div>
+  );
+}
+
+/** The browser tab in the person's language; the server only knows English. */
+function PageTitle({ title }: { title: string }) {
+  useEffect(() => {
+    const set = () => {
+      if (document.title !== title) document.title = title;
+    };
+    set();
+    // Next.js may still write its own title after a page has opened.
+    const watch = new MutationObserver(set);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [title]);
+  return null;
+}
+
+/** A page without the menu, for when nothing else may be used yet. */
+function Standalone({
+  title,
+  text,
+  onSignOut,
+  children,
+}: {
+  title: string;
+  text: string;
+  onSignOut: () => void;
+  children?: ReactNode;
+}) {
+  const { t } = useI18n();
+  return (
+    <main className="min-vh-100 d-flex align-items-center justify-content-center p-3">
+      <div className="card w-100" style={{ maxWidth: 480 }}>
+        <div className="card-body">
+          <h1 className="h4">{title}</h1>
+          <p className="text-secondary">{text}</p>
+          {children}
+          <button type="button" className="btn btn-link px-0 mt-2" onClick={onSignOut}>
+            {t("nav.signOut")}
+          </button>
+        </div>
+      </div>
+    </main>
   );
 }

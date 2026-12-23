@@ -18,6 +18,8 @@ export interface User {
   is_superuser: boolean;
   mfa_enabled: boolean;
   mfa_required: boolean;
+  /** An administrator chose the password; the person must replace it first. */
+  must_change_password: boolean;
   /** Write permissions from the server's role matrix (used to hide actions). */
   permissions: import("./permissions").Permissions;
 }
