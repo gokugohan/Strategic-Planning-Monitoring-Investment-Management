@@ -39,9 +39,9 @@ number of administrators (two or three are enough).
 | Ministry planner | Plans and project proposals of the ministry |
 | Data provider | Enters indicator values, project progress and own proposals |
 | M&E officer | Defines indicators and enters values |
-| Financial officer | Allocations, commitments and spending; financial step of proposals |
+| Financial officer | Allocations, commitments and spending; financial review of proposals |
 | Reviewer | Reviews proposals and indicator values of the ministry |
-| Approver | Approves proposals |
+| Approver | Gives proposals their final approval; nobody else can |
 | Development partner | Reads what its funding sources pay for |
 | Auditor | Reads everything, with the audit log |
 
@@ -51,6 +51,10 @@ reviewers and approvers cannot write what they check, data providers cannot appr
 values, and auditors and partners can never change data.
 
 Whoever wrote or submitted something never approves it, whatever roles they have.
+
+The final approval of a proposal always needs an account with the Approver role: not even a
+superuser can give it. Make sure at least one such account is active, and that it does not also
+write proposals, or proposals will wait at the last step.
 
 ## Settings
 
@@ -69,8 +73,7 @@ Whoever wrote or submitted something never approves it, whatever roles they have
 sources. **Appraisal criteria**, on the same page: what reviewers score in a proposal and the weight
 of each. The button adds the nine dimensions of the specification with equal weights;
 agree on the weights before using them. **Budget → Ministry ceilings**: the most each ministry can be allocated in
-a year. **Administration → Workflows** shows who approves what; its steps are changed
-in the Django console.
+a year. **Administration → Workflows** shows who approves what.
 
 ## Reporting periods
 

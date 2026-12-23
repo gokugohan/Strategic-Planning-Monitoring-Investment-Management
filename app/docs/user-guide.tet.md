@@ -33,7 +33,9 @@ hatudu, iha **Presiza asaun**, buat ne'ebé hein ita.
 1. **Proposta Projetu → Proposta foun.** Prienxe formuláriu; proposta sai rascuñu.
 2. Hatama fatin iha mapa no dokumentu sira.
 3. **Submete** proposta. Depois ne'e la bele muda tan.
-4. Avaliadór no aprovadór sira haree. Ita simu avizu iha pasu ida-idak.
+4. Proposta liu verifikasaun tolu, tuir orden ne'e: **análize téknika** (avaliadór ka
+   planeadór nasionál), **análize finanseira** (ofisiál finanseiru) no **aprovasaun
+   finál** (aprovadór de'it). Ita simu avizu iha pasu ida-idak.
 5. Se sira husu korresaun, lee komentáriu, hadi'a proposta no submete fali.
 
 Ita la bele avalia ka aprova ita-nia proposta rasik.

@@ -29,7 +29,9 @@ lists under **Needs action** what is waiting for you.
 1. **Project proposals → New proposal.** Fill in the form; the proposal is a draft.
 2. Add the location on the map and the documents.
 3. **Submit** it. From now on it is locked.
-4. Reviewers and approvers check it. You are told of each step.
+4. It goes through three checks, in this order: **technical review** (reviewer or national
+   planner), **financial review** (financial officer) and **final approval** (approver only).
+   You are told of each step.
 5. If a revision is requested, read the comment, correct the proposal and submit it
    again.
 

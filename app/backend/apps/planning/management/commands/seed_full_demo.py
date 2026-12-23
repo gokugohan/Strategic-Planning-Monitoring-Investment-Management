@@ -1149,7 +1149,9 @@ class Command(BaseCommand):
             "submitted": ["submit"],
             "technical_review": ["submit", "start_technical"],
             "financial_review": ["submit", "start_technical", "technical_pass"],
-            "approved": ["submit", "start_technical", "technical_pass", "financial_pass"],
+            "approved": [
+                "submit", "start_technical", "technical_pass", "financial_pass", "final_approve",
+            ],
             "rejected": ["submit", "reject_submitted"],
         }
         transitions = TRANSITION_PATH.get(target_state, [])

@@ -18,11 +18,10 @@ from apps.planning.models import Framework, StrategicGoal
 from apps.proposals.models import ProjectProposal
 from apps.rbac.permissions import scope_queryset_to_user
 from apps.reporting.reports import REPORTS
+from apps.workflow.engine import review_state_ids
 from apps.workflow.models import WorkflowInstance
 
 from . import health as health_checks
-
-REVIEW_STATES = {"submitted", "technical_review", "financial_review"}
 
 
 @extend_schema(responses={200: dict}, auth=[])
@@ -92,7 +91,8 @@ def dashboard_summary(request):
     }
 
     # ---- Lifecycle flow + "needs action" cues ----
-    review_pending = sum(1 for s in state_by_obj.values() if s.code in REVIEW_STATES)
+    waiting = review_state_ids()
+    review_pending = sum(1 for s in state_by_obj.values() if s.pk in waiting)
     approved_ids = [oid for oid, s in state_by_obj.items() if s.is_approved]
     funded_ids = set(
         BudgetAllocation.objects.filter(proposal_id__in=approved_ids).values_list(

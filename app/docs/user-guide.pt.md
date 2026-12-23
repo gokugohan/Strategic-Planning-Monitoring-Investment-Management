@@ -30,7 +30,9 @@ um município, uma linha no topo da página indica-o. O painel mostra, em **Requ
 1. **Propostas de Projeto → Nova proposta.** Preencha o formulário; fica um rascunho.
 2. Junte a localização no mapa e os documentos.
 3. **Submeta** a proposta. A partir daí fica bloqueada.
-4. Os avaliadores e aprovadores analisam-na. É informado de cada passo.
+4. A proposta passa por três verificações, por esta ordem: **análise técnica** (avaliador ou
+   planeador nacional), **análise financeira** (responsável financeiro) e **aprovação final**
+   (só o aprovador). É informado de cada passo.
 5. Se forem pedidas correções, leia o comentário, corrija e submeta de novo.
 
 Não pode avaliar nem aprovar a sua própria proposta.
