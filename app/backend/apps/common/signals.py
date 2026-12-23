@@ -82,6 +82,8 @@ AUDITED_MODELS: set[str] = {
     # proposals
     'proposals.ProjectProposal',
     'proposals.ProjectMilestone',
+    'proposals.AppraisalCriterion',
+    'proposals.ProposalAppraisal',
     'proposals.ProgressReport',
     # budget
     'budget.BudgetAllocation',

@@ -38,6 +38,11 @@ hatudu, iha **Presiza asaun**, buat ne'ebé hein ita.
 
 Ita la bele avalia ka aprova ita-nia proposta rasik.
 
+**Pontu.** Avaliadór no aprovadór bele fó pontu ba proposta ne'ebé iha revizaun: hosi 0 to'o 5
+ba kritériu ida-idak, rekomendasaun no esplikasaun, ka deklara konflitu interese. Ema ne'ebé
+partisipa iha desizaun haree totál. Ida-ne'e konsellu de'it, no autór la haree. Bainhira
+submete fali, fó pontu fali.
+
 ## Orsamentu
 
 **Orsamentu → Alokasaun foun**: hili ministériu, proposta ne'ebé aprova ona, fonte

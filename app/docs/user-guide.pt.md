@@ -35,6 +35,11 @@ um município, uma linha no topo da página indica-o. O painel mostra, em **Requ
 
 Não pode avaliar nem aprovar a sua própria proposta.
 
+**Pontuação.** Na **Área de Análise**, avaliadores e aprovadores podem pontuar uma proposta
+em análise: de 0 a 5 em cada critério, uma recomendação e uma justificação, ou um conflito
+de interesses declarado. Quem participa na decisão vê o total. É só um conselho, e o autor
+não o vê. Depois de uma nova submissão, pontue de novo.
+
 ## Orçamento
 
 **Orçamento → Nova dotação**: escolha o ministério, a proposta aprovada, a fonte de
