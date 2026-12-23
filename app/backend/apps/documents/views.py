@@ -1,8 +1,10 @@
-from django.db.models import Max
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Max, Q
 from django.http import FileResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
 from apps.rbac.matrix import CREATE
@@ -31,6 +33,8 @@ class DocumentViewSet(ScopedModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
+        if self.request.method in SAFE_METHODS:
+            qs = self._with_shared_goal_documents(qs)
         # ?entity_type=app_label.model&entity_id=N: documents linked to a record
         entity_type = self.request.query_params.get("entity_type", "")
         entity_id = self.request.query_params.get("entity_id", "")
@@ -42,6 +46,22 @@ class DocumentViewSet(ScopedModelViewSet):
                 object_id=int(entity_id),
             )
         return qs
+
+    def _with_shared_goal_documents(self, scoped):
+        """Ministries supporting a goal may read the documents attached to it,
+        even though those belong to the lead ministry. Writes are unaffected:
+        object permissions still check the document's own ministry."""
+        from apps.planning.access import goals_visible_to
+        from apps.planning.models import StrategicGoal
+
+        user = self.request.user
+        if user.has_national_scope:
+            return scoped
+        shared = Q(
+            content_type=ContentType.objects.get_for_model(StrategicGoal),
+            object_id__in=goals_visible_to(user).values("pk"),
+        )
+        return self.queryset.filter(Q(pk__in=scoped.values("pk")) | shared)
 
     def get_serializer_class(self):
         if self.action == "create":
