@@ -416,6 +416,28 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
   font-size: 0.875rem;
 }
 
+/* Smallest phones: the top bar must fit in 320px. */
+@media (max-width: 380px) {
+  .app-navbar > .ms-auto {
+    gap: 0 !important;
+  }
+  .user-profile-btn > .bi-chevron-down {
+    display: none;
+  }
+}
+
+/* Small buttons, large enough for a finger. */
+@media (pointer: coarse) {
+  .touch-target {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 991px) {
   .app-sidebar,
   .app-sidebar.collapsed {
