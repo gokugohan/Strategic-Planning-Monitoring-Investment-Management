@@ -95,3 +95,40 @@ def test_it_follows_the_configured_steps(case, told):
     told(case.author, "submit")
     told(case.reviewer, "start_technical")
     assert told(case.reviewer, "technical_pass") == {"app": "review", "both": "review"}
+
+
+@pytest.fixture
+def planner(make_user):
+    return make_user("nat", "mpie_planner")
+
+
+def without_reviewers(case):
+    for user in (case.reviewer, case.other, case.both):
+        user.is_active = False
+        user.save()
+
+
+def test_planners_are_told_only_if_the_ministry_has_no_reviewer(case, told, planner):
+    assert "nat" not in told(case.author, "submit")
+    told(case.reviewer, "start_technical")
+    told(case.reviewer, "request_revision_tech")
+    without_reviewers(case)  # a reviewer of another ministry remains
+    assert told(case.author, "resubmit") == {"nat": "review"}
+    assert told(planner, "start_technical") == {}
+    assert told(planner, "technical_pass") == {"fin": "review"}
+    assert told(case.finance, "financial_pass") == {"app": "final_approval"}
+
+
+def test_planners_are_told_if_the_only_reviewer_wrote_it(
+    case, told, planner, make_user, api_client
+):
+    without_reviewers(case)
+    case.author = make_user("own", "sector_planner", "reviewer")
+    case.pid = create(api_client, case.author, "P-2")
+    assert told(case.author, "submit") == {"nat": "review"}
+
+
+def test_planners_who_may_not_review_are_not_told(case, told, planner):
+    without_reviewers(case)
+    WorkflowTransition.objects.filter(code="start_technical").update(required_roles=["reviewer"])
+    assert told(case.author, "submit") == {}
