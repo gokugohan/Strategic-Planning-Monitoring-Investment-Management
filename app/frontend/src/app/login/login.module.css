@@ -42,7 +42,7 @@
   color: #fff;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   padding: 3rem;
 }
 
@@ -79,46 +79,18 @@
   color: #b9c7da;
 }
 
-.purpose {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 1rem;
-}
-
-.purpose li {
-  display: flex;
-  gap: 0.875rem;
-}
-
-.purposeIcon {
-  flex: 0 0 40px;
-  height: 40px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffc726;
-  font-size: 1.125rem;
-}
-
 .publicLink {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 8px;
-  color: #fff;
+  color: #ffc726;
+  font-weight: 500;
   text-decoration: none;
 }
 
 .publicLink:hover,
 .publicLink:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: #ffd75e;
+  text-decoration: underline;
 }
 
 .formSide {
@@ -163,14 +135,6 @@
 :global([data-bs-theme="dark"]) .submit:hover {
   background: #4b7bc6;
   border-color: #4b7bc6;
-}
-
-.notice {
-  border-left: 4px solid #ffc726;
-  background: var(--bs-tertiary-bg);
-  border-radius: 4px;
-  padding: 0.75rem 1rem;
-  font-size: 0.8125rem;
 }
 
 .footer {
