@@ -16,6 +16,10 @@ password, contact your administrator. Sign out on shared computers.
 Choose English, Portuguese or Tetum at the top of the page. Notifications, e-mails
 and exported reports follow this language.
 
+After 2 hours without use, or 12 hours in total, you sign in again. Accounts that only collect
+data (data provider, M&E officer) stay signed in for up to 7 days, so that they can work without
+a connection.
+
 ## Finding your way
 
 The menu follows the work: planning, approval, budget, implementation, monitoring,

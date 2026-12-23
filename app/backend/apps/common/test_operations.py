@@ -110,6 +110,8 @@ SAFE = {
     "DJANGO_SECRET_KEY": "k9" * 30,
     "DJANGO_ALLOWED_HOSTS": "spimis.gov.tl",
     "POSTGRES_PASSWORD": "a-long-one",
+    "POSTGRES_HOST": "db",
+    "POSTGRES_SSLMODE": "prefer",
     "S3_SECRET_KEY": "another-one",
     "DJANGO_DEBUG": "false",
 }
@@ -123,6 +125,8 @@ SAFE = {
         ({"DJANGO_ALLOWED_HOSTS": "*"}, "DJANGO_ALLOWED_HOSTS"),
         ({"POSTGRES_PASSWORD": "spimis"}, "POSTGRES_PASSWORD"),
         ({"S3_SECRET_KEY": "spimis-secret"}, "S3_SECRET_KEY"),
+        ({"POSTGRES_HOST": "10.0.0.5"}, "POSTGRES_SSLMODE"),
+        ({"POSTGRES_HOST": "10.0.0.5", "POSTGRES_SSLMODE": "verify-full"}, ""),
     ],
 )
 def test_production_refuses_example_values(change, word):

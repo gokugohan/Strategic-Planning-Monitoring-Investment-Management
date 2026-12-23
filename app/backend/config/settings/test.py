@@ -30,3 +30,5 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 
 # Tests assert the secure defaults, whatever a developer's local .env says.
 MFA_REQUIRED_FOR_ADMINS = True
+# The demo accounts of the browser tests sign in with a password only.
+MFA_REQUIRED_ROLES = []
