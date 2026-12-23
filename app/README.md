@@ -3,7 +3,7 @@
 Strategic Planning, Monitoring & Investment Management Information System for the
 Ministry of Planning and Strategic Investment (MPIE), Timor-Leste.
 
-This folder contains the application source code. High-level architecture and the authoritative specs live one level up (see `../README.md` and `../SPIMIS-Unified-Spec.md`).
+This folder contains the application source code. The high-level architecture is described one level up in `../README.md`. The requirement documents are kept by the project team outside this repository.
 
 ## 📁 Layout
 
