@@ -127,8 +127,8 @@ export function PairTable({ dimension, indicators }: { dimension: CrossDimension
                         t("Equal")
                       ) : (
                         <>
-                          <span className="fw-medium">{difference(b.gap, i.unit)}</span>
-                          {behind && <div className="text-secondary">{behind} {t("behind")}</div>}
+                          <span className="fw-medium">{difference(b.gap, i.unit, t)}</span>
+                          {behind && <div className="text-secondary">{t(behind)} {t("behind")}</div>}
                         </>
                       )}
                     </td>

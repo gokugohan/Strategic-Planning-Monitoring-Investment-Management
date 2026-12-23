@@ -78,9 +78,9 @@ export interface CrossDashboard {
 }
 
 /** A difference in the indicator's unit; between percentages, in points. */
-export function difference(value: string, unit: string, signed = false): string {
+export function difference(value: string, unit: string, t: (text: string) => string, signed = false): string {
   const n = Number(value);
   const text = Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
   const sign = signed && n !== 0 ? (n > 0 ? "+" : "−") : "";
-  return `${sign}${text} ${unit === "%" ? "points" : unit}`;
+  return `${sign}${text} ${unit === "%" ? t("points") : unit}`;
 }

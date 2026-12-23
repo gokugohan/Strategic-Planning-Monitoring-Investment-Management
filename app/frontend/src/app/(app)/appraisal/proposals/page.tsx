@@ -504,7 +504,7 @@ export default function ProposalsPage() {
                       <td className="text-secondary">{p.ministry_name}</td>
                       <td className="text-secondary">
                         {p.estimated_cost
-                          ? Number(p.estimated_cost).toLocaleString()
+                          ? Number(p.estimated_cost).toLocaleString("en-US")
                           : "—"}
                       </td>
                       <td>

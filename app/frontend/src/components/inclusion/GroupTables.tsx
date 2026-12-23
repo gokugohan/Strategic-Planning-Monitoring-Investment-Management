@@ -45,7 +45,7 @@ export function MunicipalityTable({
                     <td className="text-nowrap">{b.period}</td>
                     <td className="text-end">{cell(sorted[0])}</td>
                     <td className="text-end">{cell(sorted[sorted.length - 1])}</td>
-                    <td className="fw-medium">{b.gap === null ? "—" : difference(b.gap, i.unit)}</td>
+                    <td className="fw-medium">{b.gap === null ? "—" : difference(b.gap, i.unit, t)}</td>
                     <td className="text-end">
                       {t("c.of", { a: b.groups.length, b: dimension.categories.length })}
                     </td>
@@ -111,7 +111,7 @@ export function GroupTable({
                         <span className="text-secondary">{i.is_rate ? "—" : t("Not comparable (not a rate)")}</span>
                       ) : (
                         <>
-                          {difference(g.gap_to_total, i.unit, true)}
+                          {difference(g.gap_to_total, i.unit, t, true)}
                           {g.behind_total !== null && Number(g.gap_to_total) !== 0 && (
                             <div className="text-secondary">
                               <i
