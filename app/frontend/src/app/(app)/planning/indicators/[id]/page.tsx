@@ -172,7 +172,7 @@ function HistoryList({ entries }: { entries: HistoryEntry[] | null }) {
 export default function IndicatorDetailPage() {
   const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
-  const { scope, ownMinistry } = useCan();
+  const { scope, ownMinistry, asPartner } = useCan();
 
   const [indicator, setIndicator] = useState<Indicator | null>(null);
   const [values, setValues] = useState<Value[]>([]);
@@ -383,6 +383,7 @@ export default function IndicatorDetailPage() {
   const baseline = indicator.baseline_value !== null ? Number(indicator.baseline_value) : null;
   const target = indicator.target_value !== null ? Number(indicator.target_value) : null;
   const latest = series.at(-1);
+  const partner = asPartner(indicator.ministry);
   // Each reference label sits on the far side of its line from the other
   // line, so the two never overprint when they are close together.
   const baselineAbove = baseline !== null && target !== null && baseline > target;
@@ -598,9 +599,11 @@ export default function IndicatorDetailPage() {
                         <td className="text-secondary text-capitalize">{v.source}</td>
                         <td className="text-secondary small text-nowrap">{when(v.created_at)}</td>
                         <td className="text-end text-nowrap">
-                          <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "history"} onClick={() => openPanel({ id: v.id, kind: "history" })}>
-                            {t("History")}
-                          </button>
+                          {!partner && (
+                            <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "history"} onClick={() => openPanel({ id: v.id, kind: "history" })}>
+                              {t("History")}
+                            </button>
+                          )}
                           {canEdit && (
                             <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "edit"} onClick={() => openPanel({ id: v.id, kind: "edit" }, v)}>
                               {t("Correct")}
@@ -676,9 +679,11 @@ export default function IndicatorDetailPage() {
       <div className="card">
         <div className="card-header bg-transparent d-flex justify-content-between align-items-center">
           <h2 className="h6 mb-0">{t("Definition history")}</h2>
-          <button type="button" className="btn btn-sm btn-link" aria-expanded={showDefinitionHistory} onClick={toggleDefinitionHistory}>
-            {showDefinitionHistory ? t("Hide") : t("Show")}
-          </button>
+          {!partner && (
+            <button type="button" className="btn btn-sm btn-link" aria-expanded={showDefinitionHistory} onClick={toggleDefinitionHistory}>
+              {showDefinitionHistory ? t("Hide") : t("Show")}
+            </button>
+          )}
         </div>
         {showDefinitionHistory && (
           <div className="card-body">

@@ -7,6 +7,7 @@ from apps.common.models import SoftDeleteModel
 
 from .access import HasInternalAccess  # noqa: F401  (re-export)
 from .matrix import CREATE, DELETE, EDIT, MINISTRY, has_internal_access, write_rule
+from .scoping import in_region, scope_queryset_to_user
 
 
 class IsSystemAdmin(BasePermission):
@@ -38,18 +39,6 @@ class HasAnyRole(BasePermission):
         if not required:
             return True
         return bool(set(user.role_codes) & required)
-
-
-def scope_queryset_to_user(qs, user, ministry_field="ministry"):
-    """Restrict ``qs`` to the user's ministry unless they hold a national-scope
-    role (data-level RBAC, Unified Spec §7.2). Reusable outside viewsets."""
-    if not has_internal_access(user):
-        return qs.none()
-    if user.has_national_scope:
-        return qs
-    if user.ministry_id:
-        return qs.filter(**{f"{ministry_field}_id": user.ministry_id})
-    return qs.none()
 
 
 class MinistryScopedQuerysetMixin:
@@ -121,7 +110,7 @@ class RoleMatrixPermission(BasePermission):
             owner_id = getattr(obj, f"{getattr(view, 'owner_field', 'created_by')}_id", None)
             if owner_id != user.pk:
                 return False
-        return True
+        return user.limited_region is None or in_region(obj, user.limited_region)
 
 
 def can_write_ministry(user, resource: str, action: str, ministry_id) -> bool:
@@ -165,6 +154,26 @@ def assert_readable_references(user, serializer) -> None:
             raise ValidationError(
                 {field: [f'Invalid pk "{record.pk}" - object does not exist.']}
             )
+
+
+def assert_in_region(user, serializer) -> None:
+    """An account limited to a municipality writes only there. Without a place
+    a proposal gets that municipality; another one is refused, not changed."""
+    region = user.limited_region
+    if region is None:
+        return
+    data, instance = serializer.validated_data, serializer.instance
+    model = serializer.Meta.model
+    fields = {f.name for f in model._meta.fields}
+    if "municipality" in fields and data.get("municipality") is None and (
+        instance is None or "municipality" in data
+    ):
+        data["municipality"] = region
+    links = {name: value for name, value in data.items() if name in fields}
+    if instance is not None:
+        links = {f: getattr(instance, f) for f in fields if f not in links} | links
+    if not in_region(model(**links), region):
+        raise PermissionDenied("Your account can only change data of its own municipality.")
 
 
 class ScopedModelViewSet(MinistryScopedQuerysetMixin, viewsets.ModelViewSet):
@@ -227,4 +236,5 @@ class ScopedModelViewSet(MinistryScopedQuerysetMixin, viewsets.ModelViewSet):
                 user, self.matrix_resource, action, ministry_id_of(parent, rest) if parent else None
             )
         assert_readable_references(user, serializer)
+        assert_in_region(user, serializer)
         return serializer.save(**extra)

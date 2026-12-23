@@ -130,9 +130,9 @@ class ReportingPeriodViewSet(HistoryMixin, viewsets.ModelViewSet):
         period = self.get_object()
         if request.user.has_national_scope:
             return Response(period_status(period))
-        if request.user.ministry_id is None:
+        if request.user.scope_ministry_id is None:
             return Response([])
-        return Response(period_status(period, request.user.ministry_id))
+        return Response(period_status(period, request.user.scope_ministry_id))
 
     @action(detail=True, methods=["post"])
     def lock(self, request, pk=None):

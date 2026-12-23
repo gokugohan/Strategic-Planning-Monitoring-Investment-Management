@@ -25,14 +25,16 @@ def _total(qs, group_by):
     )
 
 
-def approved_projects():
-    allocations = BudgetAllocation.objects.filter(proposal=OuterRef("pk"))
+def approved_projects(user):
+    """Approved proposals the user may read, with the budget and spending the
+    user may read."""
+    visible = scope_queryset_to_user(BudgetAllocation.objects.all(), user)
+    allocations = visible.filter(proposal=OuterRef("pk"))
     expenditures = Expenditure.objects.filter(
-        allocation__proposal=OuterRef("pk"), allocation__is_deleted=False
+        allocation__proposal=OuterRef("pk"), allocation__in=visible
     )
-    return (
-        ProjectProposal.objects.filter(
-workflow__current_state__is_approved=True)
+    return scope_queryset_to_user(
+        ProjectProposal.objects.filter(workflow__current_state__is_approved=True)
         .distinct()
         .select_related("ministry", "program", "municipality")
         .prefetch_related(
@@ -43,7 +45,8 @@ workflow__current_state__is_approved=True)
         .annotate(
             allocated_total=_total(allocations, "proposal"),
             spent_total=_total(expenditures, "allocation__proposal"),
-        )
+        ),
+        user,
     )
 
 
@@ -59,7 +62,7 @@ class ProjectViewSet(HistoryMixin, ScopedModelViewSet):
     ordering_fields = ["code", "title", "planned_end", "physical_progress"]
 
     def get_queryset(self):
-        return scope_queryset_to_user(approved_projects(), self.request.user)
+        return approved_projects(self.request.user)
 
 
 class _ProjectChildViewSet(HistoryMixin, ScopedModelViewSet):

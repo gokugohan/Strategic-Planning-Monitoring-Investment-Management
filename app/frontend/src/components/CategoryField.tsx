@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 
 interface Dimension {
   code: string;
+  label: string;
   categories: { code: string; label: string }[] | null;
 }
 
@@ -42,6 +43,7 @@ export function CategoryField({
   value,
   onChange,
   small = false,
+  disabled = false,
 }: {
   id: string;
   dimensions: Dimension[];
@@ -49,6 +51,7 @@ export function CategoryField({
   value: string;
   onChange: (value: string) => void;
   small?: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useI18n();
   const categories = dimensions.find((d) => d.code === dimension)?.categories;
@@ -57,6 +60,7 @@ export function CategoryField({
       <input
         id={id}
         required
+        disabled={disabled}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={`form-control ${small ? "form-control-sm" : ""}`}
@@ -67,6 +71,7 @@ export function CategoryField({
     <select
       id={id}
       required
+      disabled={disabled}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={`form-select ${small ? "form-select-sm" : ""}`}

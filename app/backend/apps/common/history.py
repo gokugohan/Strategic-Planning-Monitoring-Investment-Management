@@ -2,8 +2,10 @@
 
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
+
+from apps.rbac.scoping import is_hidden_from_donor
 
 from .models import AuditLog
 from .serializers import HistoryEntrySerializer
@@ -28,7 +30,10 @@ class HistoryMixin:
     @extend_schema(responses=HistoryEntrySerializer(many=True))
     @action(detail=True, methods=["get"])
     def history(self, request, pk=None):
-        return Response(HistoryEntrySerializer(history_for(self.get_object()), many=True).data)
+        record = self.get_object()
+        if is_hidden_from_donor(request.user, record):
+            raise PermissionDenied("Your role does not allow this action.")
+        return Response(HistoryEntrySerializer(history_for(record), many=True).data)
 
 
 def change_reason(request, *, required: bool, message: str = "") -> str:

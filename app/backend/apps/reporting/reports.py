@@ -21,6 +21,7 @@ from apps.indicators.progress import (
 from apps.planning.models import StrategicGoal
 from apps.proposals.models import ProjectProposal
 from apps.rbac.permissions import scope_queryset_to_user
+from apps.rbac.scoping import readable_values
 
 from .filters import as_of
 
@@ -61,7 +62,7 @@ def _indicators(user, filters):
     qs = scope_queryset_to_user(
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry", "goal")
-        .prefetch_related("values"),
+        .prefetch_related(readable_values(user)),
         user,
     )
     return _filtered(qs, filters, INDICATOR_FIELDS).order_by("code")
@@ -170,7 +171,9 @@ def _project_proposals(user, filters):
                 "ministry": p.ministry.name,
                 "status": inst.current_state.name if inst else None,
                 "estimated_cost": p.estimated_cost,
-                "priority_score": p.priority_score,
+                "priority_score": (
+                    None if user.reads_as_donor(p.ministry_id) else p.priority_score
+                ),
             }
         )
     return rows

@@ -10,6 +10,16 @@ covered by [operations.md](operations.md).
 - **New user.** Enter the e-mail address, name, ministry and roles, and a first
   password. The person must choose a new one at the first sign-in.
 - **Ministry.** Ministry roles work only in the ministry of the account.
+- **Funding sources.** A development partner sees only what the linked sources fund:
+  approved projects with a budget from them, those budget lines and their spending, the
+  documents attached to either, and the programmes, approved indicator values and goals
+  they serve. Scores, review comments, change histories, ceilings and the budget of other
+  sources stay hidden. Without a linked source the account sees no such data, and the
+  list shows a warning.
+- **Limited to municipality.** The person sees and changes only projects, budget lines
+  and spending of that municipality, the documents attached to them, and its indicator
+  values. A project without a municipality is not shown. National plans and figures can
+  be read but not changed. System administrators are never limited.
 - **Leaving.** Untick *May sign in*; do not delete the account. It ends every session at
   once and keeps the person's name in the records.
 - **Lost phone.** Use *Reset two-step sign-in*. The person sets it up again at the next
@@ -32,7 +42,8 @@ number of administrators (two or three are enough).
 | Financial officer | Allocations and spending; financial step of proposals |
 | Reviewer | Reviews proposals and indicator values of the ministry |
 | Approver | Approves proposals |
-| Development partner, Auditor | Read only; auditors also read the audit log |
+| Development partner | Reads what its funding sources pay for |
+| Auditor | Reads everything, with the audit log |
 
 **Administration → Roles & Permissions** shows and changes what each role may
 write. Every change needs a reason and is in the audit log. Some limits are fixed:

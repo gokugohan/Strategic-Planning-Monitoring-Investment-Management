@@ -5,6 +5,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.models import User
+from apps.budget.models import FundingSource
 from apps.common.uploads import check_upload
 from apps.rbac.models import Role
 
@@ -23,6 +24,10 @@ class AdminUserSerializer(serializers.ModelSerializer):
     roles = serializers.PrimaryKeyRelatedField(
         many=True, queryset=Role.objects.all(), required=False
     )
+    region_name = serializers.CharField(source="region.name", default=None, read_only=True)
+    funding_sources = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=FundingSource.objects.all(), required=False
+    )
     password = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
     class Meta:
@@ -34,6 +39,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "ministry",
             "ministry_name",
             "region",
+            "region_name",
+            "funding_sources",
             "roles",
             "role_codes",
             "is_active",
@@ -89,6 +96,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         password = validated_data.pop("password", "")
         roles = validated_data.pop("roles", [])
+        sources = validated_data.pop("funding_sources", [])
         user = User(**validated_data)
         if password:
             user.set_password(password)
@@ -97,12 +105,14 @@ class AdminUserSerializer(serializers.ModelSerializer):
             user.set_unusable_password()
         user.save()
         user.roles.set(roles)
+        user.funding_sources.set(sources)
         return user
 
     @transaction.atomic
     def update(self, instance, validated_data):
         password = validated_data.pop("password", None)
         roles = validated_data.pop("roles", None)
+        sources = validated_data.pop("funding_sources", None)
         for field, value in validated_data.items():
             setattr(instance, field, value)
         if password:
@@ -111,6 +121,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
         instance.save()
         if roles is not None:
             instance.roles.set(roles)
+        if sources is not None:
+            instance.funding_sources.set(sources)
         return instance
 
 

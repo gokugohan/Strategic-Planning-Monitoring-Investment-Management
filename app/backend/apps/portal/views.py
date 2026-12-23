@@ -42,7 +42,11 @@ class UserAdminViewSet(AdminViewSet):
     they made must keep naming them."""
 
     http_method_names = ["get", "post", "put", "patch", "head", "options"]
-    queryset = User.objects.select_related("ministry").prefetch_related("roles").order_by("email")
+    queryset = (
+        User.objects.select_related("ministry", "region")
+        .prefetch_related("roles", "funding_sources")
+        .order_by("email")
+    )
     serializer_class = AdminUserSerializer
     filterset_fields = ["is_active", "ministry"]
     search_fields = ["email", "full_name"]

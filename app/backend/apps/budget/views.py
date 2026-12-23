@@ -20,12 +20,18 @@ from .serializers import (
 
 
 class FundingSourceViewSet(viewsets.ReadOnlyModelViewSet):
-    """Global lookup — not ministry-scoped."""
+    """Global lookup, not ministry-scoped; a development partner sees its own."""
 
     queryset = FundingSource.objects.all()
     serializer_class = FundingSourceSerializer
     filterset_fields = ["source_type"]
     search_fields = ["name", "code"]
+
+    def get_queryset(self):
+        user, qs = self.request.user, super().get_queryset()
+        if user.is_donor and not user.has_national_scope and user.scope_ministry_id is None:
+            return qs.filter(donor_accounts=user)
+        return qs
 
 
 class BudgetCeilingViewSet(ScopedModelViewSet):
