@@ -41,6 +41,7 @@ export default function PortalSettingsPage() {
       const body = new FormData();
       for (const { name } of TEXTS) body.append(name, form[name] ?? "");
       body.append("maintenance_mode", form.maintenance_mode ? "True" : "False");
+      body.append("review_indicator_data", form.review_indicator_data ? "True" : "False");
       for (const [name, file] of Object.entries(images)) {
         if (file !== undefined) body.append(name, file ?? "");
       }
@@ -115,6 +116,19 @@ export default function PortalSettingsPage() {
           ))}
           {imageField("logo", t("Logo"), t("A square PNG, JPG or WebP image."))}
           {imageField("favicon", t("Browser icon"), t("32 × 32 or 64 × 64 pixels. Without one, the logo is used."))}
+          <div className="form-check form-switch mb-3">
+            <input
+              id="review"
+              type="checkbox"
+              role="switch"
+              className="form-check-input"
+              aria-describedby="review-help"
+              checked={form.review_indicator_data}
+              onChange={(e) => setForm({ ...form, review_indicator_data: e.target.checked })}
+            />
+            <label className="form-check-label" htmlFor="review">{t("Review indicator values")}</label>
+            <div id="review-help" className="form-text">{t("New and corrected values count only after a second person has approved them.")}</div>
+          </div>
           <div className="form-check form-switch">
             <input
               id="maintenance"

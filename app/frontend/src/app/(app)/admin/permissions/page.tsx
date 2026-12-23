@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 
 type Scope = "ministry" | "national";
 type Rule = { actions: string; scope: Scope; own_only: boolean };
-type Cell = Rule & { default: Rule; scopes: Scope[]; blocked: string };
+type Cell = Rule & { default: Rule; scopes: Scope[]; blocked: string; edit_only: boolean };
 type Role = {
   code: string;
   name: string;
@@ -26,6 +26,7 @@ const RESOURCES: { key: Resource; label: string; help: string }[] = [
   { key: "goal_monitoring", label: "Goal monitoring", help: "Milestones and progress updates of goals" },
   { key: "indicator", label: "Indicators", help: "Definitions, baselines and targets" },
   { key: "indicator_value", label: "Indicator values", help: "Data entry, import and offline collection" },
+  { key: "indicator_review", label: "Review of indicator values", help: "Approving or returning values that others entered" },
   { key: "reporting_period", label: "Reporting periods", help: "Due dates, locks and edit grants" },
   { key: "proposal", label: "Project proposals", help: "Writing proposals, not approving them" },
   { key: "project_monitoring", label: "Project monitoring", help: "Dates, milestones and progress reports" },
@@ -252,7 +253,7 @@ export default function PermissionsPage() {
                                 className="form-check-input"
                                 aria-label={`${t(a.label)}: ${t(label)}`}
                                 checked={rule.actions.includes(a.code)}
-                                disabled={fixed}
+                                disabled={fixed || (cell.edit_only && a.code !== "E")}
                                 onChange={() => toggle(key, rule, a.code)}
                               />
                             </td>
