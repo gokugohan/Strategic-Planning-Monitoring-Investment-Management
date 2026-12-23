@@ -44,6 +44,9 @@ class ProjectSerializer(serializers.ModelSerializer):
     allocated = serializers.DecimalField(
         max_digits=18, decimal_places=2, read_only=True, source="allocated_total"
     )
+    committed = serializers.DecimalField(
+        max_digits=18, decimal_places=2, read_only=True, source="committed_total"
+    )
     spent = serializers.DecimalField(
         max_digits=18, decimal_places=2, read_only=True, source="spent_total"
     )
@@ -66,6 +69,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             "longitude",
             "estimated_cost",
             "allocated",
+            "committed",
             "spent",
             "financial_progress",
             "stage",

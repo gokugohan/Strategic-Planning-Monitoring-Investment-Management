@@ -7,7 +7,8 @@ from rest_framework.validators import UniqueTogetherValidator
 
 from apps.common.fields import FISCAL_YEAR, POSITIVE_AMOUNT, ZERO_OR_MORE
 
-from .models import BudgetAllocation, BudgetCeiling, Expenditure, FundingSource
+from .models import BudgetAllocation, BudgetCeiling, Commitment, Expenditure, FundingSource
+from .totals import available, paid
 
 
 class FundingSourceSerializer(serializers.ModelSerializer):
@@ -36,42 +37,100 @@ class BudgetCeilingSerializer(serializers.ModelSerializer):
         ]
 
 
-class ExpenditureSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Expenditure
-        fields = ["id", "allocation", "date", "amount", "description", "recorded_by", "created_at"]
-        read_only_fields = ["recorded_by", "created_at"]
-        extra_kwargs = {"amount": POSITIVE_AMOUNT}
+class _OfAllocation(serializers.ModelSerializer):
+    """A commitment or payment stays with its allocation: the right year, not in
+    the future, and never more than what remains."""
 
     def validate_allocation(self, allocation):
         if self.instance is not None and allocation != self.instance.allocation:
             raise serializers.ValidationError("Cannot be moved to another allocation.")
         return allocation
 
-    def validate(self, attrs):
-        """Spending stays inside its allocation: the right year, not in the
-        future, and never more than was allocated."""
+    def locked_allocation(self, attrs):
+        """Locked, so two records entered at once are checked in turn."""
         allocation = attrs.get("allocation") or self.instance.allocation
-        # Locked, so two payments entered at once are checked in turn.
-        allocation = BudgetAllocation.objects.select_for_update().get(pk=allocation.pk)
+        return BudgetAllocation.objects.select_for_update().get(pk=allocation.pk)
+
+    def check_date(self, attrs, allocation, future_message):
         day = attrs.get("date")
         if day and day > date.today():
-            raise serializers.ValidationError(
-                {"date": ["Spending cannot be dated in the future."]}
-            )
+            raise serializers.ValidationError({"date": [future_message]})
         if day and day.year < allocation.fiscal_year:
             raise serializers.ValidationError(
                 {"date": ["The date is before the fiscal year of the allocation."]}
             )
+
+
+class CommitmentSerializer(_OfAllocation):
+    paid = serializers.SerializerMethodField()
+    open = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Commitment
+        fields = [
+            "id", "allocation", "stage", "date", "amount", "description", "reference",
+            "paid", "open", "recorded_by", "created_at",
+        ]
+        read_only_fields = ["recorded_by", "created_at"]
+        extra_kwargs = {"amount": POSITIVE_AMOUNT}
+
+    def _paid(self, obj) -> Decimal:
+        return sum((p.amount for p in obj.payments.all()), Decimal("0"))
+
+    def get_paid(self, obj) -> str:
+        return str(self._paid(obj))
+
+    def get_open(self, obj) -> str:
+        return str(obj.amount - self._paid(obj))
+
+    def validate(self, attrs):
+        allocation = self.locked_allocation(attrs)
+        self.check_date(attrs, allocation, "A commitment cannot be dated in the future.")
         if "amount" in attrs:
-            others = allocation.expenditures.all()
+            before = Decimal("0")
             if self.instance is not None:
-                others = others.exclude(pk=self.instance.pk)
-            spent = others.aggregate(total=Sum("amount"))["total"] or 0
-            if spent + attrs["amount"] > allocation.amount:
+                before = self.instance.amount
+                if attrs["amount"] < paid(self.instance):
+                    raise serializers.ValidationError(
+                        {"amount": ["More than this has already been paid."]}
+                    )
+            if attrs["amount"] - before > max(available(allocation), 0):
                 raise serializers.ValidationError(
                     {"amount": ["This is more than what remains of the allocation."]}
                 )
+        return attrs
+
+
+class ExpenditureSerializer(_OfAllocation):
+    class Meta:
+        model = Expenditure
+        fields = [
+            "id", "allocation", "commitment", "date", "amount", "description",
+            "recorded_by", "created_at",
+        ]
+        read_only_fields = ["recorded_by", "created_at"]
+        extra_kwargs = {"amount": POSITIVE_AMOUNT}
+
+    def validate(self, attrs):
+        allocation = self.locked_allocation(attrs)
+        self.check_date(attrs, allocation, "Spending cannot be dated in the future.")
+        commitment = attrs.get("commitment", getattr(self.instance, "commitment", None))
+        if commitment and commitment.allocation_id != allocation.pk:
+            raise serializers.ValidationError(
+                {"commitment": ["This commitment belongs to another allocation."]}
+            )
+        if "amount" in attrs or "commitment" in attrs:
+            amount = attrs.get("amount", getattr(self.instance, "amount", None))
+            left, message = (
+                (commitment.amount - paid(commitment), "This is more than what remains of the commitment.")
+                if commitment
+                else (available(allocation), "This is more than what remains of the allocation.")
+            )
+            # What this payment already takes from the same place is its own.
+            if self.instance is not None and self.instance.commitment == commitment:
+                left += self.instance.amount
+            if amount > left:
+                raise serializers.ValidationError({"amount": [message]})
         return attrs
 
 
@@ -81,6 +140,7 @@ class BudgetAllocationSerializer(serializers.ModelSerializer):
     program_title = serializers.CharField(source="program.title", default=None, read_only=True)
     proposal_code = serializers.CharField(source="proposal.code", default=None, read_only=True)
     spent = serializers.SerializerMethodField()
+    committed = serializers.SerializerMethodField()
     remaining = serializers.SerializerMethodField()
     execution_rate = serializers.SerializerMethodField()
 
@@ -100,6 +160,7 @@ class BudgetAllocationSerializer(serializers.ModelSerializer):
             "proposal",
             "proposal_code",
             "spent",
+            "committed",
             "remaining",
             "execution_rate",
             "created_by",
@@ -137,6 +198,10 @@ class BudgetAllocationSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"amount": ["More than this has already been spent."]}
                 )
+            if attrs["amount"] < self._spent(self.instance) + self._committed(self.instance):
+                raise serializers.ValidationError(
+                    {"amount": ["More than this has already been spent or committed."]}
+                )
         if changed("amount", "ministry", "fiscal_year"):
             # Locked, so two allocations entered at once are checked in turn.
             ceiling = (
@@ -158,11 +223,21 @@ class BudgetAllocationSerializer(serializers.ModelSerializer):
     def _spent(self, obj) -> Decimal:
         return sum((e.amount for e in obj.expenditures.all()), Decimal("0"))
 
+    def _committed(self, obj) -> Decimal:
+        """The part of the commitments not paid yet."""
+        total = sum((c.amount for c in obj.commitments.all()), Decimal("0"))
+        return total - sum(
+            (e.amount for e in obj.expenditures.all() if e.commitment_id), Decimal("0")
+        )
+
+    def get_committed(self, obj) -> str:
+        return str(self._committed(obj))
+
     def get_spent(self, obj) -> str:
         return str(self._spent(obj))
 
     def get_remaining(self, obj) -> str:
-        return str(obj.amount - self._spent(obj))
+        return str(obj.amount - self._spent(obj) - self._committed(obj))
 
     def get_execution_rate(self, obj) -> float | None:
         if not obj.amount:

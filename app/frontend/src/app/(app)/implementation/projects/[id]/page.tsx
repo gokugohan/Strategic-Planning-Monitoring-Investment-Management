@@ -193,6 +193,8 @@ export default function ProjectDetailPage() {
                 <dd className="col-6 text-end">{money(project.estimated_cost)}</dd>
                 <dt className="col-6 fw-normal text-secondary">{t("Allocated")}</dt>
                 <dd className="col-6 text-end">{money(project.allocated)}</dd>
+                <dt className="col-6 fw-normal text-secondary">{t("Committed, not yet paid")}</dt>
+                <dd className="col-6 text-end">{money(project.committed)}</dd>
                 <dt className="col-6 fw-normal text-secondary">{t("Spent (actual cost)")}</dt>
                 <dd className="col-6 text-end fw-semibold">{money(project.spent)}</dd>
               </dl>
