@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from apps.notifications.services import notify
 from apps.proposals.models import ProjectProposal
-from apps.rbac.scoping import scope_queryset_to_user
+from apps.rbac.scoping import reviewable_proposals
 from apps.workflow.engine import allowed_roles, next_steps
 from apps.workflow.models import WorkflowInstance
 
@@ -19,7 +19,7 @@ def _can_act(instance, proposal):
     roles = {r for t in next_steps(instance) for r in allowed_roles(t)}
     mine = ProjectProposal.objects.filter(pk=proposal.pk)
     people = User.objects.filter(is_active=True, roles__code__in=roles).distinct()
-    return {u for u in people if scope_queryset_to_user(mine, u).exists()}
+    return {u for u in people if reviewable_proposals(mine, u).exists()}
 
 
 @shared_task
