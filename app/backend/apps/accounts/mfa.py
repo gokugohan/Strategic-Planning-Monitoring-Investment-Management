@@ -4,8 +4,8 @@ TOTP is implemented with the standard library (HMAC-SHA1, 30-second steps,
 6 digits), the parameters every authenticator app (Google/Microsoft
 Authenticator, Authy, FreeOTP) uses by default.
 
-Policy: 2FA is required for system administrators and superusers (unless
-MFA_REQUIRED_FOR_ADMINS=false), optional for everyone else. A user who must have 2FA but has not enrolled is sent through
+Policy: 2FA is required for system administrators, superusers and the roles in
+MFA_REQUIRED_ROLES (unless MFA_REQUIRED_FOR_ADMINS=false), optional for everyone else. A user who must have 2FA but has not enrolled is sent through
 enrolment at login before any session is issued.
 """
 
@@ -23,6 +23,8 @@ from django.core import signing
 from django.db import transaction
 from django.utils import timezone
 
+from .notices import security_notice
+
 STEP_SECONDS = 30
 DIGITS = 6
 VALID_WINDOW = 1  # accept one step either side for clock drift
@@ -30,8 +32,6 @@ ISSUER = "SPIMIS"
 RECOVERY_CODE_COUNT = 10
 PENDING_TOKEN_MAX_AGE = 5 * 60
 _PENDING_SALT = "spimis.accounts.mfa.pending"
-
-MFA_REQUIRED_ROLES = {"system_admin"}
 
 
 # ---------------------------------------------------------------------------
@@ -42,7 +42,7 @@ MFA_REQUIRED_ROLES = {"system_admin"}
 def mfa_required_for(user) -> bool:
     if not settings.MFA_REQUIRED_FOR_ADMINS:
         return False
-    return bool(user.is_superuser or (user.role_codes & MFA_REQUIRED_ROLES))
+    return bool(user.is_superuser or (user.role_codes & {"system_admin", *settings.MFA_REQUIRED_ROLES}))
 
 
 # ---------------------------------------------------------------------------
@@ -135,6 +135,8 @@ def use_recovery_code(user, code: str) -> bool:
             won = type(rc).objects.filter(pk=rc.pk, used_at__isnull=True).update(
                 used_at=timezone.now()
             )
+            if won:
+                security_notice(user, "recovery_code_used")
             return bool(won)
     return False
 

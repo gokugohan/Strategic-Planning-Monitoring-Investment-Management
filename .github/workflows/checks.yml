@@ -50,6 +50,8 @@ jobs:
       # has no fixed release yet (December 2026). Remove when Pillow is updated.
       - name: Known vulnerabilities
         run: $RUN sh -c "pip install -q pip-audit==2.10.1 && pip-audit --ignore-vuln CVE-2026-137940"
+      - name: Insecure code
+        run: $RUN sh -c "pip install -q bandit==1.9.4 && bandit -q -ll -r apps config -x '*/test_*.py,*/tests.py'"
       - name: Production image
         run: docker build --target prod app/backend
 
