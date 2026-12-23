@@ -1,6 +1,6 @@
 // Google satellite-with-labels ("hybrid") basemap through the licensed Google
-// Map Tiles API. Needs NEXT_PUBLIC_GOOGLE_MAPS_API_KEY; without it the map
-// uses the street map only. Google's terms require the "Google Maps"
+// Map Tiles API. Optional: needs NEXT_PUBLIC_GOOGLE_MAPS_API_KEY; without
+// it the map page uses Google's public tile server. Google's terms require the "Google Maps"
 // attribution and the copyright line for the area in view, both kept up to
 // date here.
 import type * as Leaflet from "leaflet";
