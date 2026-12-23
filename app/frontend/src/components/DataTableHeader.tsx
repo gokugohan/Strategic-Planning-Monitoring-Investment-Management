@@ -21,7 +21,7 @@ export function DataTableHeader({
   return (
     <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
       <div className="d-flex align-items-center mb-2 mb-md-0">
-        <span className="me-2 text-secondary small">Show</span>
+        <span className="me-2 text-secondary small">{t("table.show")}</span>
         <select
           className="form-select form-select-sm d-inline-block w-auto"
           value={pageSize}
@@ -35,15 +35,15 @@ export function DataTableHeader({
           <option value={50}>50</option>
           <option value={75}>75</option>
           <option value={100}>100</option>
-          <option value="all">All</option>
+          <option value="all">{t("table.all")}</option>
         </select>
-        <span className="ms-2 text-secondary small">entries</span>
+        <span className="ms-2 text-secondary small">{t("table.entries")}</span>
       </div>
       
       <div className="d-flex flex-column flex-md-row align-items-md-center gap-2">
         {children}
         <div className="d-flex align-items-center">
-          <span className="me-2 text-secondary small">Search:</span>
+          <span className="me-2 text-secondary small">{t("table.search")}</span>
           <input
             type="search"
             className="form-control form-control-sm"

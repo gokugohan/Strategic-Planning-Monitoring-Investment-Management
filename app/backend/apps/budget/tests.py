@@ -13,8 +13,8 @@ def gov_source(db):
 
 
 @pytest.mark.django_db
-def test_create_allocation_sets_created_by(api_client, planner_user, ministries, gov_source):
-    api_client.force_authenticate(planner_user)
+def test_create_allocation_sets_created_by(api_client, finance_user, ministries, gov_source):
+    api_client.force_authenticate(finance_user)
     resp = api_client.post(
         "/api/budget-allocations/",
         {
@@ -28,7 +28,7 @@ def test_create_allocation_sets_created_by(api_client, planner_user, ministries,
     )
     assert resp.status_code == 201, resp.data
     alloc = BudgetAllocation.objects.get(id=resp.data["id"])
-    assert alloc.created_by == planner_user
+    assert alloc.created_by == finance_user
     assert resp.data["spent"] == "0"
     assert resp.data["execution_rate"] == 0.0
 

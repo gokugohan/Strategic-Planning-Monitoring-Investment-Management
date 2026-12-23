@@ -2,6 +2,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -31,6 +32,8 @@ THIRD_PARTY_APPS = [
     "django_filters",
     "drf_spectacular",
     "django_celery_beat",
+    # Revocable refresh tokens: logout / password change invalidate sessions.
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 LOCAL_APPS = [
@@ -49,6 +52,7 @@ LOCAL_APPS = [
     "apps.notifications",
     "apps.portal",
     "apps.admin_tools",
+    "apps.backups",
 ]
 
 MIDDLEWARE = [
@@ -135,7 +139,7 @@ LANGUAGES = [
 LOCALE_PATHS = [BASE_DIR / "locale"]
 
 # ---------------------------------------------------------------------------
-# Static / media / object storage (MinIO / S3-compatible for documents)
+# Static / media / object storage (SeaweedFS / any S3-compatible store for documents)
 # ---------------------------------------------------------------------------
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
@@ -143,9 +147,32 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 S3_BUCKET = env("S3_BUCKET", default="spimis-documents")
-S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://minio:9000")
-S3_ACCESS_KEY = env("MINIO_ROOT_USER", default="spimis")
-S3_SECRET_KEY = env("MINIO_ROOT_PASSWORD", default="spimis-secret")
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://seaweedfs:8333")
+S3_ACCESS_KEY = env("S3_ACCESS_KEY", default="spimis")
+S3_SECRET_KEY = env("S3_SECRET_KEY", default="spimis-secret")
+
+# Automated backups (apps.backups): database dump + document copies under
+# BACKUP_DIR, which should be separate (and ideally off-site) storage.
+BACKUP_DIR = env("BACKUP_DIR", default="/backups")
+BACKUP_HOUR = env.int("BACKUP_HOUR", default=1)  # local time (TIME_ZONE)
+BACKUP_MINUTE = env.int("BACKUP_MINUTE", default=30)
+BACKUP_KEEP_DAILY = env.int("BACKUP_KEEP_DAILY", default=14)
+BACKUP_KEEP_WEEKLY = env.int("BACKUP_KEEP_WEEKLY", default=8)
+BACKUP_KEEP_MONTHLY = env.int("BACKUP_KEEP_MONTHLY", default=12)
+BACKUP_TIMEOUT = env.int("BACKUP_TIMEOUT", default=3600)  # seconds per dump or restore
+BACKUP_MAX_AGE_HOURS = env.int("BACKUP_MAX_AGE_HOURS", default=26)  # older = unhealthy
+
+# Uploaded documents: size limit and allowed file types (evidence, reports, maps).
+DOCUMENT_MAX_UPLOAD_MB = env.int("DOCUMENT_MAX_UPLOAD_MB", default=25)
+DOCUMENT_ALLOWED_EXTENSIONS = set(
+    env.list(
+        "DOCUMENT_ALLOWED_EXTENSIONS",
+        default=[
+            "pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "odt", "ods",
+            "txt", "png", "jpg", "jpeg", "geojson", "kml", "kmz", "zip",
+        ],
+    )
+)
 
 STORAGES = {
     "default": {
@@ -156,7 +183,7 @@ STORAGES = {
             "access_key": S3_ACCESS_KEY,
             "secret_key": S3_SECRET_KEY,
             "region_name": "us-east-1",
-            "addressing_style": "path",  # MinIO requires path-style addressing
+            "addressing_style": "path",  # self-hosted S3 stores use path-style addressing
             "file_overwrite": False,
             "querystring_auth": True,       # signed URLs — documents are not public
             "querystring_expire": 3600,     # URL expires after 1 hour
@@ -174,9 +201,15 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # httpOnly cookie (browser) or Bearer header (API clients)
+        "apps.accounts.cookies.JWTCookieAuthentication",
     ),
-    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    # Any authenticated user with an internal role; public_user gets nothing
+    # here (public dashboards will have their own endpoints).
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+        "apps.rbac.access.HasInternalAccess",
+    ),
     "DEFAULT_FILTER_BACKENDS": (
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
@@ -185,7 +218,8 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "apps.common.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": 10,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    # Rate-limit anonymous callers (e.g. login brute-force protection).
+    # Reverse proxies in front of Django; used to find the real client address.
+    "NUM_PROXIES": env.int("TRUSTED_PROXY_COUNT", default=0),
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
@@ -193,14 +227,30 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "30/min",   # 30 requests / minute for unauthenticated callers
         "user": "300/min",  # 300 requests / minute for authenticated users
+        # Per address, and an office may share one (see accounts/throttles.py).
+        "portal_settings": env("PORTAL_SETTINGS_RATE", default="600/min"),
+        "sign_in": env("SIGN_IN_RATE", default="120/min"),
+        "failed_sign_in": env("FAILED_SIGN_IN_RATE", default="100/hour"),
     },
 }
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
+    # Short-lived access token; the browser renews it silently via the
+    # httpOnly refresh cookie.
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
 }
+
+# Account lockout: after this many consecutive failed logins for one email,
+# that account is locked for ACCOUNT_LOCKOUT_SECONDS (counts kept in the cache).
+ACCOUNT_LOCKOUT_MAX_ATTEMPTS = env.int("ACCOUNT_LOCKOUT_MAX_ATTEMPTS", default=5)
+ACCOUNT_LOCKOUT_SECONDS = env.int("ACCOUNT_LOCKOUT_SECONDS", default=15 * 60)
+
+# Two-factor authentication is mandatory for system administrators unless this
+# is set to false (e.g. a local demo). Other users can always opt in.
+MFA_REQUIRED_FOR_ADMINS = env.bool("MFA_REQUIRED_FOR_ADMINS", default=True)
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",
@@ -214,8 +264,25 @@ SPECTACULAR_SETTINGS = {
 # ---------------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:3000"])
 CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", default=False)
+# Session cookies are sent cross-origin (frontend :3000 -> API :8001), so CORS
+# must allow credentials and therefore list origins explicitly.
+CORS_ALLOW_CREDENTIALS = True
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=CORS_ALLOWED_ORIGINS)
+# Optional parent domain for the session cookies, e.g. ".spimis.gov.tl" when the
+# frontend and API are on different subdomains.
+AUTH_COOKIE_DOMAIN = env("AUTH_COOKIE_DOMAIN", default=None)
 
 REDIS_URL = env("REDIS_URL", default="redis://redis:6379/0")
+
+# Shared cache (Redis) so rate limits and login lockout are enforced across all
+# gunicorn workers and containers, not per process.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("CACHE_URL", default=REDIS_URL.rsplit("/", 1)[0] + "/1"),
+        "KEY_PREFIX": "spimis",
+    }
+}
 
 # ---------------------------------------------------------------------------
 # Email (notifications). Console backend in dev; configure SMTP via env in prod.
@@ -236,16 +303,23 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # is admin-configurable and there is no pickle file committed to the repo.
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
+# The only place schedules are defined. Use fixed clock times (crontab), not
+# intervals: an interval starts over whenever beat restarts, so it may never fire.
 CELERY_BEAT_SCHEDULE = {
-    # Weekly email digest of indicator progress to national planners.
+    # Monday 07:00: email digest of indicator progress to national planners.
     "weekly-indicator-progress-email": {
         "task": "apps.reporting.tasks.email_progress_report",
-        "schedule": 604800,  # every 7 days (seconds)
+        "schedule": crontab(day_of_week=1, hour=7, minute=0),
     },
-    # Daily check for proposals stuck in review for more than 7 days.
+    # Daily 07:00: proposals stuck in review for more than 7 days.
     "daily-stalled-proposal-reminders": {
         "task": "apps.proposals.tasks.remind_stalled_proposals",
-        "schedule": 86400,   # every 24 hours (seconds)
+        "schedule": crontab(hour=7, minute=0),
         "kwargs": {"days": 7},
+    },
+    # Nightly backup of the database and documents.
+    "nightly-backup": {
+        "task": "apps.backups.tasks.scheduled_backup",
+        "schedule": crontab(hour=BACKUP_HOUR, minute=BACKUP_MINUTE),
     },
 }

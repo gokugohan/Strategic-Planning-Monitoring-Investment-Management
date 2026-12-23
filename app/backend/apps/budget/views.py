@@ -1,7 +1,7 @@
 from collections import defaultdict
 from decimal import Decimal
 
-from django.db.models import DecimalField, Sum
+from django.db.models import DecimalField, Q, Sum
 from django.db.models.functions import Coalesce
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
@@ -29,12 +29,14 @@ class FundingSourceViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class BudgetCeilingViewSet(ScopedModelViewSet):
+    matrix_resource = "budget_config"
     queryset = BudgetCeiling.objects.select_related("ministry").all()
     serializer_class = BudgetCeilingSerializer
     filterset_fields = ["ministry", "fiscal_year"]
 
 
 class BudgetAllocationViewSet(ScopedModelViewSet):
+    matrix_resource = "budget_entry"
     queryset = (
         BudgetAllocation.objects.select_related("ministry", "funding_source", "program", "proposal")
         .prefetch_related("expenditures")
@@ -46,7 +48,7 @@ class BudgetAllocationViewSet(ScopedModelViewSet):
     ordering_fields = ["fiscal_year", "amount", "created_at"]
 
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        self.scoped_save(serializer, created_by=self.request.user)
 
     @extend_schema(responses={200: dict})
     @action(detail=False, methods=["get"])
@@ -63,7 +65,11 @@ class BudgetAllocationViewSet(ScopedModelViewSet):
             .select_related("ministry")
             .annotate(
                 spent_sum=Coalesce(
-                    Sum("expenditures__amount"), Decimal("0"), output_field=DecimalField()
+                    Sum(
+                        "expenditures__amount", filter=Q(expenditures__is_deleted=False)
+                    ),
+                    Decimal("0"),
+                    output_field=DecimalField(),
                 )
             )
         )
@@ -99,10 +105,11 @@ class BudgetAllocationViewSet(ScopedModelViewSet):
 
 
 class ExpenditureViewSet(ScopedModelViewSet):
+    matrix_resource = "budget_entry"
     ministry_scope_field = "allocation__ministry"
     queryset = Expenditure.objects.select_related("allocation", "allocation__ministry").all()
     serializer_class = ExpenditureSerializer
     filterset_fields = ["allocation"]
 
     def perform_create(self, serializer):
-        serializer.save(recorded_by=self.request.user)
+        self.scoped_save(serializer, recorded_by=self.request.user)

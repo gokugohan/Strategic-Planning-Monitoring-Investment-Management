@@ -1,55 +1,71 @@
-from decimal import Decimal
-
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import api_view, parser_classes, permission_classes
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.history import HistoryMixin, change_reason
 from apps.indicators.models import Indicator
-from apps.rbac.permissions import ScopedModelViewSet, scope_queryset_to_user
+from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.rbac.matrix import CREATE, DELETE, EDIT
+from apps.rbac.permissions import (
+    HasInternalAccess,
+    ScopedModelViewSet,
+    assert_can_write_ministry,
+    scope_queryset_to_user,
+)
 
 from .collection import build_template_xlsx, parse_upload, to_int
+from .cross_cutting import cross_cutting_dashboard
 from .models import IndicatorValue
+from .periods import assert_period_open
 from .serializers import IndicatorValueSerializer
 
 
-class IndicatorValueViewSet(ScopedModelViewSet):
+class IndicatorValueViewSet(HistoryMixin, ScopedModelViewSet):
     ministry_scope_field = "indicator__ministry"
+    matrix_resource = "indicator_value"
     queryset = IndicatorValue.objects.select_related("indicator", "indicator__ministry").all()
     serializer_class = IndicatorValueSerializer
     filterset_fields = ["indicator", "period_year", "period_quarter", "dimension"]
     ordering_fields = ["period_year", "period_quarter"]
 
     def perform_create(self, serializer):
-        serializer.save(recorded_by=self.request.user)
+        data = serializer.validated_data
+        assert_period_open(
+            self.request.user,
+            CREATE,
+            data["indicator"],
+            data["period_year"],
+            data.get("period_quarter"),
+        )
+        self.scoped_save(serializer, recorded_by=self.request.user)
 
+    def perform_update(self, serializer):
+        self._assert_open(EDIT, serializer.instance)
+        serializer.instance._change_reason = change_reason(
+            self.request, required=True, message="Say why this recorded value is being changed."
+        )
+        self.scoped_save(serializer)
 
-def _progress_pct(indicator, actual):
-    """Progress toward target, accounting for direction. Clamped to 0–100."""
-    baseline = indicator.baseline_value
-    target = indicator.target_value
-    if actual is None or baseline is None or target is None:
-        return None
-    actual = Decimal(actual)
-    if indicator.direction == "increase":
-        denom = target - baseline
-        numerator = actual - baseline
-    elif indicator.direction == "decrease":
-        denom = baseline - target
-        numerator = baseline - actual
-    else:
-        return None
-    if denom == 0:
-        return None
-    pct = float(numerator / denom * 100)
-    return round(max(0.0, min(pct, 100.0)), 1)
+    def _assert_open(self, action, value):
+        assert_period_open(
+            self.request.user, action, value.indicator, value.period_year, value.period_quarter
+        )
+
+    def perform_destroy(self, instance):
+        self._assert_open(DELETE, instance)
+        instance._change_reason = change_reason(
+            self.request, required=True, message="Say why this recorded value is being deleted."
+        )
+        instance.delete()
 
 
 @extend_schema(responses={200: dict})
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def me_progress(request):
     """Baseline vs target vs latest actual + progress per indicator (M&E),
     scoped to the caller's ministry."""
@@ -59,16 +75,7 @@ def me_progress(request):
 
     rows = []
     for ind in indicators:
-        totals = sorted(
-            (v for v in ind.values.all() if v.dimension == ""),
-            key=lambda v: (v.period_year, v.period_quarter or 0),
-        )
-        latest = totals[-1] if totals else None
-        latest_period = None
-        if latest:
-            latest_period = f"{latest.period_year}" + (
-                f" Q{latest.period_quarter}" if latest.period_quarter else ""
-            )
+        latest = latest_total(ind, ind.values.all())
         rows.append(
             {
                 "id": ind.id,
@@ -81,8 +88,8 @@ def me_progress(request):
                 ),
                 "target_value": str(ind.target_value) if ind.target_value is not None else None,
                 "latest_value": str(latest.value) if latest else None,
-                "latest_period": latest_period,
-                "progress_pct": _progress_pct(ind, latest.value if latest else None),
+                "latest_period": period_label(latest) if latest else None,
+                "progress_pct": progress_pct(ind, latest.value if latest else None),
                 "disaggregations": ind.disaggregations or [],
             }
         )
@@ -100,8 +107,17 @@ def _ingest(record_data, user, source, client_uuid=None):
     if not serializer.is_valid():
         return {"status": "error", "errors": serializer.errors}
     indicator = serializer.validated_data["indicator"]
-    if not scope_queryset_to_user(Indicator.objects.filter(pk=indicator.pk), user).exists():
-        return {"status": "error", "errors": {"indicator": ["Outside your ministry scope."]}}
+    try:
+        assert_can_write_ministry(user, "indicator_value", CREATE, indicator.ministry_id)
+        assert_period_open(
+            user,
+            CREATE,
+            indicator,
+            serializer.validated_data["period_year"],
+            serializer.validated_data.get("period_quarter"),
+        )
+    except PermissionDenied as exc:
+        return {"status": "error", "errors": {"indicator": [str(exc.detail)]}}
     obj = serializer.save(recorded_by=user, source=source, client_uuid=client_uuid)
     return {"status": "created", "id": obj.id}
 
@@ -111,7 +127,7 @@ _RECORD_FIELDS = ["indicator", "period_year", "period_quarter", "dimension", "ca
 
 @extend_schema(request={"application/json": dict}, responses={200: dict})
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def sync(request):
     """Idempotent batch upsert for offline-collected values. Each record may carry
     a ``client_uuid``; re-syncing the same uuid is a no-op ('duplicate')."""
@@ -140,7 +156,7 @@ def sync(request):
 @extend_schema(request=None, responses={200: dict})
 @api_view(["POST"])
 @parser_classes([MultiPartParser, FormParser])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def import_values(request):
     """Bulk import indicator values from an uploaded .xlsx or .csv file."""
     upload = request.FILES.get("file")
@@ -183,7 +199,7 @@ def import_values(request):
 
 @extend_schema(responses={200: bytes})
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasInternalAccess])
 def import_template(request):
     """Download the .xlsx template for bulk indicator-value import."""
     response = HttpResponse(
@@ -192,3 +208,11 @@ def import_template(request):
     )
     response["Content-Disposition"] = 'attachment; filename="indicator_values_template.xlsx"'
     return response
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, HasInternalAccess])
+def dashboard_cross_cutting(request):
+    """Cross-cutting dashboard: indicators by sex, disability and municipality."""
+    return Response(cross_cutting_dashboard(request.user))

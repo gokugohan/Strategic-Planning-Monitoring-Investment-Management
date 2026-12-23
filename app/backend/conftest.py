@@ -71,3 +71,27 @@ def planner_user(db, seeded_roles, ministries):
     )
     user.roles.add(Role.objects.get(code="sector_planner"))
     return user
+
+
+def _role_user(email, role, ministry):
+    user = User.objects.create_user(email=email, password="pass12345", ministry=ministry)
+    user.roles.add(Role.objects.get(code=role))
+    return user
+
+
+@pytest.fixture
+def finance_user(db, seeded_roles, ministries):
+    """Financial officer (MPIE): manages budget allocations and expenditures."""
+    return _role_user("finance@test.tl", "financial_officer", ministries["mpie"])
+
+
+@pytest.fixture
+def data_user(db, seeded_roles, ministries):
+    """Data provider (MPIE): enters indicator values."""
+    return _role_user("data@test.tl", "data_provider", ministries["mpie"])
+
+
+@pytest.fixture
+def me_user(db, seeded_roles, ministries):
+    """M&E officer (MPIE): defines indicators."""
+    return _role_user("me@test.tl", "me_officer", ministries["mpie"])

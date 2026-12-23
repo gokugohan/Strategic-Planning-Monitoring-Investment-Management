@@ -1,3 +1,5 @@
+from django.contrib.auth.password_validation import validate_password as django_validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.accounts.models import User
@@ -36,11 +38,20 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "is_superuser",
             "password",
             "created_at",
+            "mfa_enabled",
         ]
-        read_only_fields = ["role_codes", "ministry_name", "created_at"]
+        read_only_fields = ["role_codes", "ministry_name", "created_at", "mfa_enabled"]
 
     def get_role_codes(self, obj):
         return sorted(obj.role_codes)
+
+    def validate_password(self, value):
+        if value:
+            try:
+                django_validate_password(value, user=self.instance)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError(list(exc.messages)) from exc
+        return value
 
     def create(self, validated_data):
         password = validated_data.pop("password", "")

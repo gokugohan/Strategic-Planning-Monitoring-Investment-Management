@@ -33,7 +33,7 @@ SPIMIS uses a decoupled frontend-backend architecture:
 - **Frontend**: Next.js (TypeScript) providing a highly responsive, modern single-page dashboard experience. Styled with custom Bootstrap and tailored aesthetics.
 - **Backend**: Python-based Django and Django Rest Framework (DRF) serving REST APIs.
 - **Database**: PostgreSQL (with PostGIS for future geospatial mapping).
-- **Caching & Storage**: Redis for high-performance caching, and MinIO for S3-compatible document/attachment storage.
+- **Caching & Storage**: Redis for high-performance caching, and SeaweedFS for S3-compatible document/attachment storage (access keys required, no anonymous access).
 - **Infrastructure**: Fully Dockerized for seamless local development and production deployments.
 
 ## 💻 Getting Started
@@ -98,6 +98,31 @@ Once the backend is up and running, you need to apply database migrations and cr
 4. Create a superuser: `python manage.py createsuperuser` and follow the prompts.
 
 Your SPIMIS instance should now be fully operational on Railway!
+
+## 💾 Backup and Recovery
+
+A nightly job (01:30 Dili time, `BACKUP_HOUR` / `BACKUP_MINUTE`) dumps the database, copies new documents from the object store, writes a checksum manifest and checks that the result can be read back. Administrators see the history under **Administration → Backups** and are notified by e-mail when a run fails.
+
+* **Requirements:** the Celery `worker` and `beat` services must be running, and `BACKUP_DIR` (default `/backups`) must be persistent storage mounted in both `backend` and `worker`.
+* **Production:** mount separate, encrypted, off-site storage there. Backups on the same disk as the database do not survive losing that disk, and the files are not encrypted by the application.
+* **Kept:** every backup from the last 24 hours, then the newest of each of the last 14 days, 8 weeks and 12 months (`BACKUP_KEEP_*`).
+
+Run these from `app/infra`:
+
+```bash
+# List the backups on disk and whether each is intact
+docker compose run --rm backend python manage.py restore_backup --list
+
+# Recovery drill: restore into a separate database, live data untouched
+docker compose run --rm backend python manage.py restore_backup NAME --into spimis_drill --create
+
+# Real recovery: replaces the live database and puts back missing documents
+docker compose stop backend worker beat
+docker compose run --rm backend python manage.py restore_backup NAME --yes
+docker compose up -d
+```
+
+A restore runs in one transaction: if anything fails, the database is left as it was. If a restore over a newer version of the system is refused because of tables added since, restore with `--into NEW_DATABASE --create` and point `POSTGRES_DB` at it. The database user needs permission to create databases for `--create`, and to create the PostGIS extension.
 
 ## 📄 Documentation
 

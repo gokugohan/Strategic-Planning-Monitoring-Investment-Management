@@ -51,6 +51,7 @@ def test_transition_not_valid_from_state_is_rejected(
         format="json",
     )
     assert resp.status_code == 400
+    assert resp.data["code"] == "invalid_step"
 
 
 @pytest.mark.django_db
@@ -64,6 +65,7 @@ def test_history_records_transitions(api_client, planner_user, ministries, propo
     assert resp.status_code == 200
     assert len(resp.data) == 1
     assert resp.data[0]["to_state_name"] == "Submitted"
+    assert (resp.data[0]["from_state_code"], resp.data[0]["to_state_code"]) == ("draft", "submitted")
 
 
 @pytest.mark.django_db
@@ -76,8 +78,9 @@ def test_set_location(api_client, planner_user, ministries, proposal_workflow):
         format="json",
     )
     assert resp.status_code == 200, resp.data
-    assert resp.data["latitude"] == pytest.approx(-8.5586)
-    assert resp.data["longitude"] == pytest.approx(125.5736)
+    body = resp.json()  # coordinates must be JSON numbers, not strings
+    assert body["latitude"] == pytest.approx(-8.5586)
+    assert body["longitude"] == pytest.approx(125.5736)
 
 
 @pytest.mark.django_db

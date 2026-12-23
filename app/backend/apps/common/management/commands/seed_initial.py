@@ -18,6 +18,7 @@ import os
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
+from apps.planning.management.commands.seed_demo import demo_seeding_allowed
 from apps.portal.models import SystemSettings
 
 
@@ -38,10 +39,16 @@ class Command(BaseCommand):
         call_command("seed_org")
 
         # ------------------------------------------------------------------
-        # 3. Demo users (admin@spimis.tl / password, etc.)
+        # 3. Users. Demo accounts (well-known password) only in development;
+        #    everywhere else the first admin comes from environment variables.
         # ------------------------------------------------------------------
-        self.stdout.write("Step 3/4 — Seeding demo users...")
-        call_command("seed_demo")
+        demo = demo_seeding_allowed()
+        if demo:
+            self.stdout.write("Step 3/4 — Seeding demo users (development only)...")
+            call_command("seed_demo")
+        else:
+            self.stdout.write("Step 3/4 — Creating initial superuser from environment...")
+            call_command("create_initial_superuser")
 
         # ------------------------------------------------------------------
         # 4. SystemSettings singleton
@@ -82,7 +89,8 @@ class Command(BaseCommand):
             self.stdout.write("  System settings already up to date.")
 
         self.stdout.write(self.style.SUCCESS("\nDone — SPIMIS is ready."))
-        self.stdout.write("")
-        self.stdout.write("  Login credentials:")
-        self.stdout.write("    Email:    admin@spimis.tl")
-        self.stdout.write("    Password: password")
+        if demo:
+            self.stdout.write("")
+            self.stdout.write("  Demo login (development only):")
+            self.stdout.write("    Email:    admin@spimis.tl")
+            self.stdout.write("    Password: password")

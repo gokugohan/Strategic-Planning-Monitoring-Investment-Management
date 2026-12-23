@@ -6,6 +6,8 @@ from drf_spectacular.views import (
 )
 
 from apps.common.views import dashboard_sdg, dashboard_sdp, dashboard_summary, health
+from apps.datacollection.views import dashboard_cross_cutting
+from apps.planning.views import dashboard_programmes, dashboard_sectors
 
 urlpatterns = [
     path("console/", admin.site.urls),
@@ -13,6 +15,9 @@ urlpatterns = [
     path("api/dashboard/summary/", dashboard_summary, name="dashboard-summary"),
     path("api/dashboard/sdp/", dashboard_sdp, name="dashboard-sdp"),
     path("api/dashboard/sdg/", dashboard_sdg, name="dashboard-sdg"),
+    path("api/dashboard/programmes/", dashboard_programmes, name="dashboard-programmes"),
+    path("api/dashboard/sectors/", dashboard_sectors, name="dashboard-sectors"),
+    path("api/dashboard/cross-cutting/", dashboard_cross_cutting, name="dashboard-cross-cutting"),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/portal/", include("apps.portal.urls")),
     path("api/", include("apps.common.urls")),
@@ -27,6 +32,7 @@ urlpatterns = [
     path("api/", include("apps.documents.urls")),
     path("api/", include("apps.notifications.urls")),
     path("api/", include("apps.admin_tools.urls")),
+    path("api/", include("apps.backups.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/schema/swagger-ui/",

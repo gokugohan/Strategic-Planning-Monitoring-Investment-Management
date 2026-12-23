@@ -1,8 +1,8 @@
 from django.conf import settings
 from django.db import models
 
+from apps.common.managers import AllObjectsManager, SoftDeleteManager
 from apps.common.models import SoftDeleteModel
-from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 class Frequency(models.TextChoices):
@@ -66,6 +66,11 @@ class Indicator(SoftDeleteModel):
     target_value = models.DecimalField(max_digits=18, decimal_places=4, null=True, blank=True)
     target_year = models.PositiveSmallIntegerField(null=True, blank=True)
 
+    # Plausible range for recorded values (§8.5 range validation), e.g. 0–100
+    # for a percentage. Values outside it are rejected. Blank = no limit.
+    valid_min = models.DecimalField(max_digits=18, decimal_places=4, null=True, blank=True)
+    valid_max = models.DecimalField(max_digits=18, decimal_places=4, null=True, blank=True)
+
     disaggregations = models.JSONField(
         default=list,
         blank=True,
@@ -74,6 +79,10 @@ class Indicator(SoftDeleteModel):
 
     status = models.CharField(
         max_length=16, choices=IndicatorStatus.choices, default=IndicatorStatus.ACTIVE
+    )
+    is_public = models.BooleanField(
+        default=False,
+        help_text="Published as open data: definition and values of locked periods.",
     )
     version = models.PositiveIntegerField(default=1)
 

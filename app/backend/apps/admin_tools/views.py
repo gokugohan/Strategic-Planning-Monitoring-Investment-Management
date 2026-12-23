@@ -1,7 +1,7 @@
-from django.contrib.auth import get_user_model
-from django.core.management import call_command
 from io import StringIO
 
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from apps.budget.models import BudgetAllocation, BudgetCeiling
 from apps.datacollection.models import IndicatorValue
 from apps.indicators.models import Indicator
+from apps.planning.management.commands.seed_demo import DEMO_DISABLED_MESSAGE, demo_seeding_allowed
 from apps.planning.models import Objective, Outcome, Program, StrategicGoal
 from apps.proposals.models import ProjectProposal
 from apps.rbac.permissions import IsSystemAdmin
@@ -20,6 +21,7 @@ def _get_seed_status():
     """Return current seeded data counts."""
     return {
         "is_seeded": StrategicGoal.objects.exists(),
+        "demo_tools_enabled": demo_seeding_allowed(),
         "counts": {
             "users": User.objects.count(),
             "strategic_goals": StrategicGoal.objects.count(),
@@ -50,6 +52,8 @@ def seed_demo(request):
     Body (optional):
         { "force": true }   — re-seed even if data exists
     """
+    if not demo_seeding_allowed():
+        return Response({"success": False, "error": DEMO_DISABLED_MESSAGE}, status=403)
     force = request.data.get("force", False)
 
     stdout = StringIO()
@@ -87,6 +91,8 @@ def seed_demo(request):
 @permission_classes([IsAuthenticated, IsSystemAdmin])
 def purge_demo(request):
     """POST /api/admin/seed-demo/purge/ — delete all demo data (users preserved)."""
+    if not demo_seeding_allowed():
+        return Response({"success": False, "error": DEMO_DISABLED_MESSAGE}, status=403)
     stdout = StringIO()
     stderr = StringIO()
     try:

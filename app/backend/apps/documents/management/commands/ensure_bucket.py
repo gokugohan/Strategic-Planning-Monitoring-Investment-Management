@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = "Create the S3/MinIO bucket for document storage if it does not exist (idempotent)."
+    help = "Create the S3 (SeaweedFS) bucket for document storage if it does not exist (idempotent)."
 
     def handle(self, *args, **options):
         bucket = settings.S3_BUCKET
