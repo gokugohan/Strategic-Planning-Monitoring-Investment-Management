@@ -72,7 +72,7 @@ npm run dev
 * **Self-approval is blocked:** whoever created or submitted a proposal cannot review, approve or reject it, whatever roles they hold (super administrators included). In a custom workflow, tick *maker allowed* only on the author's own steps.
 * **Reasons are required:** requesting a revision or rejecting a proposal needs a comment, which the author receives in the notification. In a custom workflow, tick *comment required* on such steps.
 * **Submitted proposals are locked:** they cannot be edited, moved on the map or deleted by anyone until a reviewer requests a revision. Approved and rejected proposals stay locked; implementation dates and progress are recorded under Projects.
-* **Indicator values** entered by one person count only after another person approves them (*Data review*). Turn this off under Portal Settings.
+* **Indicator values** entered by one person count only after another person approves them (*Data review*). Turn this off under System Settings.
 * **Budget limits are hard:** allocations cannot exceed the ministry's ceiling for the year, and expenses cannot exceed the allocation.
 * **Rate limits (per network address):** 120 sign-in requests a minute, 100 failed sign-ins an hour, 600 portal-settings requests a minute. An office can share one address; change them with `SIGN_IN_RATE`, `FAILED_SIGN_IN_RATE` and `PORTAL_SETTINGS_RATE`.
 * **`TRUSTED_PROXY_COUNT`:** the number of reverse proxies in front of the backend (default 1 with the production settings). If it is wrong, everyone shares one address or addresses can be faked.

@@ -121,7 +121,7 @@ and the backup folder, run `dc up -d`, then do a real recovery.
 
 1. Read the release notes and tell the users.
 2. Make a backup (`backup_now`) and check it with `restore_backup --list`.
-3. Turn on maintenance mode in **Administration → Portal Settings**. Only administrators
+3. Turn on maintenance mode in **Administration → System Settings**. Only administrators
    can then work.
 4. Get the new source, raise `SPIMIS_VERSION` in `.env.prod`, then `dc build` and
    `dc up -d`. Database changes are applied at the start.
@@ -151,7 +151,7 @@ Change a secret when someone who knew it leaves, or when it may have leaked.
 |---|---|
 | Page does not open | `dc ps`, `dc logs caddy`; certificate, DNS and firewall |
 | 503 from `/api/health/` | The answer names the part that fails; look at its log |
-| 503 "maintenance" | Maintenance mode is on in Portal Settings |
+| 503 "maintenance" | Maintenance mode is on in System Settings |
 | No e-mails | System health, `dc logs worker`, mail settings |
 | No reminders or backups | `dc logs beat`, `dc logs worker` |
 | Someone cannot sign in | Five failures lock the account for 15 minutes. Reset the password or the two-step sign-in on the Users page |
