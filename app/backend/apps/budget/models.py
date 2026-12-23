@@ -1,8 +1,8 @@
 from django.conf import settings
 from django.db import models
 
+from apps.common.managers import AllObjectsManager, SoftDeleteManager
 from apps.common.models import SoftDeleteModel
-from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 class FundingSource(SoftDeleteModel):

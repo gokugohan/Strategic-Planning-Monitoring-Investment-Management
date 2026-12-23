@@ -170,3 +170,28 @@ def test_mfa_reset_of_a_superuser_needs_a_superuser(api_client, admin_user, seed
     manager.roles.add(Role.objects.get(code="system_admin"))
     api_client.force_authenticate(manager)
     assert api_client.post(f"/api/portal/users/{admin_user.pk}/mfa-reset/").status_code == 403
+
+
+@pytest.mark.django_db
+def test_logo_is_served_to_everyone_and_checked(api_client, admin_user):
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (2, 2)).save(buffer, "PNG")
+    api_client.force_authenticate(admin_user)
+
+    def put(name, content):
+        body = {"logo": SimpleUploadedFile(name, content)}
+        return api_client.put("/api/portal/settings/", body, format="multipart")
+
+    assert api_client.get("/api/portal/settings/public/logo/").status_code == 404
+    assert put("logo.gif", b"GIF89a").status_code == 400
+    assert put("logo.png", buffer.getvalue()).status_code == 200
+    api_client.force_authenticate(None)
+    url = api_client.get("/api/portal/settings/public/").data["logo"]
+    image = api_client.get(url)
+    assert image.status_code == 200
+    assert b"".join(image.streaming_content) == buffer.getvalue()

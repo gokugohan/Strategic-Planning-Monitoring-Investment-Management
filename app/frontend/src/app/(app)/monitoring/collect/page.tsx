@@ -32,6 +32,9 @@ function reasons(errors: Record<string, unknown> | undefined): string {
 
 type Note = { kind: "success" | "info" | "warning"; text: string };
 
+/** Records sent in one request; the server accepts at most 500. */
+const BATCH = 200;
+
 export default function CollectPage() {
   const { can } = useCan();
   const canEnter = can("indicator_value", "create");
@@ -98,23 +101,27 @@ export default function CollectPage() {
           setNotes([{ kind: "warning", text: say("collect.otherAccount") }]);
           return;
         }
-        const res = await apiFetch<{ results: SyncResult[] }>("/api/data-collection/sync/", {
-          method: "POST",
-          body: JSON.stringify({
-            records: pending.map((r) => ({
-              client_uuid: r.client_uuid,
-              indicator: r.indicator,
-              period_year: r.period_year,
-              period_quarter: r.period_quarter,
-              dimension: r.dimension,
-              category: r.category,
-              value: r.value,
-            })),
-          }),
-        });
+        const results: SyncResult[] = [];
+        for (let i = 0; i < pending.length; i += BATCH) {
+          const res = await apiFetch<{ results: SyncResult[] }>("/api/data-collection/sync/", {
+            method: "POST",
+            body: JSON.stringify({
+              records: pending.slice(i, i + BATCH).map((r) => ({
+                client_uuid: r.client_uuid,
+                indicator: r.indicator,
+                period_year: r.period_year,
+                period_quarter: r.period_quarter,
+                dimension: r.dimension,
+                category: r.category,
+                value: r.value,
+              })),
+            }),
+          });
+          results.push(...res.results);
+        }
         let sent = 0;
         let refused = 0;
-        for (const result of res.results) {
+        for (const result of results) {
           if (!result.client_uuid) continue;
           if (result.status === "error") {
             refused++;

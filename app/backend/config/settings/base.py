@@ -177,6 +177,14 @@ DOCUMENT_ALLOWED_EXTENSIONS = set(
     )
 )
 
+# Bulk import of indicator values, and records sent at once by offline devices.
+IMPORT_MAX_UPLOAD_MB = env.int("IMPORT_MAX_UPLOAD_MB", default=5)
+IMPORT_MAX_ROWS = env.int("IMPORT_MAX_ROWS", default=5000)
+SYNC_MAX_RECORDS = env.int("SYNC_MAX_RECORDS", default=500)
+
+# "host:port" of a ClamAV service that checks every uploaded file. Empty: no check.
+CLAMAV_ADDRESS = env("CLAMAV_ADDRESS", default="")
+
 STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage",
