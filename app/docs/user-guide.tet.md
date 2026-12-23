@@ -95,6 +95,13 @@ Hili liña sira, depois **Aprova**, ka hakerek komentáriu no hili **Haruka fila
 imprime. **Fixa indikadór** iha pájina ida ba indikadór ida. Painél bele hasai hanesan
 imajen ka PDF.
 
+**Harii relatóriu** (butaun iha pájina Relatóriu) halo Ita-nia relatóriu rasik: hili
+konjuntu dadus, marka koluna sira, hili filtru, haree uluk, depois fó naran atu rai ka
+download. Relatóriu ne'ebé rai ona Ita mesak mak haree. Nia rai Ita-nia hili, la'ós
+dadus: kada dala nia hatudu buat ne'ebé Ita bele haree iha momentu ne'e. Konjuntu
+**Relatóriu ba doadór** hatudu saida mak fonte finansiamentu ida selu iha tinan fiskál ida; ida-ne'e
+modelu jerál, la'ós formuláriu ofisiál husi doadór ida.
+
 ## Ajuda
 
 Kontaktu administradór. Se iha erru, hakerek oras, pájina no númeru pedidu, se mosu.

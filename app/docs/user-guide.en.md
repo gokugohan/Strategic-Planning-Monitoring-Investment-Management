@@ -92,6 +92,13 @@ rows, then **Approve**, or write a comment and choose **Return for correction**.
 PDF for printing. **Indicator sheets** gives one page per indicator. Dashboards can be
 downloaded as a picture or PDF.
 
+**Report builder** (button on the Reports page) makes your own report: choose a dataset,
+tick the columns, set the filters, look at the preview, then give it a name to save it or
+download it. Saved reports are yours alone. They keep the choice, not the data: each time
+they are run they hold what you may see at that moment. The dataset **Donor report** shows
+what one funding source paid for in a fiscal year; it is a general layout, not the
+official form of any donor.
+
 ## Help
 
 Contact your administrator. If an error appears, note the time, the page and the

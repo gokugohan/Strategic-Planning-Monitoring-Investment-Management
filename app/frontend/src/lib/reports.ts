@@ -1,6 +1,13 @@
 /** Report filters shared by the Reports page (see backend apps/reporting/filters.py). */
 
-export type FilterKey = "year" | "quarter" | "framework" | "sector" | "ministry";
+export type FilterKey =
+  | "year"
+  | "quarter"
+  | "framework"
+  | "sector"
+  | "ministry"
+  | "funding_source"
+  | "program";
 
 export type Filters = Partial<Record<FilterKey, string>>;
 
@@ -17,6 +24,8 @@ export const FILTER_LABEL: Record<FilterKey, string> = {
   framework: "framework",
   sector: "sector",
   ministry: "ministry",
+  funding_source: "funding source",
+  program: "programme",
 };
 
 /** Query string of the chosen filters a report supports (others would be refused). */

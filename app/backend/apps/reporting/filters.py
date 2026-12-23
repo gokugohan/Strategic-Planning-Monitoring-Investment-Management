@@ -18,7 +18,7 @@ def _int(raw, name, low=1, high=10**9):
 def parse_filters(params, allowed) -> dict:
     """The filters in ``params`` that ``allowed`` names; anything else is refused."""
     out = {}
-    unknown = sorted(set(params) - set(allowed) - {"fmt", "format"})
+    unknown = sorted(set(params) - set(allowed) - {"fmt", "format", "columns", "title"})
     if unknown:
         raise ValidationError({unknown[0]: ["This report cannot be filtered by this."]})
     for name in allowed:
@@ -38,7 +38,7 @@ def parse_filters(params, allowed) -> dict:
             if len(ids) > MAX_IDS:
                 raise ValidationError({name: [f"At most {MAX_IDS} indicators at a time."]})
             out[name] = ids
-        else:  # ministry, sector, program
+        else:  # ministry, sector, program, funding_source
             out[name] = _int(raw, name)
     if "quarter" in out and "year" not in out:
         raise ValidationError({"quarter": ["Choose the year as well."]})
@@ -51,14 +51,16 @@ def until(filters) -> str:
     return f"{filters['year']}{quarter}"
 
 
-def describe(filters, names: dict) -> str:
+def describe(filters, names: dict, year_is="until") -> str:
     """Human description of the filters, for report titles."""
     parts = []
-    if "year" in filters:
+    if "year" in filters and year_is == "in":
+        parts.append(say("year {year}", year=filters["year"]))
+    elif "year" in filters:
         parts.append(say("data up to {period}", period=until(filters)))
     for key, label in names.items():
         if key in filters:
-            parts.append(f"{say(key)}: {say(label)}")
+            parts.append(f"{say(key.replace('_', ' '))}: {say(label)}")
     return "; ".join(parts) or say("all data")
 
 
