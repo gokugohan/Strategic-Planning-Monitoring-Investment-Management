@@ -32,6 +32,8 @@ interface Props {
   title: string;
   subtitle?: string;
   endpoint: string;
+  /** Further filters of the list, e.g. "&fiscal_year=2026". */
+  query?: string;
   columns: ColumnDef[];
   fields: FieldDef[];
   readOnly?: boolean;
@@ -46,7 +48,7 @@ interface Impact {
 }
 
 /** A list of simple records with search, add, change and delete. */
-export function ResourceManager({ title, subtitle, endpoint, columns, fields, readOnly = false, nameOf = (row) => String(row.name) }: Props) {
+export function ResourceManager({ title, subtitle, endpoint, query = "", columns, fields, readOnly = false, nameOf = (row) => String(row.name) }: Props) {
   const { t } = useI18n();
   const uid = useId();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -62,7 +64,7 @@ export function ResourceManager({ title, subtitle, endpoint, columns, fields, re
   async function load() {
     setFailed(false);
     try {
-      setRows((await apiFetch<Paginated<Row>>(`${endpoint}?page_size=200`)).results);
+      setRows((await apiFetch<Paginated<Row>>(`${endpoint}?page_size=200${query}`)).results);
     } catch {
       setFailed(true);
     }
@@ -71,7 +73,7 @@ export function ResourceManager({ title, subtitle, endpoint, columns, fields, re
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [endpoint]);
+  }, [endpoint, query]);
 
   function open(row: Row | null) {
     const empty = (f: FieldDef) => (f.type === "checkbox" ? !row : "");

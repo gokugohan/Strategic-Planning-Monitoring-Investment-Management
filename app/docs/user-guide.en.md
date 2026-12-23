@@ -86,6 +86,27 @@ its year, or the next one after it; without yearly targets, against the final ta
 **Data review** lists what others entered, next to the last approved value. Select the
 rows, then **Approve**, or write a comment and choose **Return for correction**.
 
+## One year, and comparing years
+
+**Year** (Dashboard, Government programmes, Sectors, Budget, M&E, Projects, Project
+Proposals) shows a page for one year. It stays while you move between these pages and is
+part of the address, so a link keeps it. **Latest data** goes back to today.
+
+| Page | What a year shows |
+|---|---|
+| Indicators, goals, sectors | The newest approved value up to the end of that year, against the target of that year, as in Reports. An older value is marked. |
+| Budget | The lines, commitments and expenses of that fiscal year only |
+| Project proposals | Those first submitted in that year; drafts, by the year they were created |
+| Projects | Those active at any time in that year: from the actual start (or else the planned one) to the actual end. Without an actual end a project counts as running up to today, and later until its planned end. Projects without dates are always listed, marked **Dates missing**. |
+
+The status of goals, proposals and projects, physical progress, open tasks and the number
+of goals and indicators have no history: they are always today's and marked so.
+
+**Compare years** (Overview) puts two years side by side: value, target and achievement of
+each indicator, and budget, commitments, spending and execution, with the difference.
+Better or worse follows the direction of the indicator. A value that was only carried over
+is marked **No newer value**. A yearly value against a quarterly one is not judged.
+
 ## Reports
 
 **Reports**: choose the report and the filters, then CSV or Excel for calculation, or

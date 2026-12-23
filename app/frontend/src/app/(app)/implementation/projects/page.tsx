@@ -9,9 +9,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { ProgressBar, ScheduleBadge, StageStepper } from "@/components/projects/ProjectBits";
+import { YearSelect } from "@/components/YearSelect";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { SCHEDULE_META, day, money, type Project, type ScheduleStatus } from "@/lib/projects";
 import { useI18n } from "@/lib/i18n";
+import { useYear, withYear } from "@/lib/year";
 
 const STATUS_ORDER: ScheduleStatus[] = ["delayed", "at_risk", "on_track", "not_started", "completed"];
 
@@ -22,13 +24,19 @@ export default function ProjectsPage() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<ScheduleStatus | "">("");
   const [search, setSearch] = useState("");
+  const [year, setYear] = useYear();
 
   useEffect(() => {
-    apiFetch<Paginated<Project>>("/api/projects/?page_size=1000")
-      .then((d) => setProjects(d.results))
-      .catch(() => setError(t("Failed to load projects.")))
-      .finally(() => setLoading(false));
-  }, []);
+    let current = true;
+    setError("");
+    apiFetch<Paginated<Project>>(withYear("/api/projects/?page_size=1000", year))
+      .then((d) => current && setProjects(d.results))
+      .catch(() => current && setError(t("Failed to load projects.")))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [year]);
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(STATUS_ORDER.map((s) => [s, 0])) as Record<ScheduleStatus, number>;
@@ -57,6 +65,8 @@ export default function ProjectsPage() {
     [projects],
   );
 
+  // Has no history: say so beside the money of a chosen year.
+  const now = (label: string) => (year ? `${t(label)} (${t("today")})` : t(label));
   return (
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
@@ -67,6 +77,12 @@ export default function ProjectsPage() {
           </p>
         </div>
       </div>
+
+      <YearSelect
+        year={year}
+        onChange={setYear}
+        note={t("A year shows the projects active at any time in it, and the money of that fiscal year. Stage, physical progress and schedule are always today's. Projects without dates are always listed and marked.")}
+      />
 
       <div className="row g-2 mb-3">
         {STATUS_ORDER.map((s) => {
@@ -94,7 +110,7 @@ export default function ProjectsPage() {
         <div className="col-12 col-md">
           <div className="card h-100">
             <div className="card-body py-2 px-3">
-              <span className="d-block small text-secondary">{t("Spent of allocated")}</span>
+              <span className="d-block small text-secondary">{t("Spent of allocated")}{year ? ` ${year}` : ""}</span>
               <span className="h5 mb-0 d-block">
                 {money(totals.spent)} <span className="text-secondary small">/ {money(totals.allocated)}</span>
               </span>
@@ -131,7 +147,9 @@ export default function ProjectsPage() {
           </div>
         ) : shown.length === 0 ? (
           <div className="card-body text-secondary small">
-            {projects.length === 0
+            {projects.length === 0 && year
+              ? t("No project was active in {year}.", { year })
+              : projects.length === 0
               ? t("No approved projects yet. A proposal appears here once it is approved.")
               : t("No projects match the filter.")}
           </div>
@@ -141,14 +159,14 @@ export default function ProjectsPage() {
               <thead>
                 <tr>
                   <th scope="col">{t("Project")}</th>
-                  <th scope="col">{t("Stage")}</th>
+                  <th scope="col">{now("Stage")}</th>
                   <th scope="col" style={{ minWidth: 200 }}>
-                    {t("Progress")}
+                    {now("Progress")}
                   </th>
-                  <th scope="col">{t("Schedule")}</th>
-                  <th scope="col">{t("Next milestone")}</th>
+                  <th scope="col">{now("Schedule")}</th>
+                  <th scope="col">{now("Next milestone")}</th>
                   <th scope="col" className="text-end">
-                    {t("Spent / allocated")}
+                    {t("Spent / allocated")}{year ? ` ${year}` : ""}
                   </th>
                 </tr>
               </thead>
@@ -163,6 +181,9 @@ export default function ProjectsPage() {
                         {p.code} · {p.ministry_name}
                         {p.municipality_name ? ` · ${p.municipality_name}` : ""}
                       </span>
+                      {year && p.lacks_dates && (
+                        <span className="badge badge-soft-warning me-1">{t("Dates missing")}</span>
+                      )}
                       {p.publication && (
                         <span className={`badge ${p.publication === "published" ? "badge-soft-success" : "badge-soft-secondary"}`}>
                           {t(p.publication === "published" ? "Published" : "Waiting to be published")}
@@ -179,7 +200,7 @@ export default function ProjectsPage() {
                         marker={p.schedule.expected_progress}
                         markerLabel={t("Expected by now: {expected_progress}%", { expected_progress: p.schedule.expected_progress })}
                       />
-                      <ProgressBar label={t("Financial")} value={p.financial_progress} />
+                      <ProgressBar label={`${t("Financial")}${year ? ` ${year}` : ""}`} value={p.financial_progress} />
                     </td>
                     <td>
                       <ScheduleBadge schedule={p.schedule} />

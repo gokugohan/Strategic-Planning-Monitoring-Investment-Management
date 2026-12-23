@@ -3,13 +3,25 @@ from rest_framework.routers import DefaultRouter
 
 from . import open_data
 from .builder import SavedReportViewSet
-from .views import indicator_sheets, programme_report, report_export, report_list, report_preview
+from .views import (
+    comparison,
+    comparison_export,
+    indicator_sheets,
+    programme_report,
+    report_export,
+    report_list,
+    report_preview,
+    years,
+)
 
 router = DefaultRouter()
 router.register("saved-reports", SavedReportViewSet, basename="saved-report")
 
 urlpatterns = [
     *router.urls,
+    path("years/", years, name="years"),
+    path("compare-years/", comparison, name="compare-years"),
+    path("compare-years/export/", comparison_export, name="compare-years-export"),
     path("reports/", report_list, name="report-list"),
     path("reports/indicator-sheets/", indicator_sheets, name="indicator-sheets"),
     path("reports/programmes/<int:pk>/", programme_report, name="programme-report"),

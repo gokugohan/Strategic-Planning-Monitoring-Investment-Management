@@ -7,12 +7,14 @@ from rest_framework.response import Response
 from apps.budget.models import FundingSource
 from apps.common.models import AuditLog
 from apps.common.signals import record_event
+from apps.common.years import chosen_year, years_with_data
 from apps.organization.models import Ministry, Sector
 from apps.planning.models import Framework, Program
 from apps.rbac.permissions import HasInternalAccess
 
 from . import donor_report
 from .builder import chosen_columns, datasets, narrowed
+from .compare import compare_years, default_years, export_of
 from .exporters import CODED, FORMATS, export_report, pdf_response, preview, xlsx_response
 from .filters import describe, parse_filters
 from .reports import REPORTS
@@ -150,6 +152,60 @@ def _donor_report(request):
     if fmt == "pdf":
         return pdf_response(content, filename)
     return xlsx_response(content, filename)
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, HasInternalAccess])
+def years(request):
+    """The years for which the caller may see data, newest first."""
+    return Response(years_with_data(request.user))
+
+
+COMPARED = [
+    OpenApiParameter("a", int, description="First year; default: the last but one with data"),
+    OpenApiParameter("b", int, description="Second year; default: the last with data"),
+    OpenApiParameter("ministry", int),
+    OpenApiParameter("sector", int),
+]
+
+
+def _compared(request):
+    """(comparison, filters) of the years and the scope asked for."""
+    a, b = chosen_year(request, "a"), chosen_year(request, "b")
+    if a is None or b is None:
+        first, second = default_years(request.user)
+        a, b = a or first, b or second
+    if a == b:
+        raise ValidationError({"b": ["Choose two different years."]})
+    others = {k: v for k, v in request.query_params.items() if k not in ("a", "b")}
+    filters = parse_filters(others, ("ministry", "sector"))
+    return compare_years(request.user, filters, a, b), filters
+
+
+@extend_schema(parameters=COMPARED, responses={200: dict})
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, HasInternalAccess])
+def comparison(request):
+    """Results, budget and execution of two years side by side."""
+    return Response(_compared(request)[0])
+
+
+@extend_schema(
+    parameters=[*COMPARED, OpenApiParameter("fmt", str, description="csv | json | xlsx | pdf")],
+    responses={200: bytes},
+)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, HasInternalAccess])
+def comparison_export(request):
+    fmt = request.query_params.get("fmt", "xlsx").lower()
+    if fmt not in FORMATS:
+        raise ValidationError({"fmt": [f"Use one of: {', '.join(FORMATS)}."]})
+    compared, filters = _compared(request)
+    speak(request.user.language)
+    report, rows = export_of(compared)
+    _record_export(request, report.key, fmt, {"years": compared["years"], **filters})
+    return export_report(report, rows, fmt, request.user, describe(filters, _names(filters)))
 
 
 @extend_schema(responses={200: bytes})

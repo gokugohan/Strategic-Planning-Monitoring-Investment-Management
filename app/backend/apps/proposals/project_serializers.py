@@ -10,6 +10,7 @@ from apps.common.serializers import actor_name
 
 from .models import ProgressReport, ProjectMilestone, ProjectProposal
 from .schedule import schedule_status
+from .years import lacks_dates
 
 
 def _today() -> date:
@@ -51,6 +52,7 @@ class ProjectSerializer(serializers.ModelSerializer):
         max_digits=18, decimal_places=2, read_only=True, source="spent_total"
     )
     financial_progress = serializers.SerializerMethodField()
+    lacks_dates = serializers.SerializerMethodField()
     schedule = serializers.SerializerMethodField()
     next_milestone = serializers.SerializerMethodField()
     publication = serializers.SerializerMethodField()
@@ -80,6 +82,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             "planned_end",
             "actual_start",
             "actual_end",
+            "lacks_dates",
             "schedule",
             "publication",
             "next_milestone",
@@ -93,6 +96,10 @@ class ProjectSerializer(serializers.ModelSerializer):
 
     def _milestones(self, obj):
         return list(obj.milestones.all())  # prefetched in the view
+
+    def get_lacks_dates(self, obj) -> bool:
+        """Its years cannot be told from its dates, so every year lists it."""
+        return lacks_dates(obj)
 
     def get_financial_progress(self, obj) -> float | None:
         """Spent as a share of what is allocated, or of the estimated cost if

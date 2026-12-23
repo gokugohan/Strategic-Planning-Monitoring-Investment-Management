@@ -28,6 +28,7 @@ export interface IndicatorRow {
   target_year: number | null;
   latest_value: string | null;
   latest_period: string | null;
+  older: boolean;
   achievement: number | null;
 }
 

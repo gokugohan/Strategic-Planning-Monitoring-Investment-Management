@@ -12,8 +12,9 @@ from rest_framework.response import Response
 
 from apps.common.history import HistoryMixin, change_reason
 from apps.common.uploads import check_upload
+from apps.common.years import YEAR, chosen_year
 from apps.indicators.models import Indicator
-from apps.indicators.progress import achievement, latest_total, period_label, target_for
+from apps.indicators.progress import period_label, standing
 from apps.rbac.matrix import CREATE, DELETE, EDIT
 from apps.rbac.permissions import (
     HasInternalAccess,
@@ -70,12 +71,13 @@ class IndicatorValueViewSet(ValueReviewMixin, HistoryMixin, ScopedModelViewSet):
         instance.delete()
 
 
-@extend_schema(responses={200: dict})
+@extend_schema(parameters=[YEAR], responses={200: dict})
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, HasInternalAccess])
 def me_progress(request):
     """Baseline vs target vs latest actual + progress per indicator (M&E),
-    scoped to the caller's ministry."""
+    scoped to the caller's ministry; with a year, as it stood at its end."""
+    year = chosen_year(request)
     indicators = scope_queryset_to_user(Indicator.objects.all(), request.user).prefetch_related(
         "targets", readable_values(request.user)
     )
@@ -83,8 +85,7 @@ def me_progress(request):
     rows = []
     for ind in indicators:
         values = ind.values.all()
-        latest = latest_total(ind, values)
-        target = target_for(ind, latest and latest.period_year)
+        latest, target, reached = standing(ind, values, {"year": year})
         rows.append(
             {
                 "id": ind.id,
@@ -99,7 +100,8 @@ def me_progress(request):
                 "target_year": target.year,
                 "latest_value": str(latest.value) if latest else None,
                 "latest_period": period_label(latest) if latest else None,
-                "progress_pct": achievement(ind, latest),
+                "older": bool(year and latest and latest.period_year < year),
+                "progress_pct": reached,
                 "disaggregations": ind.disaggregations or [],
                 "in_review": sum(v.status == ReviewStatus.PENDING for v in values),
                 "returned": sum(v.status == ReviewStatus.RETURNED for v in values),
