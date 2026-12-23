@@ -23,7 +23,7 @@ from apps.workflow.serializers import (
 from . import appraisal
 from .models import ProjectProposal
 from .serializers import ProjectProposalSerializer
-from .tasks import ask_for_financial_review
+from .tasks import ask_for_review
 from .years import with_year
 
 
@@ -139,7 +139,7 @@ class ProjectProposalViewSet(ScopedModelViewSet):
                 related=proposal,
                 email=True,
             )
-        ask_for_financial_review(proposal, request.user)
+        ask_for_review(proposal, request.user, instance.logs.latest("pk").from_state)
         return Response(self.get_serializer(proposal).data)
 
     @extend_schema(responses=WorkflowTransitionLogSerializer(many=True))
