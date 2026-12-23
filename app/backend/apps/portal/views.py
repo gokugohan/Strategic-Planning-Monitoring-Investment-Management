@@ -2,8 +2,11 @@
 gated to system admins (Spec §8.1/§7.1). Public read endpoints live in their
 own apps; this app owns the write/management surface for admins."""
 
-from rest_framework import viewsets
+from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.accounts import mfa
 from apps.accounts.models import User
@@ -22,7 +25,8 @@ from apps.rbac.permissions import IsSystemAdmin
 from apps.workflow.models import WorkflowDefinition
 from apps.workflow.serializers import WorkflowDefinitionSerializer
 
-from .serializers import AdminUserSerializer, RoleSerializer
+from .models import SystemSettings
+from .serializers import AdminUserSerializer, RoleSerializer, SystemSettingsSerializer
 
 
 class AdminViewSet(viewsets.ModelViewSet):
@@ -53,6 +57,8 @@ class UserAdminViewSet(AdminViewSet):
         """Remove a user's 2FA (lost device). They re-enrol at next login if
         2FA is mandatory for them. All their sessions are ended."""
         user = self.get_object()
+        if user.is_superuser and not request.user.is_superuser:
+            raise PermissionDenied("Only a superuser can change a superuser's account.")
         mfa.disable(user)
         revoke_all_refresh_tokens(user)
         return Response(self.get_serializer(user).data)
@@ -97,13 +103,6 @@ class WorkflowAdminViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = WorkflowDefinitionSerializer
     filterset_fields = ["entity_type", "is_active"]
     search_fields = ["name", "code"]
-
-
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import permissions
-from .models import SystemSettings
-from .serializers import SystemSettingsSerializer
 
 
 class SystemSettingsPublicView(APIView):
