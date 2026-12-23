@@ -35,7 +35,8 @@ um município, uma linha no topo da página indica-o. O painel mostra, em **Requ
    (só o aprovador). É informado de cada passo. Os responsáveis financeiros veem
    também propostas de outros ministérios, mas só enquanto estas aguardam a análise financeira.
    Avaliadores, responsáveis financeiros e aprovadores recebem uma notificação e um e-mail
-   quando uma proposta chega à sua fase.
+   quando uma proposta chega à sua fase. Se o ministério não tiver avaliador, são avisados os
+   planeadores nacionais.
 5. Se forem pedidas correções, leia o comentário, corrija e submeta de novo.
 
 Não pode avaliar nem aprovar a sua própria proposta.
