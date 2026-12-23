@@ -585,6 +585,7 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
     "Rejistu planu nasionál no estratéjiku, jestaun indikadór, validasaun no akompaña painél.",
   ],
   "National baseline to target": ["Do valor de base nacional à meta", "Husi valór baze nasionál to'o meta"],
+  "Ministry overview": ["Visão geral do ministério", "Vizaun jerál ministériu nian"],
   "National overview": ["Visão geral nacional", "Vizaun jerál nasionál"],
   "National target": ["Meta nacional", "Meta nasionál"],
   "Needs action": ["Requer ação", "Presiza asaun"],
