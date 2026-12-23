@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { COLLECT_TEXT } from "./collectText";
 import { PROPOSAL_TEXT } from "./proposalText";
 
 // Lightweight i18n scaffold for EN / PT / Tetum (Unified Spec §9.5).
@@ -28,6 +29,7 @@ type Dict = Record<string, string>;
 const messages: Record<Locale, Dict> = {
   en: {
     ...PROPOSAL_TEXT.en,
+    ...COLLECT_TEXT.en,
     "app.name": "SPIMIS",
     "app.tagline": "Strategic Planning, Monitoring & Investment Management",
     "nav.signOut": "Sign out",
@@ -99,11 +101,6 @@ const messages: Record<Locale, Dict> = {
     "me.latest": "Latest",
     "me.progress": "Progress",
     "me.record": "Record value",
-    "me.field.year": "Year",
-    "me.field.quarter": "Quarter",
-    "me.field.dimension": "Disaggregation",
-    "me.field.category": "Category",
-    "me.field.value": "Value",
     "me.empty": "No indicators to track yet.",
     "reports.title": "Reports",
     "reports.empty": "No reports available.",
@@ -128,16 +125,6 @@ const messages: Record<Locale, Dict> = {
     "flow.soon": "soon",
     "actions.title": "Needs action",
     "actions.none": "You're all caught up — nothing needs action.",
-    "collect.title": "Offline Data Collection",
-    "collect.online": "Online",
-    "collect.offline": "Offline — records are queued locally",
-    "collect.indicator": "Indicator",
-    "collect.add": "Add to queue",
-    "collect.queue": "Pending queue",
-    "collect.sync": "Sync now",
-    "collect.syncing": "Syncing…",
-    "collect.empty": "Queue is empty.",
-    "collect.refreshIndicators": "Refresh indicators",
     "common.loading": "Loading…",
     "mfa.codeTitle": "Two-factor authentication",
     "mfa.codeHelp": "Enter the 6-digit code from your authenticator app.",
@@ -198,6 +185,7 @@ const messages: Record<Locale, Dict> = {
   },
   pt: {
     ...PROPOSAL_TEXT.pt,
+    ...COLLECT_TEXT.pt,
     "login.title": "Iniciar sessão no SPIMIS",
     "login.email": "Endereço de email",
     "login.password": "Palavra-passe",
@@ -234,6 +222,7 @@ const messages: Record<Locale, Dict> = {
   },
   tet: {
     ...PROPOSAL_TEXT.tet,
+    ...COLLECT_TEXT.tet,
     "login.title": "Tama ba SPIMIS",
     "login.email": "Enderesu email",
     "login.password": "Liafuan-pasee",

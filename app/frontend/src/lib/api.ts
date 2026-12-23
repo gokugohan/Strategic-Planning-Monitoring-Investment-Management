@@ -1,3 +1,6 @@
+import { touchSavedUser } from "./savedUser";
+import { withLock } from "./withLock";
+
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
 
@@ -101,30 +104,38 @@ export async function confirmMfaSetup(code: string, mfa_token?: string): Promise
   );
 }
 
-export async function logout(): Promise<void> {
-  await fetch(`${API_BASE}/api/auth/logout/`, { method: "POST", credentials: CREDENTIALS }).catch(
-    () => undefined,
+/** End the session. False when the server could not be reached. */
+export async function logout(): Promise<boolean> {
+  return fetch(`${API_BASE}/api/auth/logout/`, { method: "POST", credentials: CREDENTIALS }).then(
+    (res) => res.ok,
+    () => false,
   );
 }
 
 /*
  * Refresh tokens are single-use (rotated and revoked on use), so concurrent
  * 401s must share ONE refresh call; a second parallel refresh with the same
- * cookie would be refused and sign the user out.
+ * cookie would be refused and sign the user out. The lock does the same between
+ * tabs, which all come back at once when a connection returns.
+ *
+ * False means the server refused. No answer is thrown instead: being offline
+ * is not being signed out.
  */
 let refreshing: Promise<boolean> | null = null;
 
 function tryRefresh(): Promise<boolean> {
   if (!refreshing) {
-    refreshing = fetch(`${API_BASE}/api/auth/refresh/`, {
-      method: "POST",
-      credentials: CREDENTIALS,
-    })
-      .then((res) => res.ok)
-      .catch(() => false)
-      .finally(() => {
-        refreshing = null;
+    refreshing = withLock("spimis-refresh", async () => {
+      const res = await fetch(`${API_BASE}/api/auth/refresh/`, {
+        method: "POST",
+        credentials: CREDENTIALS,
       });
+      if (res.ok) touchSavedUser();
+      else if (res.status >= 500) throw new ApiError(res.status, null);
+      return res.ok;
+    }).finally(() => {
+      refreshing = null;
+    });
   }
   return refreshing;
 }

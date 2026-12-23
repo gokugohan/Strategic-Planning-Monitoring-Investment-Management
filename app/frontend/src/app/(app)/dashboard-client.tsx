@@ -8,10 +8,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LOCALES, useI18n } from "@/lib/i18n";
+import { QUEUE_CHANGED, queue } from "@/lib/offlineQueue";
 import { useSettings } from "@/lib/settings";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, offline, recheck, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const { settings } = useSettings();
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [unsent, setUnsent] = useState(0); // collected records still on this device
   const [collapsed, setCollapsed] = useState(false); // wide screens: hidden by the user
   const [menuOpen, setMenuOpen] = useState(false); // small screens: open over the page
   const [userOpen, setUserOpen] = useState(false);
@@ -27,24 +29,37 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
-    if (!loading && !user) router.replace("/login");
-  }, [loading, user, router]);
+    if (!loading && !user && !offline) router.replace("/login");
+  }, [loading, user, offline, router]);
 
   useEffect(() => {
-    if (mounted && user) {
+    if (mounted && user && !offline) {
       const hideInfo = localStorage.getItem("spimis_hide_info");
       if (hideInfo !== "true") {
         setShowInfoModal(true);
       }
     }
-  }, [mounted, user]);
+  }, [mounted, user, offline]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || offline) return;
     apiFetch<{ unread: number }>("/api/notifications/unread_count/")
       .then((d) => setUnread(d.unread))
       .catch(() => setUnread(0));
-  }, [user, pathname]);
+  }, [user, offline, pathname]);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId === undefined) return;
+    const count = () =>
+      queue
+        .list(userId)
+        .then((r) => setUnsent(r.length))
+        .catch(() => setUnsent(0));
+    count();
+    window.addEventListener(QUEUE_CHANGED, count);
+    return () => window.removeEventListener(QUEUE_CHANGED, count);
+  }, [userId]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -52,6 +67,18 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+
+  if (!loading && !user && offline) {
+    return (
+      <div className="min-vh-100 d-flex flex-column align-items-center justify-content-center text-center p-4">
+        <h1 className="h4">{t("offline.signInTitle")}</h1>
+        <p className="text-secondary">{t("offline.signInText")}</p>
+        <button type="button" className="btn btn-primary" onClick={recheck}>
+          {t("offline.retry")}
+        </button>
+      </div>
+    );
+  }
 
   if (loading || !user) {
     return (
@@ -220,6 +247,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     >
                       <i className={`bi ${item.icon}`} />
                       <span>{item.label}</span>
+                      {item.href === "/monitoring/collect" && unsent > 0 && (
+                        <span
+                          className="badge bg-secondary ms-auto"
+                          title={t("offline.unsent", { n: unsent })}
+                        >
+                          {unsent}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 ))}
@@ -333,7 +368,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <div className="user-menu-panel shadow rounded-3 bg-white border position-absolute end-0 mt-2 p-0 overflow-hidden" style={{ minWidth: "260px", top: "100%", zIndex: 1030 }}>
                     <div className="bg-primary text-white p-3 d-flex align-items-center gap-3">
                       <div className="avatar-circle-lg bg-white text-primary flex-shrink-0 shadow-sm">
-                        <span className="fs-4 fw-bold">{user.email.charAt(0).toUpperCase()}</span>
+                        <span className="fs-4 fw-bold">{(user.email || user.full_name).charAt(0).toUpperCase()}</span>
                       </div>
                       <div className="min-w-0">
                         <p className="fw-bold mb-0 text-truncate text-white">
@@ -399,7 +434,19 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </span>
             )}
           </div>
-          {children}
+          {offline && !under("/monitoring/collect") ? (
+            <div className="card">
+              <div className="card-body text-center py-5">
+                <h1 className="h5">{t("offline.pageTitle")}</h1>
+                <p className="text-secondary">{t("offline.pageText")}</p>
+                <Link href="/monitoring/collect" className="btn btn-primary">
+                  {t("offline.openCollect")}
+                </Link>
+              </div>
+            </div>
+          ) : (
+            children
+          )}
         </main>
 
         <footer className="app-footer text-center">
