@@ -20,7 +20,7 @@ from .models import EditGrant, MinistryReportingRule, ReportingPeriod
 from .periods import expected_indicators, has_active_grant, period_status
 
 User = get_user_model()
-PAGE_URL = "/dashboard/reporting-periods"
+PAGE_URL = "/monitoring/reporting-periods"
 
 
 def ministry_reporters(ministry_ids):

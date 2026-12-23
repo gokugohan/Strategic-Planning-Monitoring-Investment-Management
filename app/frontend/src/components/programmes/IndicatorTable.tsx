@@ -34,7 +34,7 @@ export function IndicatorTable({
           {indicators.map((i) => (
             <tr key={i.id}>
               <td style={{ minWidth: 200 }}>
-                <Link href={`/dashboard/indicators/${i.id}`}>{i.name}</Link>
+                <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
                 <div className="text-secondary">{i.unit} · {i.ministry_name}</div>
               </td>
               <td className="text-end text-nowrap">{withYear(i.baseline_value, i.baseline_year)}</td>

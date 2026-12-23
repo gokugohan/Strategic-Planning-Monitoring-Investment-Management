@@ -46,7 +46,7 @@ def remind_stalled_proposals(days=7):
             ),
             level="warning",
             category="deadline",
-            url="/dashboard/proposals",
+            url="/appraisal/proposals",
             related=proposal,
             email=True,
         )

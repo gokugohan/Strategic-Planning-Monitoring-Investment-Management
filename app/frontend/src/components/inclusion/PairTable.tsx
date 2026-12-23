@@ -8,7 +8,7 @@ const COLOURS = ["var(--viz-series-1)", "var(--viz-series-2)"];
 export function IndicatorCell({ indicator: i }: { indicator: CrossIndicator }) {
   return (
     <td style={{ minWidth: 200 }}>
-      <Link href={`/dashboard/indicators/${i.id}`}>{i.name}</Link>
+      <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
       <div className="text-secondary">
         {i.unit} · {i.direction_display}
       </div>
@@ -25,7 +25,7 @@ export function MissingData({ indicators }: { indicators: CrossIndicator[] }) {
       {indicators.map((i, n) => (
         <span key={i.id}>
           {n > 0 && ", "}
-          <Link href={`/dashboard/indicators/${i.id}`}>{i.name}</Link>
+          <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
         </span>
       ))}
     </p>
