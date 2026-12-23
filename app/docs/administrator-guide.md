@@ -43,7 +43,7 @@ Whoever wrote or submitted something never approves it, whatever roles they have
 
 ## Settings
 
-**Administration → Portal Settings.**
+**Administration → System Settings.**
 
 - Name, institution, logo and support address.
 - **Review indicator values.** On: new and corrected values count only after a
