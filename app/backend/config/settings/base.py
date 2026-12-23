@@ -60,6 +60,7 @@ LOCAL_APPS = [
 
 MIDDLEWARE = [
     "apps.common.logs.RequestLogMiddleware",
+    "apps.common.middleware.SecurityHeadersMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -259,6 +260,13 @@ REST_FRAMEWORK = {
 # with shorter times people in the field have to sign in again to send their data.
 SESSION_IDLE_HOURS = env.int("SESSION_IDLE_HOURS", default=7 * 24)
 SESSION_MAX_HOURS = env.int("SESSION_MAX_HOURS", default=7 * 24)
+# Everyone whose roles are not only field roles (accounts/sessions.py) works at a
+# desk: a working day, and less when the account is not used.
+OFFICE_SESSION_HOURS = env.int("OFFICE_SESSION_HOURS", default=12)
+OFFICE_IDLE_MINUTES = env.int("OFFICE_IDLE_MINUTES", default=120)
+# The Django console (/console/).
+SESSION_COOKIE_AGE = OFFICE_IDLE_MINUTES * 60
+SESSION_SAVE_EVERY_REQUEST = True
 
 SIMPLE_JWT = {
     # Short-lived access token; the browser renews it silently via the
@@ -275,8 +283,12 @@ ACCOUNT_LOCKOUT_MAX_ATTEMPTS = env.int("ACCOUNT_LOCKOUT_MAX_ATTEMPTS", default=5
 ACCOUNT_LOCKOUT_SECONDS = env.int("ACCOUNT_LOCKOUT_SECONDS", default=15 * 60)
 
 # Two-factor authentication is mandatory for system administrators unless this
-# is set to false (e.g. a local demo). Other users can always opt in.
+# is set to false (e.g. a local demo), which also turns it off for the roles
+# below: they decide or read for the whole country. Other users can opt in.
 MFA_REQUIRED_FOR_ADMINS = env.bool("MFA_REQUIRED_FOR_ADMINS", default=True)
+MFA_REQUIRED_ROLES = env.list(
+    "MFA_REQUIRED_ROLES", default=["approver", "mpie_planner", "auditor"]
+)
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",

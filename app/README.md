@@ -78,6 +78,7 @@ npm run dev
 * **`TRUSTED_PROXY_COUNT`:** the number of reverse proxies in front of the backend (default 1 with the production settings). If it is wrong, everyone shares one address or addresses can be faked.
 * **Django console (`/console/`):** same account lock, limits and two-factor code as the main sign-in page. Administrators who must use two-factor authentication set it up on the main page first.
 * **Before going live:** `DJANGO_SETTINGS_MODULE=config.settings.prod`, HTTPS, a new random `DJANGO_SECRET_KEY`, `MFA_REQUIRED_FOR_ADMINS=true`, and no demo accounts.
+* **Security level:** what is covered, against which standard, and what is still open is in `docs/security.md`.
 
 ## 🧪 Checks
 

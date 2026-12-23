@@ -18,7 +18,10 @@ alias dc='docker compose -f docker-compose.prod.yml --env-file .env.prod'
 | `db` | PostgreSQL with PostGIS | No |
 | `redis` | Queue, rate limits and sign-in locks | No |
 | `seaweedfs` | Documents and pictures | No |
-| `clamav` (optional) | Virus check of uploads | No |
+| `clamav` | Virus check of uploads (about 2 GB of memory) | No |
+
+`caddy` and `frontend` are on a network of their own and cannot reach the database, the
+queue or the documents; only `backend` is on both.
 
 Starting point for a server: 4 processor cores, 16 GB of memory and 200 GB of
 encrypted disk, running a supported 64-bit Linux with Docker Engine and the
@@ -51,7 +54,9 @@ image updates.
    municipalities, the approval workflow and the first administrator. It creates
    no demo accounts.
 6. Sign in as the first administrator, change the password and set up two-factor
-   authentication. Then empty `DJANGO_SUPERUSER_EMAIL` and
+   authentication. Approvers, national planners and auditors must use it as well: they set
+   it up at their first sign-in and need an authenticator app (`MFA_REQUIRED_ROLES`).
+   Then empty `DJANGO_SUPERUSER_EMAIL` and
    `DJANGO_SUPERUSER_PASSWORD` in `.env.prod` and run `dc up -d`.
 7. Open **Administration → System health**. Every line must be good, including
    mail and scheduled work (allow five minutes).
@@ -152,6 +157,8 @@ Change a secret when someone who knew it leaves, or when it may have leaked.
 | Page does not open | `dc ps`, `dc logs caddy`; certificate, DNS and firewall |
 | 503 from `/api/health/` | The answer names the part that fails; look at its log |
 | 503 "maintenance" | Maintenance mode is on in System Settings |
+| Every upload is refused | `dc logs clamav`; after the installation it first loads its virus list for some minutes |
+| People must sign in again after a pause | Intended: office accounts after 2 hours without use or 12 hours in total (`OFFICE_IDLE_MINUTES`, `OFFICE_SESSION_HOURS`) |
 | No e-mails | System health, `dc logs worker`, mail settings |
 | No reminders or backups | `dc logs beat`, `dc logs worker` |
 | Someone cannot sign in | Five failures lock the account for 15 minutes. Reset the password or the two-step sign-in on the Users page |

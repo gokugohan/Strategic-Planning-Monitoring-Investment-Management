@@ -35,7 +35,9 @@ export function PasswordForm({ onChanged }: { onChanged: () => void }) {
       const data = (err instanceof ApiError ? err.data : null) as Record<string, unknown> | null;
       setError(
         t(
-          data?.old_password
+          err instanceof ApiError && err.status === 429
+            ? "login.locked"
+            : data?.old_password
             ? "account.wrongPassword"
             : data?.new_password
               ? "account.weakPassword"

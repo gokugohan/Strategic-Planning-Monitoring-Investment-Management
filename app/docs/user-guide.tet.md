@@ -20,6 +20,9 @@ uza.
 Hili Tetun, Portugés ka Inglés iha pájina leten. Notifikasaun, e-mail no relatóriu sira
 tuir lian ne'e.
 
+Depois oras 2 la uza, ka oras 12 hamutuk, ita tenke tama fali. Konta ne'ebé halibur de'it dadus
+(fornesedór dadus, ofisiál M&A) nafatin iha sesaun to'o loron 7, atu bele servisu la ho ligasaun.
+
 ## Buka dalan
 
 Menu tuir servisu: planeamentu, aprovasaun, orsamentu, implementasaun, monitorizasaun no
