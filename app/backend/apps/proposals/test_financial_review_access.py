@@ -147,3 +147,53 @@ def test_it_follows_the_configured_steps(case, step, sees):
         required_roles=["approver"]
     )
     assert not sees(case.finance)
+
+
+def asked():
+    return sorted(
+        Notification.objects.filter(template="proposal_financial_review").values_list(
+            "recipient__email", flat=True
+        )
+    )
+
+
+def test_officers_of_every_ministry_are_told_on_arrival(
+    case, make_user, step, mailoutbox
+):
+    case.finance.language = "pt"
+    case.finance.save()
+    make_user("fin2", "financial_officer")
+    make_user("gone", "financial_officer", is_active=False)
+    assert asked() == []
+    advance(step, case.pid, (case.reviewer, "technical_pass"))
+    assert asked() == ["fin2@test.tl", "fin@test.tl"]
+    note = Notification.objects.get(
+        recipient=case.finance, template="proposal_financial_review"
+    )
+    assert "análise financeira" in note.title and "MPIE" in note.message
+    assert note.url == "/appraisal/reviews"
+    mailed = [m.to for m in mailoutbox if m.subject == note.title]
+    assert mailed == [["fin@test.tl"]]
+    # Leaving the financial review asks nobody again.
+    advance(step, case.pid, (case.finance, "financial_pass"))
+    assert len(asked()) == 2
+
+
+def test_who_cannot_review_it_is_not_asked(case, make_user, step):
+    here = Municipality.objects.create(code="dili", name="Dili")
+    there = Municipality.objects.create(code="baucau", name="Baucau")
+    ProjectProposal.objects.update(municipality=there)
+    case.finance.region = here
+    case.finance.save()
+    case.author.roles.add(case.finance.roles.get())  # the author is an officer as well
+    advance(step, case.pid, (case.reviewer, "technical_pass"))
+    assert asked() == []
+
+
+def test_a_second_round_asks_again(case, step):
+    advance(
+        step, case.pid, (case.reviewer, "technical_pass"),
+        (case.finance, "request_revision_fin"), (case.author, "resubmit"),
+        (case.reviewer, "start_technical"), (case.reviewer, "technical_pass"),
+    )
+    assert asked() == ["fin@test.tl", "fin@test.tl"]

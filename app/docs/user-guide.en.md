@@ -32,7 +32,8 @@ lists under **Needs action** what is waiting for you.
 4. It goes through three checks, in this order: **technical review** (reviewer or national
    planner), **financial review** (financial officer) and **final approval** (approver only).
    You are told of each step. Financial officers also see proposals of other ministries,
-   but only while these wait for the financial review.
+   but only while these wait for the financial review. They get a notification and an e-mail
+   when a proposal reaches it.
 5. If a revision is requested, read the comment, correct the proposal and submit it
    again.
 
