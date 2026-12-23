@@ -7,8 +7,8 @@ from django.utils import timezone
 
 from apps.notifications.services import notify
 from apps.proposals.models import ProjectProposal
-from apps.rbac.scoping import reviewable_proposals
-from apps.workflow.engine import allowed_roles, next_steps
+from apps.rbac.scoping import FINANCIAL_REVIEWER, reviewable_proposals
+from apps.workflow.engine import allowed_roles, is_maker, next_steps
 from apps.workflow.models import WorkflowInstance
 
 User = get_user_model()
@@ -20,6 +20,31 @@ def _can_act(instance, proposal):
     mine = ProjectProposal.objects.filter(pk=proposal.pk)
     people = User.objects.filter(is_active=True, roles__code__in=roles).distinct()
     return {u for u in people if reviewable_proposals(mine, u).exists()}
+
+
+def ask_for_financial_review(proposal, actor):
+    """Tell the financial officers that ``proposal`` now waits for them. Not the
+    person who just moved it, nor its author, who may not review it."""
+    instance = proposal.instance
+    if not any(FINANCIAL_REVIEWER in allowed_roles(t) for t in next_steps(instance)):
+        return
+    officers = {
+        u for u in _can_act(instance, proposal)
+        if FINANCIAL_REVIEWER in u.role_codes and u != actor and not is_maker(instance, u)
+    }
+    notify(
+        officers,
+        template="proposal_financial_review",
+        values={
+            "code": proposal.code,
+            "title": proposal.title,
+            "ministry": proposal.ministry.name,
+        },
+        category="workflow",
+        url="/appraisal/reviews",
+        related=proposal,
+        email=True,
+    )
 
 
 @shared_task
