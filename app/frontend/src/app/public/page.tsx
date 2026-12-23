@@ -164,7 +164,7 @@ export default function PublicDashboardPage() {
               <strong>{t("methodTitle")}.</strong> {t("method")}
             </p>
             <p className="mb-0">
-              {t("checked")} {t("dataAsOf")} {new Date(data.generated).toLocaleString(locale === "en" ? "en-GB" : "pt-PT", { dateStyle: "medium", timeStyle: "short" })}.
+              {t("checked")} {t("hiddenNote").replace("{n}", String(data.small_group_threshold))} {t("dataAsOf")} {new Date(data.generated).toLocaleString(locale === "en" ? "en-GB" : "pt-PT", { dateStyle: "medium", timeStyle: "short" })}.
             </p>
           </div>
         </>
