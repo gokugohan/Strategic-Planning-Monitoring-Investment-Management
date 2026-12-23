@@ -30,6 +30,7 @@ class WorkflowTransitionSerializer(serializers.ModelSerializer):
             "target_state_code",
             "required_roles",
             "maker_allowed",
+            "comment_required",
         ]
 
 

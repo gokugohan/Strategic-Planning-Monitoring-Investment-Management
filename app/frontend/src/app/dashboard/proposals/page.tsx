@@ -21,6 +21,7 @@ interface Transition {
   code: string;
   name: string;
   target_state: string;
+  comment_required: boolean;
 }
 
 interface Proposal {
@@ -94,6 +95,13 @@ export default function ProposalsPage() {
   const [editing, setEditing] = useState<Proposal | null>(null);
   const [revision, setRevision] = useState<LogEntry | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // A decision waiting for its reason (revision request, rejection).
+  const [asking, setAsking] = useState<{ proposal: Proposal; step: Transition } | null>(null);
+  const [reason, setReason] = useState("");
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (asking) dialogRef.current?.showModal();
+  }, [asking]);
 
   // Pagination & Filter state
   const [page, setPage] = useState(1);
@@ -256,14 +264,14 @@ export default function ProposalsPage() {
     }
   }
 
-  async function runTransition(id: number, transition: string) {
+  async function runTransition(id: number, transition: string, comment = "") {
     setBusyId(id);
     setError("");
     setNotice("");
     try {
       await apiFetch(`/api/project-proposals/${id}/transition/`, {
         method: "POST",
-        body: JSON.stringify({ transition }),
+        body: JSON.stringify({ transition, comment }),
       });
       if (editing?.id === id) closeForm(); // it may be locked now
       await loadProposals(page);
@@ -544,7 +552,14 @@ export default function ProposalsPage() {
                               <button
                                 key={tr.code}
                                 disabled={busyId === p.id}
-                                onClick={() => runTransition(p.id, tr.code)}
+                                onClick={() => {
+                                  if (tr.comment_required) {
+                                    setReason("");
+                                    setAsking({ proposal: p, step: tr });
+                                  } else {
+                                    runTransition(p.id, tr.code);
+                                  }
+                                }}
                                 className="btn btn-sm btn-outline-primary"
                               >
                                 {tr.name}
@@ -618,6 +633,62 @@ export default function ProposalsPage() {
           </>
         )}
       </div>
+
+      {asking && (
+        <dialog
+          ref={dialogRef}
+          onClose={() => setAsking(null)}
+          aria-labelledby="reason-heading"
+          className="card border-0 shadow p-0"
+          style={{ width: "min(32rem, calc(100vw - 2rem))", margin: "auto" }}
+        >
+          <form
+            className="card-body"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!reason.trim()) return;
+              const { proposal, step } = asking;
+              setAsking(null);
+              runTransition(proposal.id, step.code, reason.trim());
+            }}
+          >
+            <h2 id="reason-heading" className="h5 fw-semibold mb-1">
+              {asking.step.name}
+            </h2>
+            <p className="text-secondary small">
+              {asking.proposal.code} — {asking.proposal.title}
+            </p>
+            <label className="form-label" htmlFor="reason-text">
+              {t("proposals.reason")}
+            </label>
+            <textarea
+              id="reason-text"
+              className="form-control"
+              rows={4}
+              required
+              autoFocus
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              aria-describedby="reason-help"
+            />
+            <div id="reason-help" className="form-text mb-3">
+              {t("proposals.reasonHelp")}
+            </div>
+            <div className="d-flex flex-wrap gap-2">
+              <button type="submit" disabled={!reason.trim()} className="btn btn-primary">
+                {asking.step.name}
+              </button>
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                className="btn btn-outline-secondary"
+              >
+                {t("common.cancel")}
+              </button>
+            </div>
+          </form>
+        </dialog>
+      )}
     </div>
   );
 }
