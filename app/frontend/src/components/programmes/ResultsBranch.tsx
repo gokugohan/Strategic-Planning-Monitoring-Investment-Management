@@ -2,6 +2,7 @@
 
 import { IndicatorTable } from "@/components/programmes/IndicatorTable";
 import { pct, usd, type Branch } from "@/lib/programmes";
+import { useI18n } from "@/lib/i18n";
 
 export type LinkKind = "indicators" | "budget-allocations";
 
@@ -19,6 +20,7 @@ interface Props {
 
 /** The indicators and budget lines of one programme (or of no programme). */
 export function ResultsBranch(props: Props) {
+  const { t } = useI18n();
   const { branch, year, programmeId, programmes, editing, mayLinkIndicator, mayLinkBudget, onLink } = props;
 
   const linkCell = (kind: LinkKind, id: number, name: string, allowed: boolean) =>
@@ -27,17 +29,17 @@ export function ResultsBranch(props: Props) {
         {allowed ? (
           <select
             className="form-select form-select-sm"
-            aria-label={`Programme of ${name}`}
+            aria-label={t("Programme of {name}", { name })}
             value={programmeId ?? ""}
             onChange={(e) => onLink(kind, id, e.target.value ? Number(e.target.value) : null)}
           >
-            <option value="">Not linked</option>
+            <option value="">{t("Not linked")}</option>
             {programmes.map((p) => (
               <option key={p.id} value={p.id}>{p.title}</option>
             ))}
           </select>
         ) : (
-          <span className="text-secondary">No permission</span>
+          <span className="text-secondary">{t("No permission")}</span>
         )}
       </td>
     );
@@ -49,7 +51,7 @@ export function ResultsBranch(props: Props) {
         extra={
           editing
             ? {
-                header: "Programme",
+                header: t("Programme"),
                 cell: (i) => linkCell("indicators", i.id, i.name, mayLinkIndicator(i.ministry)),
               }
             : undefined
@@ -57,18 +59,18 @@ export function ResultsBranch(props: Props) {
       />
 
       {branch.allocations.length === 0 ? (
-        <p className="small text-secondary mb-0">No budget lines in {year}.</p>
+        <p className="small text-secondary mb-0">{t("No budget lines in")} {year}.</p>
       ) : (
         <div className="table-responsive">
           <table className="table table-sm align-middle mb-0 small">
             <thead>
               <tr>
-                <th scope="col">Budget line {year}</th>
-                <th scope="col">Funding source</th>
-                <th scope="col" className="text-end">Budget</th>
-                <th scope="col" className="text-end">Spent</th>
-                <th scope="col" className="text-end">Execution</th>
-                {editing && <th scope="col">Programme</th>}
+                <th scope="col">{t("Budget line")} {year}</th>
+                <th scope="col">{t("Funding source")}</th>
+                <th scope="col" className="text-end">{t("Budget")}</th>
+                <th scope="col" className="text-end">{t("Spent")}</th>
+                <th scope="col" className="text-end">{t("Execution")}</th>
+                {editing && <th scope="col">{t("Programme")}</th>}
               </tr>
             </thead>
             <tbody>

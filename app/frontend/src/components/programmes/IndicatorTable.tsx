@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { ProgressBar } from "@/components/projects/ProjectBits";
 import { num, type IndicatorRow } from "@/lib/programmes";
+import { useI18n } from "@/lib/i18n";
 
 function withYear(value: string | null, year: number | null) {
   return value === null ? "—" : `${num(value)}${year ? ` (${year})` : ""}`;
@@ -16,17 +17,18 @@ export function IndicatorTable({
   indicators: IndicatorRow[];
   extra?: { header: string; cell: (indicator: IndicatorRow) => ReactNode };
 }) {
-  if (indicators.length === 0) return <p className="small text-secondary mb-3">No indicators linked.</p>;
+  const { t } = useI18n();
+  if (indicators.length === 0) return <p className="small text-secondary mb-3">{t("No indicators linked.")}</p>;
   return (
     <div className="table-responsive mb-3">
       <table className="table table-sm align-middle mb-0 small">
         <thead>
           <tr>
-            <th scope="col">Indicator</th>
-            <th scope="col" className="text-end">Baseline</th>
-            <th scope="col" className="text-end">Current</th>
-            <th scope="col" className="text-end">Target</th>
-            <th scope="col" style={{ minWidth: 160 }}>Achievement</th>
+            <th scope="col">{t("Indicator")}</th>
+            <th scope="col" className="text-end">{t("Baseline")}</th>
+            <th scope="col" className="text-end">{t("Current")}</th>
+            <th scope="col" className="text-end">{t("Target")}</th>
+            <th scope="col" style={{ minWidth: 160 }}>{t("Achievement")}</th>
             {extra && <th scope="col">{extra.header}</th>}
           </tr>
         </thead>
@@ -39,10 +41,10 @@ export function IndicatorTable({
               </td>
               <td className="text-end text-nowrap">{withYear(i.baseline_value, i.baseline_year)}</td>
               <td className="text-end text-nowrap fw-medium">
-                {i.latest_value === null ? "No data" : `${num(i.latest_value)} (${i.latest_period})`}
+                {i.latest_value === null ? t("No data") : `${num(i.latest_value)} (${i.latest_period})`}
               </td>
               <td className="text-end text-nowrap">{withYear(i.target_value, i.target_year)}</td>
-              <td><ProgressBar label="Baseline to target" value={i.achievement} /></td>
+              <td><ProgressBar label={t("Baseline to target")} value={i.achievement} /></td>
               {extra?.cell(i)}
             </tr>
           ))}

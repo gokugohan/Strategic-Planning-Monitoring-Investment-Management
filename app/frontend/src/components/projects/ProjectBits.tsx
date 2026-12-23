@@ -1,17 +1,19 @@
 "use client";
 
 import { SCHEDULE_META, STAGES, type Schedule } from "@/lib/projects";
+import { useI18n } from "@/lib/i18n";
 
 export function ScheduleBadge({ schedule }: { schedule: Schedule }) {
+  const { t } = useI18n();
   const meta = SCHEDULE_META[schedule.status];
   const detail =
     schedule.status === "delayed" && schedule.days_late > 0
-      ? ` · ${schedule.days_late} day${schedule.days_late === 1 ? "" : "s"}`
+      ? ` · ${t("{n} days", { n: schedule.days_late })}`
       : "";
   return (
     <span className={`badge rounded-pill text-${meta.tone}-emphasis bg-${meta.tone}-subtle border border-${meta.tone}-subtle`}>
       <i className={`bi ${meta.icon} me-1`} aria-hidden="true" />
-      {meta.label}
+      {t(meta.label)}
       {detail}
     </span>
   );
@@ -66,17 +68,18 @@ export function ProgressBar({
 
 /** The six implementation stages, with the current one marked. */
 export function StageStepper({ stage, compact = false }: { stage: string; compact?: boolean }) {
+  const { t } = useI18n();
   const current = STAGES.findIndex((s) => s.code === stage);
   if (compact) {
     return (
       <span className="small">
-        {current >= 0 ? STAGES[current].label : "Not started"}
+        {current >= 0 ? STAGES[current].label : t("Not started")}
         <span className="text-secondary"> {current >= 0 ? `${current + 1}/6` : ""}</span>
       </span>
     );
   }
   return (
-    <ol className="list-unstyled d-flex flex-wrap gap-1 mb-0" aria-label="Implementation stage">
+    <ol className="list-unstyled d-flex flex-wrap gap-1 mb-0" aria-label={t("Implementation stage")}>
       {STAGES.map((s, i) => {
         const state = i < current ? "done" : i === current ? "current" : "todo";
         return (
@@ -92,7 +95,7 @@ export function StageStepper({ stage, compact = false }: { stage: string; compac
             }`}
           >
             {state === "done" && <i className="bi bi-check2 me-1" aria-hidden="true" />}
-            {s.label}
+            {t(s.label)}
           </li>
         );
       })}

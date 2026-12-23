@@ -43,7 +43,7 @@ export default function ProgrammesPage() {
         setError("");
       })
       .catch((err) => {
-        if (current) setError(errorText(err, "Could not load the programmes."));
+        if (current) setError(errorText(err, t("Could not load the programmes.")));
       });
     return () => {
       current = false;
@@ -70,7 +70,7 @@ export default function ProgrammesPage() {
     setCreating(false);
     setEditingId(null);
     setNotice(message);
-    await reload().catch(() => setError("Saved, but the page could not be refreshed."));
+    await reload().catch(() => setError(t("Saved, but the page could not be refreshed.")));
   }
 
   async function onLink(kind: LinkKind, id: number, programme: number | null) {
@@ -80,9 +80,9 @@ export default function ProgrammesPage() {
       await apiFetch(`/api/${kind}/${id}/`, { method: "PATCH", body: JSON.stringify({ program: programme }) });
       await reload();
       const title = programmes.find((p) => p.id === programme)?.title;
-      setNotice(title ? `Linked to “${title}”.` : "Link removed.");
+      setNotice(title ? t("Linked to “{title}”.", { title }) : t("Link removed."));
     } catch (err) {
-      setError(errorText(err, "Could not change the link."));
+      setError(errorText(err, t("Could not change the link.")));
     }
   }
 
@@ -112,11 +112,11 @@ export default function ProgrammesPage() {
 
   const { totals } = data;
   const tiles: [label: string, value: string, exact?: string][] = [
-    ["Programmes", String(totals.programme_count)],
-    [`Budget ${data.year}`, usdShort(totals.budget), usd(totals.budget)],
-    [`Spent ${data.year}`, usdShort(totals.spent), usd(totals.spent)],
-    ["Execution rate", pct(totals.execution_rate)],
-    ["Indicators with data", `${totals.with_data} of ${totals.indicator_count}`],
+    [t("Programmes"), String(totals.programme_count)],
+    [t("Budget {year}", { year: data.year }), usdShort(totals.budget), usd(totals.budget)],
+    [t("Spent {year}", { year: data.year }), usdShort(totals.spent), usd(totals.spent)],
+    [t("Execution rate"), pct(totals.execution_rate)],
+    [t("Indicators with data"), t("c.of", { a: totals.with_data, b: totals.indicator_count })],
   ];
 
   return (
@@ -125,13 +125,13 @@ export default function ProgrammesPage() {
         <div>
           <h1 className="h3 fw-semibold mb-1">{t("nav.programmes")}</h1>
           <p className="text-secondary mb-0 small">
-            Budget, execution and results of government programmes by sector.
+            {t("Budget, execution and results of government programmes by sector.")}
           </p>
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">
           <ExportButtons target={pageRef} title={`${t("nav.programmes")} ${year ?? data.year}`} />
           <label className="small text-secondary" htmlFor="programme-year">
-            Fiscal year
+            {t("Fiscal year")}
           </label>
           <select
             id="programme-year"
@@ -147,7 +147,7 @@ export default function ProgrammesPage() {
           </select>
           {can("program", "create") && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating((c) => !c)}>
-              {creating ? t("common.cancel") : "New programme"}
+              {creating ? t("common.cancel") : t("New programme")}
             </button>
           )}
         </div>
@@ -156,8 +156,7 @@ export default function ProgrammesPage() {
       {!data.national && (
         <p className="small text-secondary">
           <i className="bi bi-info-circle me-1" aria-hidden="true" />
-          Showing only your ministry&apos;s programmes, indicators and budget lines. Budget held by another ministry is
-          not included.
+          {t("Showing only your ministry's programmes, indicators and budget lines. Budget held by another ministry is not included.")}
         </p>
       )}
       {error && (
@@ -177,7 +176,7 @@ export default function ProgrammesPage() {
           <div key={label} className="col">
             <div className="card h-100">
               <div className="card-body py-3">
-                <div className="small text-secondary">{label}</div>
+                <div className="small text-secondary">{t(label)}</div>
                 <div className="fs-4 fw-semibold lh-sm" title={exact}>
                   {value}
                 </div>
@@ -188,7 +187,7 @@ export default function ProgrammesPage() {
       </div>
 
       {data.sectors.length === 0 ? (
-        <div className="alert alert-info">No programmes, indicators or budget lines yet.</div>
+        <div className="alert alert-info">{t("No programmes, indicators or budget lines yet.")}</div>
       ) : (
         <>
           <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4">
@@ -200,7 +199,7 @@ export default function ProgrammesPage() {
           </div>
 
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-            <h2 className="h5 fw-semibold mb-0">Results chain by sector</h2>
+            <h2 className="h5 fw-semibold mb-0">{t("Results chain by sector")}</h2>
             {(can("indicator", "edit") || can("budget_entry", "edit")) && (
               <button
                 type="button"
@@ -209,7 +208,7 @@ export default function ProgrammesPage() {
                 onClick={() => setLinking((l) => !l)}
               >
                 <i className="bi bi-link-45deg me-1" aria-hidden="true" />
-                {linking ? "Done linking" : "Edit programme links"}
+                {linking ? t("Done linking") : t("Edit programme links")}
               </button>
             )}
           </div>

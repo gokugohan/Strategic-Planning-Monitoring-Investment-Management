@@ -66,7 +66,7 @@ export default function DocumentsPage() {
         setMinistries(d.results),
       ),
     ])
-      .catch(() => setError("Failed to load data."))
+      .catch(() => setError(t("Failed to load data.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -75,7 +75,7 @@ export default function DocumentsPage() {
     setError("");
     const file = fileRef.current?.files?.[0];
     if (ministry === "" || !file) {
-      setError("Ministry and file are required.");
+      setError(t("Ministry and file are required."));
       return;
     }
     setSaving(true);
@@ -92,7 +92,7 @@ export default function DocumentsPage() {
       setShowForm(false);
       await load();
     } catch {
-      setError("Upload failed.");
+      setError(t("Upload failed."));
     } finally {
       setSaving(false);
     }
@@ -110,7 +110,7 @@ export default function DocumentsPage() {
       if (input) input.value = "";
       await load();
     } catch {
-      setError("Failed to add version.");
+      setError(t("Failed to add version."));
     }
   }
 
@@ -118,7 +118,7 @@ export default function DocumentsPage() {
     try {
       await downloadFile(`/api/documents/${doc.id}/download/`, doc.latest_filename || "document");
     } catch {
-      setError("Download failed.");
+      setError(t("Download failed."));
     }
   }
 
@@ -140,8 +140,8 @@ export default function DocumentsPage() {
           <div className="card-body">
             <div className="row g-3">
               <div className="col-12 col-md-5">
-                <label className="form-label">{t("documents.field.title")}</label>
-                <input
+                <label htmlFor="src-title" className="form-label">{t("documents.field.title")}</label>
+                <input id="src-title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -149,22 +149,22 @@ export default function DocumentsPage() {
                 />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label">{t("documents.field.category")}</label>
-                <select
+                <label htmlFor="src-category" className="form-label">{t("documents.field.category")}</label>
+                <select id="src-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   className="form-select"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.value} value={c.value}>
-                      {c.label}
+                      {t(c.label)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="col-6 col-md-4">
-                <label className="form-label">{t("documents.field.ministry")}</label>
-                <select
+                <label htmlFor="src-ministry" className="form-label">{t("documents.field.ministry")}</label>
+                <select id="src-ministry"
                   value={ministry}
                   onChange={(e) => setMinistry(e.target.value ? Number(e.target.value) : "")}
                   className="form-select"
@@ -179,8 +179,8 @@ export default function DocumentsPage() {
                 </select>
               </div>
               <div className="col-12">
-                <label className="form-label">{t("documents.field.file")}</label>
-                <input ref={fileRef} type="file" required className="form-control" />
+                <label htmlFor="src-file" className="form-label">{t("documents.field.file")}</label>
+                <input id="src-file" ref={fileRef} type="file" required className="form-control" />
               </div>
               <div className="col-12">
                 <button type="submit" disabled={saving} className="btn btn-primary">
@@ -220,7 +220,7 @@ export default function DocumentsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="text-secondary">{doc.category_display}</td>
+                    <td className="text-secondary">{t(doc.category_display)}</td>
                     <td className="text-secondary">{doc.ministry_name}</td>
                     <td className="text-secondary">
                       v{doc.latest_version ?? 0} ({doc.version_count})

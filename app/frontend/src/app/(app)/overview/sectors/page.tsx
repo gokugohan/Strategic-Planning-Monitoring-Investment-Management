@@ -27,7 +27,7 @@ export default function SectorsPage() {
   useEffect(() => {
     apiFetch<SectorDashboard>("/api/dashboard/sectors/")
       .then(setData)
-      .catch((err) => setError(errorText(err, "Could not load the sectors.")));
+      .catch((err) => setError(errorText(err, t("Could not load the sectors."))));
   }, []);
 
   if (!data)
@@ -53,13 +53,13 @@ export default function SectorsPage() {
         <ExportButtons target={pageRef} title={t("nav.sectors")} />
       </div>
       <p className="text-secondary small">
-        Goals, targets and indicators of each sector.
+        {t("Goals, targets and indicators of each sector.")}
         {!data.national && " Showing only your ministry's goals and indicators."}
       </p>
 
       <div className="mb-3" style={{ maxWidth: 420 }}>
         <label className="form-label small text-secondary mb-1" htmlFor="sector-framework">
-          Framework
+          {t("Framework")}
         </label>
         <select
           id="sector-framework"
@@ -69,21 +69,21 @@ export default function SectorsPage() {
         >
           {data.frameworks.map((f) => (
             <option key={f.code} value={f.code}>
-              {f.label}
+              {t(f.label)}
             </option>
           ))}
         </select>
       </div>
 
       {!sector ? (
-        <div className="alert alert-info">No goals or indicators yet.</div>
+        <div className="alert alert-info">{t("No goals or indicators yet.")}</div>
       ) : (
         <div className="row g-3">
           <div className="col-lg-4">
             <div className="card">
               <div className="card-body">
-                <h2 className="h6 fw-semibold mb-1">Average achievement by sector</h2>
-                <p className="small text-secondary mb-2">From baseline to target. Choose a sector for its goals.</p>
+                <h2 className="h6 fw-semibold mb-1">{t("Average achievement by sector")}</h2>
+                <p className="small text-secondary mb-2">{t("From baseline to target. Choose a sector for its goals.")}</p>
                 <div className="d-grid gap-1">
                   {rows.map((s) => (
                     <button
@@ -106,8 +106,8 @@ export default function SectorsPage() {
                         />
                       </span>
                       <span className="d-block small text-secondary">
-                        {s.block.goals.length} goal{s.block.goals.length === 1 ? "" : "s"} · {s.block.with_data} of{" "}
-                        {s.block.indicator_count} indicator{s.block.indicator_count === 1 ? "" : "s"} with data
+                        {t("Goals: {n}", { n: s.block.goals.length })} ·{" "}
+                        {t("indicators with data: {a} of {b}", { a: s.block.with_data, b: s.block.indicator_count })}
                       </span>
                     </button>
                   ))}
@@ -121,7 +121,7 @@ export default function SectorsPage() {
             <p className="small text-secondary">{frameworkLabel}</p>
             {sector.block.goals.length === 0 && (
               <div className="card mb-3">
-                <div className="card-body small text-secondary">This sector has no goals in this framework.</div>
+                <div className="card-body small text-secondary">{t("This sector has no goals in this framework.")}</div>
               </div>
             )}
             {sector.block.goals.map((g) => (
@@ -132,13 +132,13 @@ export default function SectorsPage() {
                       {g.code && <span className="text-secondary me-2">{g.code}</span>}
                       {g.title}
                     </h3>
-                    <StatusBadge status={g.status} label={g.status_display} />
+                    <StatusBadge status={g.status} label={t(g.status_display)} />
                   </div>
                   <p className="small text-secondary mt-1">
                     {g.ministry_name}
-                    {g.target_year ? ` · Target year ${g.target_year}` : ""} · Average achievement{" "}
+                    {g.target_year ? ` · ${t("c.targetYear")}: ${g.target_year}` : ""} · {t("Average achievement")}{" "}
                     <span className="fw-medium text-body">{pct(g.achievement)}</span>
-                    {!g.led_here && " · Led by another sector; only this sector's indicators are shown"}
+                    {!g.led_here && ` · ${t("Led by another sector; only this sector's indicators are shown")}`}
                   </p>
                   <IndicatorTable indicators={g.indicators} />
                 </div>
@@ -147,7 +147,7 @@ export default function SectorsPage() {
             {sector.unlinked.length > 0 && (
               <section className="card mb-3">
                 <div className="card-body pb-1">
-                  <h3 className="h6 fw-semibold">Indicators not linked to a goal</h3>
+                  <h3 className="h6 fw-semibold">{t("Indicators not linked to a goal")}</h3>
                   <IndicatorTable indicators={sector.unlinked} />
                 </div>
               </section>

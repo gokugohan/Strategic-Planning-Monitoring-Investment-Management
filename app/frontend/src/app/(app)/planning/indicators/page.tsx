@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 
 import { ApiError, apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { num } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { Pager } from "@/components/Pager";
 import { ProgrammeField } from "@/components/ProgrammeField";
 
 interface Ministry {
@@ -99,7 +101,6 @@ export default function IndicatorsPage() {
   const [disaggregations, setDisaggregations] = useState<string[]>([]);
 
   const actualPageSize = pageSize === "all" ? 1000 : pageSize;
-  const totalPages = Math.ceil(totalCount / actualPageSize);
 
   // Debounce search
   useEffect(() => {
@@ -142,7 +143,7 @@ export default function IndicatorsPage() {
         setGoals(d.results),
       ),
       apiFetch<Dimension[]>("/api/disaggregation-dimensions/").then(setDimensions),
-    ]).catch(() => setError("Failed to load reference data."));
+    ]).catch(() => setError(t("Failed to load reference data.")));
   }, []);
 
   useEffect(() => {
@@ -162,7 +163,7 @@ export default function IndicatorsPage() {
     e.preventDefault();
     setError("");
     if (ministry === "") {
-      setError("Please select a ministry.");
+      setError(t("Please select a ministry."));
       return;
     }
     setSaving(true);
@@ -208,26 +209,10 @@ export default function IndicatorsPage() {
         err instanceof ApiError && err.data && typeof err.data === "object"
           ? Object.values(err.data as Record<string, unknown>).flat().filter((m) => typeof m === "string")
           : [];
-      setError(fields.length ? fields.join(" ") : "Failed to create indicator (check the code is unique).");
+      setError(fields.length ? fields.join(" ") : t("Failed to create indicator (check the code is unique)."));
     } finally {
       setSaving(false);
     }
-  }
-
-  function getPageNumbers(): (number | "...")[] {
-    const pages: (number | "...")[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (page > 3) pages.push("...");
-      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) {
-        pages.push(i);
-      }
-      if (page < totalPages - 2) pages.push("...");
-      pages.push(totalPages);
-    }
-    return pages;
   }
 
   return (
@@ -248,8 +233,8 @@ export default function IndicatorsPage() {
           <div className="card-body">
             <div className="row g-3">
               <div className="col-12 col-md-4">
-                <label className="form-label">{t("indicators.field.code")}</label>
-                <input
+                <label htmlFor="src-code" className="form-label">{t("indicators.field.code")}</label>
+                <input id="src-code"
                   required
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
@@ -258,8 +243,8 @@ export default function IndicatorsPage() {
                 />
               </div>
               <div className="col-12 col-md-8">
-                <label className="form-label">{t("indicators.field.name")}</label>
-                <input
+                <label htmlFor="src-name" className="form-label">{t("indicators.field.name")}</label>
+                <input id="src-name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -268,8 +253,8 @@ export default function IndicatorsPage() {
               </div>
 
               <div className="col-6 col-md-3">
-                <label className="form-label">{t("indicators.field.unit")}</label>
-                <input
+                <label htmlFor="src-unit" className="form-label">{t("indicators.field.unit")}</label>
+                <input id="src-unit"
                   required
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
@@ -278,37 +263,37 @@ export default function IndicatorsPage() {
                 />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label">{t("indicators.field.frequency")}</label>
-                <select
+                <label htmlFor="src-frequency" className="form-label">{t("indicators.field.frequency")}</label>
+                <select id="src-frequency"
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value)}
                   className="form-select"
                 >
                   {FREQUENCIES.map((f) => (
                     <option key={f.value} value={f.value}>
-                      {f.label}
+                      {t(f.label)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("indicators.field.direction")}</label>
-                <select
+                <label htmlFor="src-direction" className="form-label">{t("indicators.field.direction")}</label>
+                <select id="src-direction"
                   value={direction}
                   onChange={(e) => setDirection(e.target.value)}
                   className="form-select"
                 >
                   {DIRECTIONS.map((d) => (
                     <option key={d.value} value={d.value}>
-                      {d.label}
+                      {t(d.label)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("indicators.field.ministry")}</label>
-                <select
+                <label htmlFor="src-ministry" className="form-label">{t("indicators.field.ministry")}</label>
+                <select id="src-ministry"
                   value={ministry}
                   onChange={(e) => setMinistry(e.target.value ? Number(e.target.value) : "")}
                   className="form-select"
@@ -323,8 +308,8 @@ export default function IndicatorsPage() {
                 </select>
               </div>
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("indicators.field.goal")}</label>
-                <select
+                <label htmlFor="src-goal" className="form-label">{t("indicators.field.goal")}</label>
+                <select id="src-goal"
                   value={goal}
                   onChange={(e) => setGoal(e.target.value ? Number(e.target.value) : "")}
                   className="form-select"
@@ -342,8 +327,8 @@ export default function IndicatorsPage() {
               </div>
 
               <div className="col-6 col-md-3">
-                <label className="form-label">{t("indicators.field.baseline")}</label>
-                <input
+                <label htmlFor="src-baseline" className="form-label">{t("indicators.field.baseline")}</label>
+                <input id="src-baseline"
                   type="number"
                   step="any"
                   value={baselineValue}
@@ -352,8 +337,8 @@ export default function IndicatorsPage() {
                 />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label">{t("indicators.field.baseline")} yr</label>
-                <input
+                <label htmlFor="src-baseline-2" className="form-label">{t("indicators.field.baseline")} {t("yr")}</label>
+                <input id="src-baseline-2"
                   type="number"
                   value={baselineYear}
                   onChange={(e) => setBaselineYear(e.target.value)}
@@ -362,8 +347,8 @@ export default function IndicatorsPage() {
                 />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label">{t("indicators.field.target")}</label>
-                <input
+                <label htmlFor="src-target" className="form-label">{t("indicators.field.target")}</label>
+                <input id="src-target"
                   type="number"
                   step="any"
                   value={targetValue}
@@ -372,8 +357,8 @@ export default function IndicatorsPage() {
                 />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label">{t("indicators.field.target")} yr</label>
-                <input
+                <label htmlFor="src-target-2" className="form-label">{t("indicators.field.target")} {t("yr")}</label>
+                <input id="src-target-2"
                   type="number"
                   value={targetYear}
                   onChange={(e) => setTargetYear(e.target.value)}
@@ -382,7 +367,7 @@ export default function IndicatorsPage() {
                 />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label" htmlFor="ind-valid-min">Valid minimum</label>
+                <label className="form-label" htmlFor="ind-valid-min">{t("Valid minimum")}</label>
                 <input
                   id="ind-valid-min"
                   type="number"
@@ -390,11 +375,11 @@ export default function IndicatorsPage() {
                   value={validMin}
                   onChange={(e) => setValidMin(e.target.value)}
                   className="form-control"
-                  placeholder={unit === "%" ? "0" : "No limit"}
+                  placeholder={unit === "%" ? "0" : t("No limit")}
                 />
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label" htmlFor="ind-valid-max">Valid maximum</label>
+                <label className="form-label" htmlFor="ind-valid-max">{t("Valid maximum")}</label>
                 <input
                   id="ind-valid-max"
                   type="number"
@@ -402,9 +387,9 @@ export default function IndicatorsPage() {
                   value={validMax}
                   onChange={(e) => setValidMax(e.target.value)}
                   className="form-control"
-                  placeholder={unit === "%" ? "100" : "No limit"}
+                  placeholder={unit === "%" ? "100" : t("No limit")}
                 />
-                <div className="form-text">Recorded values outside this range are rejected.</div>
+                <div className="form-text">{t("Recorded values outside this range are rejected.")}</div>
               </div>
 
               <div className="col-12">
@@ -422,7 +407,7 @@ export default function IndicatorsPage() {
                         onChange={() => toggleDimension(d.code)}
                       />
                       <label className="form-check-label" htmlFor={`dim-${d.code}`}>
-                        {d.label}
+                        {t(d.label)}
                       </label>
                     </div>
                   ))}
@@ -448,13 +433,13 @@ export default function IndicatorsPage() {
             onSearchChange={setSearchQuery}
           >
             <div className="d-flex align-items-center">
-              <span className="me-2 text-secondary small text-nowrap">Ministry:</span>
-              <select
+              <span className="me-2 text-secondary small text-nowrap">{t("Ministry:")}</span>
+              <select aria-label={t("Ministry")}
                 className="form-select form-select-sm"
                 value={filterMinistry}
                 onChange={(e) => setFilterMinistry(e.target.value ? Number(e.target.value) : "")}
               >
-                <option value="">All Ministries</option>
+                <option value="">{t("All Ministries")}</option>
                 {ministries.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -498,12 +483,12 @@ export default function IndicatorsPage() {
                       </td>
                       <td className="text-secondary">{i.unit}</td>
                       <td className="text-secondary">
-                        {i.baseline_value ?? "—"}
+                        {num(i.baseline_value)}
                         {i.baseline_year ? ` (${i.baseline_year})` : ""} →{" "}
-                        {i.target_value ?? "—"}
+                        {num(i.target_value)}
                         {i.target_year ? ` (${i.target_year})` : ""}
                       </td>
-                      <td className="text-secondary">{i.frequency_display}</td>
+                      <td className="text-secondary">{t(i.frequency_display)}</td>
                       <td className="text-secondary">{i.ministry_name}</td>
                     </tr>
                   ))}
@@ -511,61 +496,8 @@ export default function IndicatorsPage() {
               </table>
             </div>
             
-            <div className="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between py-3 px-4">
-              <small className="text-secondary mb-2 mb-md-0">
-                Showing{" "}
-                <strong>
-                  {totalCount === 0 ? 0 : (page - 1) * actualPageSize + 1}
-                  –
-                  {Math.min(page * actualPageSize, totalCount)}
-                </strong>{" "}
-                of <strong>{totalCount}</strong> results
-              </small>
-
-              {totalPages > 1 && (
-                <nav aria-label="Indicators pagination">
-                  <ul className="pagination pagination-sm mb-0">
-                    <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
-                      <button
-                        className="page-link"
-                        onClick={() => setPage((p) => p - 1)}
-                        disabled={page === 1}
-                        aria-label="Previous"
-                      >
-                        <i className="bi bi-chevron-left" />
-                      </button>
-                    </li>
-
-                    {getPageNumbers().map((p, i) =>
-                      p === "..." ? (
-                        <li key={`ellipsis-${i}`} className="page-item disabled">
-                          <span className="page-link">…</span>
-                        </li>
-                      ) : (
-                        <li key={p} className={`page-item ${page === p ? "active" : ""}`}>
-                          <button
-                            className="page-link"
-                            onClick={() => setPage(p as number)}
-                          >
-                            {p}
-                          </button>
-                        </li>
-                      )
-                    )}
-
-                    <li className={`page-item ${page === totalPages ? "disabled" : ""}`}>
-                      <button
-                        className="page-link"
-                        onClick={() => setPage((p) => p + 1)}
-                        disabled={page === totalPages}
-                        aria-label="Next"
-                      >
-                        <i className="bi bi-chevron-right" />
-                      </button>
-                    </li>
-                  </ul>
-                </nav>
-              )}
+            <div className="card-footer">
+              <Pager page={page} pageSize={actualPageSize} total={totalCount} onPage={setPage} />
             </div>
           </>
         )}

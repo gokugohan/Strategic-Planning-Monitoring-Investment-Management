@@ -7,6 +7,7 @@ import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { Pager } from "@/components/Pager";
 
 interface Ministry {
   id: number;
@@ -75,7 +76,6 @@ export default function PlanningPage() {
   const [targetYear, setTargetYear] = useState("");
 
   const actualPageSize = pageSize === "all" ? 1000 : pageSize;
-  const totalPages = Math.ceil(totalCount / actualPageSize);
 
   // Debounce search
   useEffect(() => {
@@ -113,7 +113,7 @@ export default function PlanningPage() {
   useEffect(() => {
     apiFetch<Paginated<Ministry>>("/api/ministries/?page_size=100")
       .then((d) => setMinistries(d.results))
-      .catch(() => setError("Failed to load ministries."));
+      .catch(() => setError(t("Failed to load ministries.")));
   }, []);
 
   // Fetch Goals when page or filters change
@@ -126,7 +126,7 @@ export default function PlanningPage() {
     e.preventDefault();
     setError("");
     if (ministry === "") {
-      setError("Please select a ministry.");
+      setError(t("Please select a ministry."));
       return;
     }
     setSaving(true);
@@ -150,26 +150,10 @@ export default function PlanningPage() {
       const newLastPage = Math.ceil((totalCount + 1) / actualPageSize);
       setPage(newLastPage);
     } catch {
-      setError("Failed to create strategic goal.");
+      setError(t("Failed to create strategic goal."));
     } finally {
       setSaving(false);
     }
-  }
-
-  function getPageNumbers(): (number | "...")[] {
-    const pages: (number | "...")[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (page > 3) pages.push("...");
-      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) {
-        pages.push(i);
-      }
-      if (page < totalPages - 2) pages.push("...");
-      pages.push(totalPages);
-    }
-    return pages;
   }
 
   return (
@@ -178,7 +162,7 @@ export default function PlanningPage() {
         <h1 className="h3 fw-semibold mb-0">{t("planning.title")}</h1>
         <div className="d-flex gap-2">
           <Link href="/planning/results-chain" className="btn btn-outline-primary">
-            <i className="bi bi-diagram-3 me-1" /> Results Chain
+            <i className="bi bi-diagram-3 me-1" /> {t("Results chain")}
           </Link>
           {canCreate && (
             <button
@@ -198,8 +182,8 @@ export default function PlanningPage() {
           <div className="card-body">
             <div className="row g-3">
               <div className="col-12">
-                <label className="form-label">{t("planning.field.title")}</label>
-                <input
+                <label htmlFor="src-title" className="form-label">{t("planning.field.title")}</label>
+                <input id="src-title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -208,23 +192,23 @@ export default function PlanningPage() {
               </div>
 
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("planning.field.framework")}</label>
-                <select
+                <label htmlFor="src-framework" className="form-label">{t("planning.field.framework")}</label>
+                <select id="src-framework"
                   value={framework}
                   onChange={(e) => setFramework(e.target.value)}
                   className="form-select"
                 >
                   {FRAMEWORKS.map((f) => (
                     <option key={f.value} value={f.value}>
-                      {f.label}
+                      {t(f.label)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("planning.field.ministry")}</label>
-                <select
+                <label htmlFor="src-ministry" className="form-label">{t("planning.field.ministry")}</label>
+                <select id="src-ministry"
                   value={ministry}
                   onChange={(e) => setMinistry(e.target.value ? Number(e.target.value) : "")}
                   className="form-select"
@@ -240,23 +224,23 @@ export default function PlanningPage() {
               </div>
 
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("planning.field.status")}</label>
-                <select
+                <label htmlFor="src-status" className="form-label">{t("planning.field.status")}</label>
+                <select id="src-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                   className="form-select"
                 >
                   {STATUSES.map((s) => (
                     <option key={s.value} value={s.value}>
-                      {s.label}
+                      {t(s.label)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("planning.field.targetYear")}</label>
-                <input
+                <label htmlFor="src-targetyear" className="form-label">{t("planning.field.targetYear")}</label>
+                <input id="src-targetyear"
                   type="number"
                   value={targetYear}
                   onChange={(e) => setTargetYear(e.target.value)}
@@ -284,13 +268,13 @@ export default function PlanningPage() {
             onSearchChange={setSearchQuery}
           >
             <div className="d-flex align-items-center">
-              <span className="me-2 text-secondary small text-nowrap">Ministry:</span>
-              <select
+              <span className="me-2 text-secondary small text-nowrap">{t("Ministry:")}</span>
+              <select aria-label={t("Ministry")}
                 className="form-select form-select-sm"
                 value={filterMinistry}
                 onChange={(e) => setFilterMinistry(e.target.value ? Number(e.target.value) : "")}
               >
-                <option value="">All Ministries</option>
+                <option value="">{t("All Ministries")}</option>
                 {ministries.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -330,9 +314,9 @@ export default function PlanningPage() {
                         </Link>
                         {g.code && <span className="ms-2 text-secondary small">{g.code}</span>}
                       </td>
-                      <td className="text-secondary">{g.framework_display}</td>
+                      <td className="text-secondary">{t(g.framework_display)}</td>
                       <td className="text-secondary">{g.ministry_name}</td>
-                      <td className="text-secondary">{g.status_display}</td>
+                      <td className="text-secondary">{t(g.status_display)}</td>
                       <td className="text-secondary">{g.target_year ?? "—"}</td>
                     </tr>
                   ))}
@@ -341,61 +325,8 @@ export default function PlanningPage() {
             </div>
 
             {/* Pagination Footer */}
-            <div className="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between py-3 px-4">
-              <small className="text-secondary mb-2 mb-md-0">
-                Showing{" "}
-                <strong>
-                  {totalCount === 0 ? 0 : (page - 1) * actualPageSize + 1}
-                  –
-                  {Math.min(page * actualPageSize, totalCount)}
-                </strong>{" "}
-                of <strong>{totalCount}</strong> results
-              </small>
-
-              {totalPages > 1 && (
-                <nav aria-label="Strategic Goals pagination">
-                  <ul className="pagination pagination-sm mb-0">
-                    <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
-                      <button
-                        className="page-link"
-                        onClick={() => setPage((p) => p - 1)}
-                        disabled={page === 1}
-                        aria-label="Previous"
-                      >
-                        <i className="bi bi-chevron-left" />
-                      </button>
-                    </li>
-
-                    {getPageNumbers().map((p, i) =>
-                      p === "..." ? (
-                        <li key={`ellipsis-${i}`} className="page-item disabled">
-                          <span className="page-link">…</span>
-                        </li>
-                      ) : (
-                        <li key={p} className={`page-item ${page === p ? "active" : ""}`}>
-                          <button
-                            className="page-link"
-                            onClick={() => setPage(p as number)}
-                          >
-                            {p}
-                          </button>
-                        </li>
-                      )
-                    )}
-
-                    <li className={`page-item ${page === totalPages ? "disabled" : ""}`}>
-                      <button
-                        className="page-link"
-                        onClick={() => setPage((p) => p + 1)}
-                        disabled={page === totalPages}
-                        aria-label="Next"
-                      >
-                        <i className="bi bi-chevron-right" />
-                      </button>
-                    </li>
-                  </ul>
-                </nav>
-              )}
+            <div className="card-footer">
+              <Pager page={page} pageSize={actualPageSize} total={totalCount} onPage={setPage} />
             </div>
           </>
         )}

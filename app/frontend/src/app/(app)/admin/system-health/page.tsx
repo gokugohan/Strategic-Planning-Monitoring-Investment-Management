@@ -1,257 +1,202 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
 
+import { Confirm } from "@/components/Modal";
 import { apiFetch } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 
-type SeedStatus = {
+interface Health {
+  ok: boolean;
+  checked_at: string;
+  checks: Record<string, { ok: boolean; detail: string }>;
+  last_good_backup: string | null;
+}
+interface SeedStatus {
   is_seeded: boolean;
-  counts: {
-    users: number;
-    strategic_goals: number;
-    outcomes: number;
-    objectives: number;
-    programs: number;
-    proposals: number;
-    indicators: number;
-    indicator_values: number;
-    budget_ceilings: number;
-    budget_allocations: number;
-  };
+  demo_tools_enabled: boolean;
+  counts: Record<string, number>;
+}
+
+const CHECKS: Record<string, [label: string, use: string]> = {
+  database: ["Database", "Keeps all records."],
+  redis: ["Redis", "Sign-in limits and the queue of background work."],
+  storage: ["Document storage", "Keeps uploaded files."],
+  worker: ["Background work", "Sends e-mails, reminders and backups."],
+  migrations: ["Database version", "The database fits the installed program."],
+  email: ["E-mail", "Notifications by e-mail."],
+  backups: ["Backups", "A verified backup from the last days."],
 };
 
-export default function AdministrationPage() {
-  const [status, setStatus] = useState<SeedStatus | null>(null);
+const COUNTS: Record<string, string> = {
+  users: "Users",
+  strategic_goals: "Goals",
+  outcomes: "Outcomes",
+  objectives: "Objectives",
+  programs: "Programmes",
+  proposals: "Proposals",
+  indicators: "Indicators",
+  indicator_values: "Indicator values",
+  budget_ceilings: "Budget ceilings",
+  budget_allocations: "Budget allocations",
+};
+
+const time = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
+
+export default function SystemHealthPage() {
+  const { t } = useI18n();
+  const [health, setHealth] = useState<Health | null>(null);
+  const [seed, setSeed] = useState<SeedStatus | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [showPurgeModal, setShowPurgeModal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [purging, setPurging] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetchStatus();
-  }, []);
-
-  const fetchStatus = async () => {
+  async function check() {
+    setLoading(true);
+    setFailed(false);
     try {
-      const data = await apiFetch<SeedStatus>("/api/admin/seed-demo/");
-      setStatus(data);
-    } catch (err) {
-      toast.error("Failed to load seeder status.");
+      setHealth(await apiFetch<Health>("/api/admin/health/"));
+      setSeed(await apiFetch<SeedStatus>("/api/admin/seed-demo/"));
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const handleSeed = async (force: boolean = false) => {
-    setActionLoading(true);
+  useEffect(() => {
+    check();
+  }, []);
+
+  async function demo(action: "seed" | "purge") {
+    setBusy(true);
+    setError("");
     try {
-      const data = await apiFetch<{ success: boolean; status: SeedStatus; error?: string }>(
-        "/api/admin/seed-demo/seed/",
-        {
-          method: "POST",
-          body: JSON.stringify({ force }),
-        }
-      );
-      if (data.success) {
-        toast.success("Demo data seeded successfully!");
-        setStatus(data.status);
-      } else {
-        toast.error(data.error || "Failed to seed data.");
-      }
-    } catch (err: any) {
-        if (err.message && err.message.includes("already seeded")) {
-            toast.error("Data already seeded. Please purge first or use force mode.");
-        } else {
-            toast.error("Failed to seed demo data.");
-        }
+      const result = await apiFetch<{ status: SeedStatus }>(`/api/admin/seed-demo/${action}/`, {
+        method: "POST",
+        body: "{}",
+      });
+      setSeed(result.status);
+      setPurging(false);
+    } catch (e) {
+      setError(errorText(e, t("c.failed")));
     } finally {
-      setActionLoading(false);
+      setBusy(false);
     }
-  };
-
-  const handlePurge = async () => {
-    setActionLoading(true);
-    setShowPurgeModal(false);
-    try {
-      const data = await apiFetch<{ success: boolean; status: SeedStatus }>(
-        "/api/admin/seed-demo/purge/",
-        {
-          method: "POST",
-        }
-      );
-      if (data.success) {
-        toast.success("Demo data purged successfully.");
-        setStatus(data.status);
-      } else {
-        toast.error("Failed to purge data.");
-      }
-    } catch (err) {
-      toast.error("An error occurred during purge.");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  if (loading) return <div>Loading administration panel...</div>;
+  }
 
   return (
-    <div className="container-fluid py-3">
-      <h2 className="mb-4 fw-bold">Administration & System Health</h2>
-
-      <div className="row g-4">
-        <div className="col-lg-6">
-          <div className="card h-100">
-            <div className="card-header bg-white border-bottom-0 pt-4 pb-0">
-              <h5 className="card-title mb-0">
-                <i className="bi bi-database me-2 text-primary"></i>
-                Data Seeder Management
-              </h5>
-            </div>
-            <div className="card-body">
-              <p className="text-secondary mb-4">
-                The SPIMIS Data Seeder allows you to inject a rich, realistic dataset into the system
-                for demonstration and testing purposes. This includes Strategic Goals across all frameworks
-                (SDP, MTP, SDG), indicators, users, budget ceilings, and sample project proposals.
-              </p>
-
-              <div className="alert alert-light border d-flex align-items-center justify-content-between">
-                <div>
-                  <strong>Current Status:</strong>{" "}
-                  {status?.is_seeded ? (
-                    <span className="text-success fw-bold">
-                      <i className="bi bi-check-circle-fill me-1"></i> Data Seeded
-                    </span>
-                  ) : (
-                    <span className="text-warning fw-bold">
-                      <i className="bi bi-exclamation-triangle-fill me-1"></i> No Demo Data
-                    </span>
-                  )}
-                </div>
-                <div className="d-flex gap-2">
-                  <button
-                    className="btn btn-outline-danger"
-                    disabled={!status?.is_seeded || actionLoading}
-                    onClick={() => setShowPurgeModal(true)}
-                  >
-                    <i className="bi bi-trash3 me-1"></i> Purge Data
-                  </button>
-                  <button
-                    className="btn btn-primary"
-                    disabled={status?.is_seeded || actionLoading}
-                    onClick={() => handleSeed(false)}
-                  >
-                    {actionLoading ? (
-                      <span className="spinner-border spinner-border-sm me-1" />
-                    ) : (
-                      <i className="bi bi-cloud-download me-1"></i>
-                    )}
-                    Seed Full Demo
-                  </button>
-                </div>
-              </div>
-
-              {status?.is_seeded && (
-                <div className="text-muted small">
-                  <i className="bi bi-info-circle me-1"></i>
-                  Data is currently seeded. To re-seed, you must purge the existing data first. 
-                  Purging does not delete user accounts or core reference data.
-                </div>
-              )}
-            </div>
-          </div>
+    <div>
+      <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+        <div>
+          <h1 className="h3 mb-1">{t("System health")}</h1>
+          <p className="text-secondary mb-0">
+            {health ? t("Checked {time}", { time: time(health.checked_at) }) : t("c.loading")}
+          </p>
         </div>
-
-        <div className="col-lg-6">
-          <div className="card h-100">
-            <div className="card-header bg-white border-bottom-0 pt-4 pb-0">
-              <h5 className="card-title mb-0">
-                <i className="bi bi-bar-chart-steps me-2 text-primary"></i>
-                System Record Counts
-              </h5>
-            </div>
-            <div className="card-body">
-              <div className="row g-3">
-                <StatCard label="Users" value={status?.counts.users} icon="bi-people" />
-                <StatCard label="Strategic Goals" value={status?.counts.strategic_goals} icon="bi-bullseye" />
-                <StatCard label="Outcomes" value={status?.counts.outcomes} icon="bi-diagram-3" />
-                <StatCard label="Objectives" value={status?.counts.objectives} icon="bi-list-check" />
-                <StatCard label="Programs" value={status?.counts.programs} icon="bi-folder2-open" />
-                <StatCard label="Proposals" value={status?.counts.proposals} icon="bi-file-earmark-text" />
-                <StatCard label="Indicators" value={status?.counts.indicators} icon="bi-graph-up" />
-                <StatCard label="Indicator Values" value={status?.counts.indicator_values} icon="bi-input-cursor-text" />
-                <StatCard label="Budget Ceilings" value={status?.counts.budget_ceilings} icon="bi-safe" />
-                <StatCard label="Allocations" value={status?.counts.budget_allocations} icon="bi-cash-coin" />
-              </div>
-            </div>
-          </div>
-        </div>
+        <button type="button" className="btn btn-outline-secondary" disabled={loading} onClick={check}>
+          {t("Check again")}
+        </button>
       </div>
 
-      {/* Purge Confirmation Modal */}
-      {showPurgeModal && (
+      {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
+      {health && (
         <>
-          <div className="modal-backdrop fade show"></div>
-          <div className="modal fade show d-block" tabIndex={-1}>
-            <div className="modal-dialog modal-dialog-centered">
-              <div className="modal-content border-0 shadow">
-                <div className="modal-header bg-danger text-white border-bottom-0">
-                  <h5 className="modal-title">
-                    <i className="bi bi-exclamation-triangle-fill me-2"></i>
-                    Confirm Data Purge
-                  </h5>
-                  <button
-                    type="button"
-                    className="btn-close btn-close-white"
-                    onClick={() => setShowPurgeModal(false)}
-                  ></button>
-                </div>
-                <div className="modal-body py-4">
-                  <p className="mb-0">
-                    Are you sure you want to purge all demo data? This will permanently delete:
-                  </p>
-                  <ul className="mt-2 text-danger fw-medium">
-                    <li>Strategic Goals, Outcomes, Objectives, and Programs</li>
-                    <li>All Project Proposals and Workflows</li>
-                    <li>All Budget Allocations and Expenditures</li>
-                    <li>All Indicators and Indicator Values</li>
-                  </ul>
-                  <p className="mb-0 small text-muted">
-                    Note: User accounts, roles, and organizational reference data will remain intact.
-                  </p>
-                </div>
-                <div className="modal-footer bg-light border-top-0">
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary"
-                    onClick={() => setShowPurgeModal(false)}
-                  >
-                    Cancel
-                  </button>
-                  <button type="button" className="btn btn-danger" onClick={handlePurge}>
-                    Yes, Purge Data
-                  </button>
-                </div>
-              </div>
-            </div>
+          <div className={`alert ${health.ok ? "alert-success" : "alert-warning"}`} role="status">
+            {t(health.ok ? "Everything works." : "Some parts need attention.")}
+          </div>
+          <div className="card mb-4">
+            <ul className="list-group list-group-flush">
+              {Object.entries(health.checks).map(([name, result]) => {
+                const [label, use] = CHECKS[name] ?? [name, ""];
+                return (
+                  <li key={name} className="list-group-item d-flex justify-content-between gap-3">
+                    <div>
+                      <div className="fw-medium">{t(label)}</div>
+                      <div className="small text-secondary">{t(use)}</div>
+                      {name === "backups" && (
+                        <div className="small">
+                          {t("Last good backup")}: {health.last_good_backup ? time(health.last_good_backup) : "—"}
+                        </div>
+                      )}
+                      {!result.ok && result.detail && <div className="small text-danger">{t(result.detail)}</div>}
+                    </div>
+                    <span className={`badge align-self-start ${result.ok ? "badge-soft-success" : "badge-soft-danger"}`}>
+                      {t(result.ok ? "Works" : "Problem")}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </>
       )}
-    </div>
-  );
-}
 
-function StatCard({ label, value, icon }: { label: string; value: number | undefined; icon: string }) {
-  return (
-    <div className="col-6 col-md-4">
-      <div className="p-3 border rounded bg-light d-flex align-items-center gap-3">
-        <div className="text-primary fs-3">
-          <i className={`bi ${icon}`}></i>
+      {seed && (
+        <div className="card mb-4">
+          <div className="card-body">
+            <h2 className="h5">{t("Records in the system")}</h2>
+            <dl className="row row-cols-2 row-cols-md-5 g-3 mb-0">
+              {Object.entries(seed.counts).map(([name, n]) => (
+                <div key={name} className="col">
+                  <dt className="small fw-normal text-secondary">{t(COUNTS[name] ?? name)}</dt>
+                  <dd className="h5 mb-0">{n.toLocaleString("en-GB")}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
-        <div>
-          <div className="fs-4 fw-bold lh-1">{value !== undefined ? value : "-"}</div>
-          <div className="text-secondary small">{label}</div>
+      )}
+
+      {seed?.demo_tools_enabled && (
+        <div className="card">
+          <div className="card-body">
+            <h2 className="h5">{t("Demonstration data")}</h2>
+            <p className="text-secondary">
+              {t("Only on development and training systems. Example goals, programmes, proposals, indicators and budgets.")}
+            </p>
+            {error && !purging && <div className="alert alert-danger" role="alert">{error}</div>}
+            <button
+              type="button"
+              className="btn btn-outline-secondary me-2"
+              disabled={seed.is_seeded || busy}
+              onClick={() => demo("seed")}
+            >
+              {t("Load the example data")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-danger"
+              disabled={!seed.is_seeded || busy}
+              onClick={() => {
+                setError("");
+                setPurging(true);
+              }}
+            >
+              {t("Delete all planning data")}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
+      {purging && (
+        <Confirm
+          title={t("Delete all planning data?")}
+          action={t("Delete all planning data")}
+          danger
+          busy={busy}
+          error={error}
+          onConfirm={() => demo("purge")}
+          onClose={() => setPurging(false)}
+        >
+          <p className="mb-0">
+            {t("All goals, programmes, proposals, budgets, indicators and values are deleted for good. Users and reference data stay.")}
+          </p>
+        </Confirm>
+      )}
     </div>
   );
 }

@@ -459,7 +459,7 @@ export default function ProposalsPage() {
           >
             <div className="d-flex align-items-center">
               <span className="me-2 text-secondary small text-nowrap">{t("proposals.field.ministry")}:</span>
-              <select
+              <select aria-label={t("Ministry")}
                 className="form-select form-select-sm"
                 value={filterMinistry}
                 onChange={(e) => setFilterMinistry(e.target.value ? Number(e.target.value) : "")}
