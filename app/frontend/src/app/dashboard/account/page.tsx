@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { MfaCodeForm, MfaEnrolForm, RecoveryCodes, mfaErrorMessage } from "@/components/auth/Mfa";
 import { apiFetch, confirmMfaSetup, startMfaSetup, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { startKeycloakSignIn, useAuthConfig } from "@/lib/authConfig";
 import { useI18n } from "@/lib/i18n";
 
 export default function AccountPage() {
@@ -133,6 +134,71 @@ function ProfileTab() {
 }
 
 function SecurityTab() {
+  const { config } = useAuthConfig();
+  if (!config) return null;
+  return config.local_login_enabled ? <LocalSecurity /> : <KeycloakSecurity accountUrl={config.account_url} />;
+}
+
+/** Keycloak owns the password and devices; SPIMIS only records whether to ask for 2FA. */
+function KeycloakSecurity({ accountUrl }: { accountUrl: string | null }) {
+  const { user, setUser } = useAuth();
+  const { t } = useI18n();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!user) return null;
+
+  async function turnOff() {
+    if (!window.confirm(`${t("mfa.turnOff")}?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await apiFetch<{ user: User }>("/api/auth/mfa/disable/", { method: "POST" });
+      setUser(data.user);
+    } catch (err) {
+      setError(mfaErrorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card shadow-sm border-0">
+      <div className="card-body p-4">
+        <h5 className="fw-bold mb-3">{t("mfa.codeTitle")}</h5>
+        <p className="mb-3">
+          <span className={`badge me-2 ${user.mfa_enabled ? "bg-success" : "bg-secondary"}`}>
+            {user.mfa_enabled ? "ON" : "OFF"}
+          </span>
+          {user.mfa_enabled ? t("mfa.statusOn") : t("mfa.statusOff")}
+          {user.mfa_required && <span className="text-muted small ms-2">{t("mfa.mandatory")}</span>}
+        </p>
+        {error && <div className="alert alert-danger py-2 small">{error}</div>}
+        {!user.mfa_enabled && (
+          <button
+            className="btn btn-primary"
+            onClick={() => startKeycloakSignIn({ next: "/dashboard/account?tab=security", mfa: true })}
+          >
+            {t("mfa.turnOn")}
+          </button>
+        )}
+        {user.mfa_enabled && !user.mfa_required && (
+          <button className="btn btn-outline-danger" disabled={busy} onClick={turnOff}>
+            {t("mfa.turnOff")}
+          </button>
+        )}
+        <hr className="my-4" />
+        <p className="mb-3">{t("account.keycloak")}</p>
+        {accountUrl && (
+          <a className="btn btn-outline-secondary" href={accountUrl} target="_blank" rel="noopener noreferrer">
+            {t("account.keycloakOpen")}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LocalSecurity() {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");

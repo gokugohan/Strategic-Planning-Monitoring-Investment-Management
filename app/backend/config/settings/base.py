@@ -247,6 +247,23 @@ ACCOUNT_LOCKOUT_SECONDS = env.int("ACCOUNT_LOCKOUT_SECONDS", default=15 * 60)
 # is set to false (e.g. a local demo). Other users can always opt in.
 MFA_REQUIRED_FOR_ADMINS = env.bool("MFA_REQUIRED_FOR_ADMINS", default=True)
 
+# Keycloak sign-in (OpenID Connect; apps/accounts/oidc.py). Off by default.
+OIDC_ENABLED = env.bool("OIDC_ENABLED", default=False)
+# Realm URL exactly as browsers see it; it is also the expected token issuer.
+OIDC_ISSUER = env("OIDC_ISSUER", default="http://localhost:8180/realms/spimis").rstrip("/")
+# The same realm as this server reaches it (differs inside Docker).
+OIDC_INTERNAL_ISSUER = env("OIDC_INTERNAL_ISSUER", default=OIDC_ISSUER).rstrip("/")
+OIDC_CLIENT_ID = env("OIDC_CLIENT_ID", default="spimis")
+OIDC_CLIENT_SECRET = env("OIDC_CLIENT_SECRET", default="")
+OIDC_AUDIENCE = env("OIDC_AUDIENCE", default="spimis-api")
+OIDC_REDIRECT_URI = env(
+    "OIDC_REDIRECT_URI", default="http://localhost:8001/api/auth/oidc/callback/"
+)
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000").rstrip("/")
+# E-mail/password sign-in against Django. Turns off by itself with Keycloak on;
+# set to true to allow both while moving over, or if Keycloak is down.
+LOCAL_LOGIN_ENABLED = env.bool("LOCAL_LOGIN_ENABLED", default=not OIDC_ENABLED)
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",
     "DESCRIPTION": "Strategic Planning, Monitoring & Investment Management Information System",

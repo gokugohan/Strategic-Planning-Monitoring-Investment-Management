@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   ErrorAlert,
@@ -13,6 +13,7 @@ import {
 } from "@/components/auth/Mfa";
 import { ApiError, startMfaSetup, type LoginResult } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { startKeycloakSignIn, useAuthConfig } from "@/lib/authConfig";
 import { LOCALES, useI18n, type Locale } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 
@@ -34,6 +35,18 @@ export default function LoginPage() {
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
+  const { config, failed } = useAuthConfig();
+  const [ssoError, setSsoError] = useState("");
+  const keycloak = config?.oidc_enabled ?? false;
+  const localForm = config?.local_login_enabled ?? false;
+
+  // The API sends people back here with a reason when a Keycloak sign-in fails.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("auth_error");
+    if (!code) return;
+    setSsoError(code);
+    window.history.replaceState(null, "", "/login");
+  }, []);
 
   function restart(message = "") {
     setStep("password");
@@ -212,7 +225,40 @@ export default function LoginPage() {
               </button>
             )}
 
-            {step === "password" && (
+            {step === "password" && !config && !failed && (
+              <div className="text-center py-4">
+                <span className="spinner-border spinner-border-sm" role="status" aria-label={t("common.loading")} />
+              </div>
+            )}
+            {step === "password" && failed && <ErrorAlert message={t("login.sso.unavailable")} />}
+
+            {step === "password" && keycloak && (
+              <>
+                <ErrorAlert
+                  message={
+                    ssoError &&
+                    (["no_account", "disabled", "mfa", "cancelled", "unavailable"].includes(ssoError)
+                      ? t(`login.sso.${ssoError}`)
+                      : t("login.sso.expired"))
+                  }
+                />
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={`btn btn-lg w-100 fw-semibold ${styles.submit}`}
+                  onClick={() => {
+                    setBusy(true);
+                    startKeycloakSignIn({ locale });
+                  }}
+                >
+                  {t("login.submit")}
+                </button>
+                <p className="small text-body-secondary mt-3 mb-0">{t("login.sso.help")}</p>
+                {localForm && <hr className="my-4" />}
+              </>
+            )}
+
+            {step === "password" && localForm && (
               <form onSubmit={onSubmit}>
                 <div className="mb-3">
                   <label htmlFor="emailInput" className="form-label fw-medium">

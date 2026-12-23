@@ -99,6 +99,37 @@ Once the backend is up and running, you need to apply database migrations and cr
 
 Your SPIMIS instance should now be fully operational on Railway!
 
+## 🔑 Sign-in with Keycloak (OpenID Connect)
+
+With `OIDC_ENABLED=true`, people sign in on Keycloak instead of the Django password form. Django is the OIDC client: it runs the authorization code flow (PKCE, state, nonce) and keeps Keycloak's tokens in the same httpOnly cookies as before, so neither the browser's JavaScript nor Next.js ever handles a token. Every API request is checked against the realm's public keys (signature, issuer, audience `spimis-api`, expiry, token type).
+
+**Keycloak decides who someone is; SPIMIS decides what they may do.** Ministries, roles and permissions stay in Django, and roles in the token are ignored. Someone without a SPIMIS account is refused, not created.
+
+### Set up (from `app/infra`)
+
+1. Copy `keycloak.env.example` to `keycloak.env` and choose Keycloak's administrator. In `.env`, set `OIDC_CLIENT_SECRET` (`openssl rand -hex 32`) and check the other `OIDC_*` values.
+2. `docker compose --profile keycloak up -d keycloak`. The first start imports `keycloak/spimis-realm.json`; later changes to that file are **not** applied to an existing realm.
+3. Copy the existing users, with their passwords and 2FA devices:
+
+   ```bash
+   docker exec --env-file keycloak.env spimis-backend-1 python manage.py keycloak_sync_users --dry-run
+   docker exec --env-file keycloak.env spimis-backend-1 python manage.py keycloak_sync_users
+   ```
+4. Set `OIDC_ENABLED=true` and run `docker compose up -d backend worker beat`. Everyone signs in again once.
+
+### Day to day
+
+* **New user:** create them in SPIMIS (ministry, roles), then in Keycloak with the same e-mail address and *Email verified* on, or run `keycloak_sync_users`. They are linked at the first sign-in; after that Keycloak's id counts, not the e-mail.
+* **Someone leaves:** disable them in SPIMIS (takes effect on the next request) and in Keycloak.
+* **Forgotten password or lost phone:** Keycloak → Users → Credentials.
+* **Two-factor authentication:** SPIMIS still decides who needs it (`MFA_REQUIRED_FOR_ADMINS`, or the user's own choice) and Keycloak asks for the code.
+* **Keycloak is down:** set `OIDC_ENABLED=false` and restart the backend; Django passwords work again (as they were when the user was copied). `LOCAL_LOGIN_ENABLED=true` offers both sign-ins at once; use that only while moving over, because Keycloak's lockouts and disabled accounts do not apply to local passwords.
+* **Keycloak was rebuilt:** run `keycloak_sync_users --relink`.
+
+### Production
+
+The compose service runs Keycloak in development mode. In production run `start` with HTTPS (`KC_HOSTNAME=https://…`) and its own PostgreSQL database (`KC_DB=postgres`), and include that database in your backups: SPIMIS's nightly backup does not cover it. Set `OIDC_ISSUER`, `OIDC_REDIRECT_URI` and `FRONTEND_URL` to the public HTTPS addresses, and keep Keycloak's admin console off the public internet.
+
 ## 💾 Backup and Recovery
 
 A nightly job (01:30 Dili time, `BACKUP_HOUR` / `BACKUP_MINUTE`) dumps the database, copies new documents from the object store, writes a checksum manifest and checks that the result can be read back. Administrators see the history under **Administration → Backups** and are notified by e-mail when a run fails.

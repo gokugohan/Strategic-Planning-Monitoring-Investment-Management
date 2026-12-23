@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import (
@@ -5,6 +6,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from apps.accounts.oidc_views import console_login
 from apps.common.views import dashboard_sdg, dashboard_sdp, dashboard_summary, health
 from apps.datacollection.views import dashboard_cross_cutting
 from apps.planning.views import dashboard_programmes, dashboard_sectors
@@ -40,3 +42,6 @@ urlpatterns = [
         name="swagger-ui",
     ),
 ]
+
+if settings.OIDC_ENABLED and not settings.LOCAL_LOGIN_ENABLED:
+    urlpatterns.insert(0, path("console/login/", console_login))
