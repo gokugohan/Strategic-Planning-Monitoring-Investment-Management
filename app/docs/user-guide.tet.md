@@ -38,7 +38,7 @@ hatudu, iha **Presiza asaun**, buat ne'ebé hein ita.
    finál** (aprovadór de'it). Ita simu avizu iha pasu ida-idak. Ofisiál finanseiru mós haree
    proposta husi ministériu seluk, maibé de'it bainhira proposta hein análize finanseira.
    Avaliadór, ofisiál finanseiru no aprovadór simu notifikasaun no e-mail bainhira proposta
-   to'o sira-nia faze.
+   to'o sira-nia faze. Se ministériu la iha avaliadór, planeadór nasionál mak simu.
 5. Se sira husu korresaun, lee komentáriu, hadi'a proposta no submete fali.
 
 Ita la bele avalia ka aprova ita-nia proposta rasik.
