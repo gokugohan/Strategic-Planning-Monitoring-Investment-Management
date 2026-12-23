@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { ApiError, apiFetch, type Paginated } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { apiFetch, type Paginated } from "@/lib/api";
+import { formatDate, useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
+import { proposalErrorKey } from "@/lib/proposalErrors";
+import { workflowName } from "@/lib/proposalText";
 import { DataTableHeader } from "@/components/DataTableHeader";
 
 interface Ministry {
@@ -50,15 +52,6 @@ interface LogEntry {
   created_at: string;
 }
 
-/** The server's own explanation (e.g. "code: already exists"), if it sent one. */
-function serverMessage(e: unknown): string {
-  if (!(e instanceof ApiError) || !e.data || typeof e.data !== "object") return "";
-  return Object.values(e.data as Record<string, unknown>)
-    .flat()
-    .filter((m) => typeof m === "string")
-    .join(" ");
-}
-
 function stateBadgeClass(code: string | null, approved: boolean): string {
   if (approved) return "bg-success";
   if (code === "rejected") return "bg-danger";
@@ -81,7 +74,7 @@ export default function ProposalsPage() {
     setShowForm(true);
     if (ministry === "" && ownMinistry !== null) setMinistry(ownMinistry);
   };
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [ministries, setMinistries] = useState<Ministry[]>([]);
   const [municipalities, setMunicipalities] = useState<Municipality[]>([]);
@@ -151,6 +144,8 @@ export default function ProposalsPage() {
       const data = await apiFetch<Paginated<Proposal>>(url);
       setProposals(data.results);
       setTotalCount(data.count);
+    } catch (e) {
+      setError(t(proposalErrorKey(e, "proposals.error.load")));
     } finally {
       setLoading(false);
     }
@@ -165,7 +160,7 @@ export default function ProposalsPage() {
       apiFetch<Paginated<Municipality>>("/api/municipalities/?page_size=100").then((d) =>
         setMunicipalities(d.results),
       ),
-    ]).catch(() => setError("Failed to load reference data."));
+    ]).catch(() => setError(t("proposals.error.reference")));
   }, []);
 
   // Fetch Proposals when page or filters change
@@ -209,7 +204,7 @@ export default function ProposalsPage() {
       setEditing(p);
       setShowForm(true);
     } catch (e) {
-      setError(serverMessage(e) || "Failed to open the proposal.");
+      setError(t(proposalErrorKey(e, "proposals.error.open")));
     } finally {
       setBusyId(null);
     }
@@ -226,7 +221,7 @@ export default function ProposalsPage() {
     e.preventDefault();
     setError("");
     if (ministry === "") {
-      setError("Please select a ministry.");
+      setError(t("proposals.error.chooseMinistry"));
       return;
     }
     setSaving(true);
@@ -253,12 +248,7 @@ export default function ProposalsPage() {
       if (page === 1) await loadProposals(1);
       else setPage(1);
     } catch (e) {
-      setError(
-        serverMessage(e) ||
-          (editing
-            ? "Failed to save the proposal."
-            : "Failed to create proposal (check the code is unique)."),
-      );
+      setError(t(proposalErrorKey(e, "proposals.error.save")));
     } finally {
       setSaving(false);
     }
@@ -276,8 +266,7 @@ export default function ProposalsPage() {
       if (editing?.id === id) closeForm(); // it may be locked now
       await loadProposals(page);
     } catch (e) {
-      const detail = e instanceof ApiError ? (e.data as { detail?: string } | null)?.detail : "";
-      setError(detail || "Transition failed — you may not have permission for this action.");
+      setError(t(proposalErrorKey(e, "proposals.error.action")));
     } finally {
       setBusyId(null);
     }
@@ -333,7 +322,7 @@ export default function ProposalsPage() {
                     <span className="fw-normal">
                       {" "}
                       · {revision.actor_email ? `${revision.actor_email} · ` : ""}
-                      {new Date(revision.created_at).toLocaleDateString()}
+                      {formatDate(revision.created_at)}
                     </span>
                   )}
                 </div>
@@ -469,13 +458,13 @@ export default function ProposalsPage() {
             onSearchChange={setSearchQuery}
           >
             <div className="d-flex align-items-center">
-              <span className="me-2 text-secondary small text-nowrap">Ministry:</span>
+              <span className="me-2 text-secondary small text-nowrap">{t("proposals.field.ministry")}:</span>
               <select
                 className="form-select form-select-sm"
                 value={filterMinistry}
                 onChange={(e) => setFilterMinistry(e.target.value ? Number(e.target.value) : "")}
               >
-                <option value="">All Ministries</option>
+                <option value="">{t("proposals.allMinistries")}</option>
                 {ministries.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -522,7 +511,7 @@ export default function ProposalsPage() {
                         <span
                           className={`badge ${stateBadgeClass(p.current_state_code, p.is_approved)}`}
                         >
-                          {p.current_state_name ?? "—"}
+                          {workflowName(locale, "state", p.current_state_code, p.current_state_name)}
                         </span>
                       </td>
                       <td>
@@ -562,7 +551,7 @@ export default function ProposalsPage() {
                                 }}
                                 className="btn btn-sm btn-outline-primary"
                               >
-                                {tr.name}
+                                {workflowName(locale, "step", tr.code, tr.name)}
                               </button>
                             ))
                           )}
@@ -576,24 +565,22 @@ export default function ProposalsPage() {
             
             <div className="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between py-3 px-4">
               <small className="text-secondary mb-2 mb-md-0">
-                Showing{" "}
-                <strong>
-                  {totalCount === 0 ? 0 : (page - 1) * actualPageSize + 1}
-                  –
-                  {Math.min(page * actualPageSize, totalCount)}
-                </strong>{" "}
-                of <strong>{totalCount}</strong> results
+                {t("table.range", {
+                  from: totalCount === 0 ? 0 : (page - 1) * actualPageSize + 1,
+                  to: Math.min(page * actualPageSize, totalCount),
+                  total: totalCount,
+                })}
               </small>
 
               {totalPages > 1 && (
-                <nav aria-label="Project Proposals pagination">
+                <nav aria-label={t("table.pages")}>
                   <ul className="pagination pagination-sm mb-0">
                     <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
                       <button
                         className="page-link"
                         onClick={() => setPage((p) => p - 1)}
                         disabled={page === 1}
-                        aria-label="Previous"
+                        aria-label={t("common.previous")}
                       >
                         <i className="bi bi-chevron-left" />
                       </button>
@@ -621,7 +608,7 @@ export default function ProposalsPage() {
                         className="page-link"
                         onClick={() => setPage((p) => p + 1)}
                         disabled={page === totalPages}
-                        aria-label="Next"
+                        aria-label={t("common.next")}
                       >
                         <i className="bi bi-chevron-right" />
                       </button>
@@ -652,7 +639,7 @@ export default function ProposalsPage() {
             }}
           >
             <h2 id="reason-heading" className="h5 fw-semibold mb-1">
-              {asking.step.name}
+              {workflowName(locale, "step", asking.step.code, asking.step.name)}
             </h2>
             <p className="text-secondary small">
               {asking.proposal.code} — {asking.proposal.title}
@@ -675,7 +662,7 @@ export default function ProposalsPage() {
             </div>
             <div className="d-flex flex-wrap gap-2">
               <button type="submit" disabled={!reason.trim()} className="btn btn-primary">
-                {asking.step.name}
+                {workflowName(locale, "step", asking.step.code, asking.step.name)}
               </button>
               <button
                 type="button"

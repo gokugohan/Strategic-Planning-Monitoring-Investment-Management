@@ -67,6 +67,7 @@ def test_author_with_approver_role_cannot_approve(api_client, make_user, step):
         resp = step(both, pid, code)
         assert resp.status_code == 400
         assert "another person" in resp.data["detail"]
+        assert resp.data["code"] == "maker"
     assert state(pid) == "financial_review"
 
     row = api_client.get(f"{URL}{pid}/").data

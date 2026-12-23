@@ -32,6 +32,7 @@ def test_decision_needs_a_comment(api_client, make_user, step, decision):
         resp = step(checker, pid, decision, blank)
         assert resp.status_code == 400
         assert "comment" in resp.data["detail"]
+        assert resp.data["code"] == "comment_required"
     assert ProjectProposal.objects.get(pk=pid).instance.current_state == before
 
     assert step(checker, pid, decision, "Cost is not explained.").status_code == 200

@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { PROPOSAL_TEXT } from "./proposalText";
+
 // Lightweight i18n scaffold for EN / PT / Tetum (Unified Spec §9.5).
 // English is filled; pt/tet fall back to English until translated. This is
 // intentionally minimal — swap for next-intl when locale routing is needed.
@@ -25,28 +27,9 @@ type Dict = Record<string, string>;
 
 const messages: Record<Locale, Dict> = {
   en: {
+    ...PROPOSAL_TEXT.en,
     "app.name": "SPIMIS",
     "app.tagline": "Strategic Planning, Monitoring & Investment Management",
-    "nav.dashboard": "Dashboard",
-    "nav.planning": "Strategic Planning",
-    "nav.programmes": "Government Programmes",
-    "nav.sectors": "Sectors",
-    "nav.inclusion": "Inclusion & Parity",
-    "nav.indicators": "Indicators",
-    "nav.proposals": "Project Proposals",
-    "nav.budget": "Budget",
-    "nav.projects": "Projects",
-    "nav.reportingPeriods": "Reporting periods",
-    "nav.me": "M&E",
-    "nav.reports": "Reports",
-    "nav.documents": "Documents",
-    "nav.map": "Map",
-    "nav.notifications": "Notifications",
-    "nav.collect": "Collect (offline)",
-    "nav.adminUsers": "Users",
-    "nav.adminReference": "Reference Data",
-    "nav.adminWorkflows": "Workflows",
-    "admin.section": "Administration",
     "nav.signOut": "Sign out",
     "login.title": "Sign in to SPIMIS",
     "login.email": "Email",
@@ -92,27 +75,6 @@ const messages: Record<Locale, Dict> = {
     "indicators.field.disaggregation": "Disaggregation",
     "indicators.create": "Create",
     "indicators.empty": "No indicators yet.",
-    "proposals.title": "Project Proposals",
-    "proposals.new": "New proposal",
-    "proposals.field.code": "Code",
-    "proposals.field.title": "Title",
-    "proposals.field.ministry": "Ministry",
-    "proposals.field.municipality": "Municipality",
-    "proposals.field.cost": "Estimated cost",
-    "proposals.field.priority": "Priority (0–100)",
-    "proposals.field.description": "Description",
-    "proposals.field.status": "Status",
-    "proposals.field.actions": "Actions",
-    "proposals.create": "Create",
-    "proposals.empty": "No project proposals yet.",
-    "proposals.edit": "Edit",
-    "proposals.editTitle": "Edit proposal",
-    "proposals.saved": "Changes saved. The proposal has not been sent to the reviewers yet.",
-    "proposals.reviewerComment": "A reviewer requested a revision",
-    "proposals.noComment": "No comment was given. Ask the reviewer what to change.",
-    "proposals.reason": "Reason",
-    "proposals.reasonHelp": "Required. The author will see this comment.",
-    "proposals.otherReviewer": "You created or submitted this proposal. Another person must review it.",
     "budget.title": "Budget Allocations",
     "budget.new": "New allocation",
     "budget.field.title": "Title",
@@ -162,13 +124,6 @@ const messages: Record<Locale, Dict> = {
     "notifications.unread": "unread",
     "map.title": "Project Map",
     "map.empty": "No geo-tagged projects yet.",
-    "phase.overview": "Overview",
-    "phase.planning": "Planning",
-    "phase.approval": "Appraisal & Approval",
-    "phase.allocation": "Budget Allocation",
-    "phase.implementation": "Implementation",
-    "phase.monitoring": "Monitoring & Data",
-    "phase.evaluation": "Evaluation & Reporting",
     "flow.title": "Project lifecycle",
     "flow.soon": "soon",
     "actions.title": "Needs action",
@@ -183,9 +138,7 @@ const messages: Record<Locale, Dict> = {
     "collect.syncing": "Syncing…",
     "collect.empty": "Queue is empty.",
     "collect.refreshIndicators": "Refresh indicators",
-    "common.cancel": "Cancel",
     "common.loading": "Loading…",
-    "common.save": "Save",
     "mfa.codeTitle": "Two-factor authentication",
     "mfa.codeHelp": "Enter the 6-digit code from your authenticator app.",
     "mfa.codeLabel": "Authentication code",
@@ -244,6 +197,7 @@ const messages: Record<Locale, Dict> = {
     "login.rights": "All rights reserved.",
   },
   pt: {
+    ...PROPOSAL_TEXT.pt,
     "login.title": "Iniciar sessão no SPIMIS",
     "login.email": "Endereço de email",
     "login.password": "Palavra-passe",
@@ -279,6 +233,7 @@ const messages: Record<Locale, Dict> = {
     "login.rights": "Todos os direitos reservados.",
   },
   tet: {
+    ...PROPOSAL_TEXT.tet,
     "login.title": "Tama ba SPIMIS",
     "login.email": "Enderesu email",
     "login.password": "Liafuan-pasee",
@@ -318,7 +273,8 @@ const messages: Record<Locale, Dict> = {
 interface I18nState {
   locale: Locale;
   setLocale: (l: Locale) => void;
-  t: (key: string) => string;
+  /** Text for ``key``; ``{name}`` parts are filled from ``vars``. */
+  t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
 const I18nContext = createContext<I18nState | undefined>(undefined);
@@ -342,7 +298,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = l;
   }, []);
   const t = useCallback(
-    (key: string) => messages[locale][key] ?? messages.en[key] ?? key,
+    (key: string, vars?: Record<string, string | number>) => {
+      const text = messages[locale][key] ?? messages.en[key] ?? key;
+      return vars ? text.replace(/\{(\w+)\}/g, (m, name) => String(vars[name] ?? m)) : text;
+    },
     [locale],
   );
   return (
@@ -350,6 +309,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       {children}
     </I18nContext.Provider>
   );
+}
+
+/** Day/month/year, the order used in Timor-Leste, whatever the browser's language. */
+export function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString("en-GB");
 }
 
 export function useI18n() {
