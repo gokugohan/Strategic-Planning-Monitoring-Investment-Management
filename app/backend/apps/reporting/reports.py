@@ -232,7 +232,7 @@ REPORTS: dict[str, ReportDef] = {
         ReportDef(
             key="indicator-values",
             name="Indicator Values",
-            description="Every recorded value, including breakdowns, one row each.",
+            description="Every approved value, including breakdowns, one row each.",
             columns=[
                 ("indicator_code", "Indicator code"),
                 ("indicator", "Indicator"),
