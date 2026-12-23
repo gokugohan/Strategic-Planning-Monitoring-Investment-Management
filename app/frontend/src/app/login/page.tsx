@@ -99,7 +99,6 @@ export default function LoginPage() {
           <i className="bi bi-bank2" aria-hidden="true" />
           <span>
             <span className="fw-semibold text-white">{t("login.country")}</span>
-            <span className="d-none d-sm-inline"> · {t("login.banner")}</span>
           </span>
           <label className="visually-hidden" htmlFor="login-language">
             {t("login.language")}
@@ -134,35 +133,12 @@ export default function LoginPage() {
             {settings.portal_tagline && settings.portal_tagline !== settings.portal_name && (
               <p className={`${styles.muted} mb-0`}>{settings.portal_tagline}</p>
             )}
-            <div className="mb-5" />
-            <ul className={styles.purpose}>
-              {(
-                [
-                  ["bi-diagram-3", "login.planTitle", "login.plan"],
-                  ["bi-cash-coin", "login.investTitle", "login.invest"],
-                  ["bi-graph-up-arrow", "login.monitorTitle", "login.monitor"],
-                ] as const
-              ).map(([icon, title, text]) => (
-                <li key={title}>
-                  <span className={styles.purposeIcon}>
-                    <i className={`bi ${icon}`} aria-hidden="true" />
-                  </span>
-                  <span>
-                    <span className={`fw-semibold d-block ${styles.light}`}>{t(title)}</span>
-                    <span className={`${styles.muted} small`}>{t(text)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Link href="/public" className={`${styles.publicLink} mt-4`}>
+              <i className="bi bi-bar-chart-line me-2" aria-hidden="true" />
+              {t("login.public")}
+              <i className="bi bi-arrow-right ms-2" aria-hidden="true" />
+            </Link>
           </div>
-          <Link href="/public" className={`${styles.publicLink} mt-5`}>
-            <i className="bi bi-bar-chart-line fs-4" aria-hidden="true" />
-            <span>
-              <span className={`fw-semibold d-block ${styles.light}`}>{t("login.public")}</span>
-              <span className={`${styles.muted} small`}>{t("login.publicHelp")}</span>
-            </span>
-            <i className="bi bi-arrow-right ms-auto" aria-hidden="true" />
-          </Link>
         </section>
 
         <main className={`${styles.formSide} col-12 col-lg-7`}>
@@ -300,8 +276,7 @@ export default function LoginPage() {
                   {busy ? t("common.loading") : t("login.submit")}
                 </button>
 
-                <div className="small mt-3 d-flex flex-wrap justify-content-between gap-2">
-                  <span className="text-body-secondary">
+                <p className="small text-body-secondary mt-3 mb-0">
                     {t("login.forgot")}{" "}
                     {settings.support_email ? (
                       <a href={`mailto:${settings.support_email}`}>{t("login.forgotHelp")}</a>
@@ -309,22 +284,14 @@ export default function LoginPage() {
                       t("login.forgotHelp")
                     )}
                     .
-                  </span>
-                </div>
-                <p className="small text-body-secondary mt-2 mb-0">
-                  <i className="bi bi-shield-check me-1" aria-hidden="true" />
-                  {t("login.mfaNote")}
                 </p>
               </form>
             )}
 
-            <div className={`${styles.notice} mt-4`} role="note">
-              <div className="fw-semibold mb-1">
-                <i className="bi bi-exclamation-octagon me-1" aria-hidden="true" />
-                {t("login.warningTitle")}
-              </div>
-              <div className="text-body-secondary">{t("login.warning")}</div>
-            </div>
+            <p className="small text-body-secondary mt-4 mb-0">
+              <i className="bi bi-lock me-1" aria-hidden="true" />
+              {t("login.warning")}
+            </p>
 
             <Link href="/public" className="d-lg-none d-block text-center small mt-4">
               <i className="bi bi-bar-chart-line me-1" aria-hidden="true" />
