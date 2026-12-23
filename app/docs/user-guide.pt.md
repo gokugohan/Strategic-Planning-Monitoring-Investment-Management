@@ -1,0 +1,76 @@
+# Guia do utilizador do SPIMIS
+
+Também em [English](user-guide.en.md) e [Tetun](user-guide.tet.md).
+
+## Iniciar sessão
+
+1. Abra o endereço que lhe foi indicado e introduza o seu e-mail e a palavra-passe.
+2. Na primeira vez, escolha a sua própria palavra-passe: pelo menos 12 caracteres. Uma
+   frase curta é fácil de recordar.
+3. Se for pedido, introduza o código da aplicação de autenticação do seu telemóvel.
+   Guarde os códigos de recuperação num lugar seguro: cada um funciona uma vez, se
+   perder o telemóvel.
+
+Após cinco palavras-passe erradas, a conta fica bloqueada durante 15 minutos. Se se
+esqueceu da palavra-passe, contacte o administrador. Termine a sessão em computadores
+partilhados.
+
+Escolha português, inglês ou tétum no topo da página. As notificações, os e-mails e os
+relatórios exportados seguem essa língua.
+
+## Orientar-se
+
+O menu segue o trabalho: planeamento, aprovação, orçamento, implementação,
+monitorização e avaliação. Vê os dados do seu ministério; as funções nacionais veem
+todos. O painel mostra, em **Requer ação**, o que espera por si.
+
+## Propostas de projeto
+
+1. **Propostas de Projeto → Nova proposta.** Preencha o formulário; fica um rascunho.
+2. Junte a localização no mapa e os documentos.
+3. **Submeta** a proposta. A partir daí fica bloqueada.
+4. Os avaliadores e aprovadores analisam-na. É informado de cada passo.
+5. Se forem pedidas correções, leia o comentário, corrija e submeta de novo.
+
+Não pode avaliar nem aprovar a sua própria proposta.
+
+## Orçamento
+
+**Orçamento → Nova dotação**: escolha o ministério, a proposta aprovada, a fonte de
+financiamento e o valor. O total não pode ultrapassar o teto do ministério. Registe cada
+pagamento em **Registar despesa**; não pode exceder o que resta.
+
+## Projetos
+
+As propostas aprovadas aparecem em **Projetos**. Introduza as datas e os marcos e depois
+relate o progresso com uma percentagem, um resumo e os problemas.
+
+## Introduzir valores de indicadores
+
+**M&A → Registar valor**, para um valor. O valor aguarda primeiro a revisão e depois
+conta nos painéis e relatórios. Se for devolvido, recebe o motivo: abra o indicador,
+escolha **Corrigir** e diga porque o altera.
+
+**Sem ligação.** Abra **Recolha (sem ligação)** uma vez com ligação. Depois funciona sem ligação
+durante 7 dias: os registos ficam no dispositivo até carregar em **Enviar agora**. Não
+apague os dados do navegador antes disso.
+
+**Muitos valores.** Na mesma página, transfira o modelo, preencha-o e carregue-o. As
+linhas com erro são indicadas com o motivo.
+
+## Rever valores
+
+**Revisão de dados** mostra o que outros introduziram, ao lado do último valor aprovado.
+Selecione as linhas e escolha **Aprovar**, ou escreva um comentário e escolha **Devolver
+para correção**.
+
+## Relatórios
+
+**Relatórios**: escolha o relatório e os filtros; CSV ou Excel para calcular, PDF para
+imprimir. As **Fichas de indicadores** têm uma página por indicador. Os painéis podem ser
+transferidos como imagem ou PDF.
+
+## Ajuda
+
+Contacte o administrador. Se aparecer um erro, anote a hora, a página e o número do
+pedido, se for mostrado.
