@@ -73,6 +73,7 @@ def test_values_hold_back_open_periods(api_client, published):
         "category",
         "category_label",
         "value",
+        "hidden",
     }
     ReportingPeriod.objects.filter(year=2026).update(is_locked=True)
     assert len(api_client.get("/api/open-data/values/").json()["rows"]) == 4

@@ -4,6 +4,7 @@ from apps.common.fields import TARGET_YEAR
 
 from .constants import VALID_DIMENSION_CODES
 from .models import Indicator
+from .units import counts_people
 
 
 class IndicatorSerializer(serializers.ModelSerializer):
@@ -13,6 +14,8 @@ class IndicatorSerializer(serializers.ModelSerializer):
     direction_display = serializers.CharField(source="get_direction_display", read_only=True)
     frequency_display = serializers.CharField(source="get_frequency_display", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
+
+    hides_small_groups = serializers.SerializerMethodField()
 
     class Meta:
         model = Indicator
@@ -43,6 +46,8 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "status",
             "status_display",
             "is_public",
+            "counts_people",
+            "hides_small_groups",
             "version",
             "created_by",
             "created_at",
@@ -54,6 +59,19 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "baseline_year": TARGET_YEAR,
             "target_year": TARGET_YEAR,
         }
+
+    def get_hides_small_groups(self, obj) -> bool:
+        """Marked by hand, or recognised from the unit and breakdowns."""
+        return counts_people(obj)
+
+    def validate_counts_people(self, value):
+        published = self.instance is not None and self.instance.is_public
+        user = self.context["request"].user
+        if published and not value and self.instance.counts_people and not user.has_national_scope:
+            raise serializers.ValidationError(
+                "Only national planning staff can change this for a published indicator."
+            )
+        return value
 
     def validate_is_public(self, value):
         """Publishing is a national decision: a ministry user cannot put its

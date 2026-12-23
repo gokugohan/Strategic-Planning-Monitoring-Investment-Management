@@ -141,6 +141,7 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
             "support_email",
             "maintenance_mode",
             "review_indicator_data",
+            "small_group_threshold",
         ]
 
     def to_representation(self, obj):

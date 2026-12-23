@@ -5,26 +5,15 @@ A recorded value is broken down by one dimension at a time, so the dimensions
 are alternatives: "women in Ermera" cannot be derived and is never shown.
 """
 
-import re
-
 from apps.indicators.constants import DISAGGREGATION_DIMENSIONS
 from apps.indicators.disaggregation import category_choices, match_category
 from apps.indicators.models import Direction, Frequency, Indicator, IndicatorStatus
 from apps.indicators.progress import counted, latest_total, period_label, progress_pct
+from apps.indicators.units import is_rate
 from apps.rbac.permissions import scope_queryset_to_user
 from apps.rbac.scoping import readable_values
 
 DIMENSIONS = ("sex", "disability", "municipality")
-RATE_UNIT = re.compile(r"%|\bper\b|\bpercent|\brat(e|io)\b|\bindex\b|\bscore\b|/", re.IGNORECASE)
-
-
-def is_rate(indicator) -> bool:
-    """Whether groups can be compared with the national figure and target.
-
-    A share or rate can. A count or an amount cannot: a municipality always has
-    fewer pupils than the country, which says nothing about being behind.
-    """
-    return bool(RATE_UNIT.search(indicator.unit))
 
 
 def _behind(indicator, a, b) -> bool:

@@ -60,6 +60,9 @@ Whoever wrote or submitted something never approves it, whatever roles they have
 - **Review indicator values.** On: new and corrected values count only after a
   second person approved them. Values that already wait stay on *Data review* when
   it is switched off.
+- **Smallest group in public data.** Public pages and open data hide numbers of people
+  below this (5), and what they could be calculated from. See
+  [data-protection.md](data-protection.md).
 - **Maintenance mode.** Only administrators can work. Use it during updates.
 
 **Administration → Reference Data**: ministries, sectors, municipalities and funding

@@ -50,6 +50,8 @@ interface Indicator {
   valid_max: string | null;
   version: number;
   is_public: boolean;
+  counts_people: boolean;
+  hides_small_groups: boolean;
   updated_at: string;
 }
 
@@ -228,17 +230,17 @@ export default function IndicatorDetailPage() {
   const [sheetBusy, setSheetBusy] = useState(false);
   const [topError, setTopError] = useState("");
 
-  async function togglePublic() {
+  async function toggle(field: "is_public" | "counts_people") {
     if (!indicator) return;
     setTopError("");
     try {
       const next = await apiFetch<Indicator>(`/api/indicators/${indicator.id}/`, {
         method: "PATCH",
-        body: JSON.stringify({ is_public: !indicator.is_public }),
+        body: JSON.stringify({ [field]: !indicator[field] }),
       });
       setIndicator(next);
     } catch (err) {
-      setTopError(errorText(err, t("Could not change the open data setting.")));
+      setTopError(errorText(err, t("Could not save the change.")));
     }
   }
 
@@ -413,7 +415,7 @@ export default function IndicatorDetailPage() {
                 role="switch"
                 id="is-public"
                 checked={indicator.is_public}
-                onChange={togglePublic}
+                onChange={() => toggle("is_public")}
               />
               <label className="form-check-label" htmlFor="is-public">
                 {t("Open data")}
@@ -426,6 +428,23 @@ export default function IndicatorDetailPage() {
                 {t("Open data")}
               </span>
             )
+          )}
+          {mayAct(scope("indicator", "edit"), indicator.ministry, ownMinistry) && (
+            <div className="form-check form-switch mb-0 small" title={t("Small groups are then hidden in public data. Units such as “people” or “students” are recognised without this.")}>
+              <input
+                className="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="counts-people"
+                checked={indicator.hides_small_groups}
+                // Recognised from the unit or breakdowns: nothing to switch off.
+                disabled={indicator.hides_small_groups && !indicator.counts_people}
+                onChange={() => toggle("counts_people")}
+              />
+              <label className="form-check-label" htmlFor="counts-people">
+                {t("Hide small groups")}
+              </label>
+            </div>
           )}
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={downloadSheet} disabled={sheetBusy}>
             {sheetBusy ? (

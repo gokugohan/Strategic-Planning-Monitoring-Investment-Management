@@ -19,8 +19,16 @@ points still open are listed at the end.
 
 Indicator values are totals. **Do not enter names or other data about individual
 citizens**, and do not upload documents containing them unless they are needed.
-Small groups can identify people: check breakdowns by disability or municipality
-before publishing an indicator as open data.
+Small groups can identify people. For indicators that count people, public pages
+and open data hide every number from 1 up to the threshold (**System settings →
+Smallest group in public data**, 5 unless changed, never below 3), and as many other
+groups, quarters or yearly figures as needed so that the hidden number cannot be
+calculated from the totals. Rates, amounts and zeros are shown. An indicator is
+treated as counting people when it is marked so (*Hide small groups* on its page),
+when its unit says so, or when it is a count broken down by sex, age or disability.
+SPIMIS compares the figures of one indicator only: check by hand that two published
+indicators do not reveal a small group together. Reports for signed-in users show
+all numbers; do not pass them on outside the institution.
 
 ## Who can see it
 

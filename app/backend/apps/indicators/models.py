@@ -84,6 +84,10 @@ class Indicator(SoftDeleteModel):
         default=False,
         help_text="Published as open data: definition and values of locked periods.",
     )
+    counts_people = models.BooleanField(
+        default=False,
+        help_text="Numbers of people: small groups are hidden in public data (see units.py).",
+    )
     version = models.PositiveIntegerField(default=1)
 
     created_by = models.ForeignKey(
