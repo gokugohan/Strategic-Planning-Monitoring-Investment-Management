@@ -12,7 +12,7 @@ from reportlab.platypus import KeepTogether, PageBreak, Spacer
 from apps.budget.models import BudgetAllocation
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
-from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.indicators.progress import counted, latest_total, period_label, progress_pct
 from apps.planning.models import Program
 from apps.rbac.permissions import scope_queryset_to_user
 
@@ -65,7 +65,7 @@ def _position(v):
 
 
 def indicator_sheet(ind, filters) -> list:
-    values = as_of(ind.values.all(), filters)
+    values = as_of(counted(ind.values.all()), filters)
     if ind.frequency == Frequency.ANNUAL:  # quarterly rows here are entry errors
         values = [v for v in values if v.period_quarter is None]
     totals = sorted((v for v in values if v.dimension == ""), key=_position)

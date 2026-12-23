@@ -112,7 +112,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }
 
   // Sidebar follows the SPIMIS lifecycle: Planning → Approval → Allocation →
-  // Monitoring → Evaluation (Implementation has no screen yet).
+  // Implementation → Monitoring → Evaluation.
   const groups = [
     {
       header: t("phase.overview"),
@@ -149,6 +149,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       header: `5 · ${t("phase.monitoring")}`,
       items: [
         { href: "/monitoring/progress", label: t("nav.me"), icon: "bi-clipboard-data" },
+        ...(user.permissions?.indicator_review?.edit
+          ? [{ href: "/monitoring/review", label: t("Data review"), icon: "bi-check2-square" }]
+          : []),
         {
           href: "/monitoring/reporting-periods",
           label: t("nav.reportingPeriods"),

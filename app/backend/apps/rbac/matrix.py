@@ -55,6 +55,12 @@ WRITE_RULES: dict[str, dict[str, Rule]] = {
         "data_provider": Rule("CED", MINISTRY),
         "me_officer": Rule("CED", MINISTRY),
     },
+    # Approving or returning indicator values that others entered
+    "indicator_review": {
+        "system_admin": Rule("E", NATIONAL),
+        "mpie_planner": Rule("E", NATIONAL),
+        "reviewer": Rule("E", MINISTRY),
+    },
     # Reporting periods: due dates, checks per ministry, lock and edit grants
     "reporting_period": {**_ADMINS},
     "proposal": {
@@ -95,9 +101,13 @@ NATIONAL_ONLY = {"budget_config", "reporting_period"}
 # Resources whose endpoints know who created a record.
 OWN_ONLY_RESOURCES = {"proposal"}
 
+# Resources with a single thing to allow.
+EDIT_ONLY = {"indicator_review"}
+
 # Maker-checker: whoever reviews or approves these cannot also write them.
 CHECKER_ROLES = {"reviewer", "approver"}
 CHECKED_RESOURCES = {"proposal", "indicator_value"}
+MAKER_ONLY = {("data_provider", "indicator_review")}
 
 
 def load_overrides(role_codes=None) -> dict[tuple[str, str], Rule]:

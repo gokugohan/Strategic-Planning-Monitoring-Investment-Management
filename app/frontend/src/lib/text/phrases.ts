@@ -1175,4 +1175,124 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
   "← Indicators": ["← Indicadores", "← Indikadór sira"],
   "← Projects": ["← Projetos", "← Projetu sira"],
   "← Strategic planning": ["← Planeamento estratégico", "← Planeamentu estratéjiku"],
+  "Data review": [
+    "Revisão de dados",
+    "Revizaun dadus",
+  ],
+  "The list could not be loaded.": [
+    "Não foi possível carregar a lista.",
+    "La konsege karrega lista.",
+  ],
+  "Approved: {n}. These values now count in dashboards and reports.": [
+    "Aprovados: {n}. Estes valores já contam nos painéis e relatórios.",
+    "Aprova ona: {n}. Valór sira-ne'e agora konta iha painél no relatóriu sira.",
+  ],
+  "Returned: {n}. The people who entered them have been told.": [
+    "Devolvidos: {n}. As pessoas que os introduziram foram avisadas.",
+    "Haruka fila: {n}. Ema ne'ebé hatama sira simu ona avizu.",
+  ],
+  "The decision could not be saved.": [
+    "Não foi possível guardar a decisão.",
+    "La konsege rai desizaun.",
+  ],
+  "Your role does not review indicator values.": [
+    "A sua função não revê valores de indicadores.",
+    "Ita-nia papél la halo revizaun ba valór indikadór.",
+  ],
+  "New and corrected indicator values count in dashboards and reports after you approve them. You cannot review what you entered yourself.": [
+    "Os valores novos e corrigidos contam nos painéis e relatórios depois de os aprovar. Não pode rever o que introduziu.",
+    "Valór foun no valór ne'ebé hadi'a konta iha painél no relatóriu sira depois ita aprova. Ita la bele halo revizaun ba buat ne'ebé ita rasik hatama.",
+  ],
+  "Nothing is waiting for your review.": [
+    "Nada aguarda a sua revisão.",
+    "Laiha buat ida hein ita-nia revizaun.",
+  ],
+  "Select all": [
+    "Selecionar tudo",
+    "Hili hotu",
+  ],
+  "New value": [
+    "Novo valor",
+    "Valór foun",
+  ],
+  "Last approved": [
+    "Último aprovado",
+    "Aprova ikus liu",
+  ],
+  "Entered by": [
+    "Introduzido por",
+    "Hatama hosi",
+  ],
+  "Comment (needed to return values)": [
+    "Comentário (obrigatório para devolver)",
+    "Komentáriu (presiza atu haruka fila)",
+  ],
+  "Approve": [
+    "Aprovar",
+    "Aprova",
+  ],
+  "Return for correction": [
+    "Devolver para correção",
+    "Haruka fila atu hadi'a",
+  ],
+  "Selected: {n}": [
+    "Selecionados: {n}",
+    "Hili ona: {n}",
+  ],
+  "Review of indicator values": [
+    "Revisão dos valores dos indicadores",
+    "Revizaun valór indikadór nian",
+  ],
+  "Approving or returning values that others entered": [
+    "Aprovar ou devolver valores introduzidos por outros",
+    "Aprova ka haruka fila valór ne'ebé ema seluk hatama",
+  ],
+  "This role enters these records, so it cannot also approve them.": [
+    "Esta função introduz estes registos, por isso não os pode aprovar.",
+    "Papél ne'e hatama rejistu sira-ne'e, tan ne'e la bele aprova.",
+  ],
+  "Review indicator values": [
+    "Rever os valores dos indicadores",
+    "Halo revizaun ba valór indikadór",
+  ],
+  "New and corrected values count only after a second person has approved them.": [
+    "Os valores novos e corrigidos só contam depois de uma segunda pessoa os aprovar.",
+    "Valór foun no valór ne'ebé hadi'a konta de'it depois ema segundu aprova.",
+  ],
+  "Recorded and sent for review. It counts here once it is approved.": [
+    "Registado e enviado para revisão. Conta aqui depois de aprovado.",
+    "Rejista ona no haruka ba revizaun. Konta iha ne'e depois aprova.",
+  ],
+  "The value could not be recorded.": [
+    "Não foi possível registar o valor.",
+    "La konsege rejista valór.",
+  ],
+  "Waiting for review: {n}": [
+    "A aguardar revisão: {n}",
+    "Hein revizaun: {n}",
+  ],
+  "Returned: {n}": [
+    "Devolvidos: {n}",
+    "Haruka fila: {n}",
+  ],
+  "Waiting for review": [
+    "A aguardar revisão",
+    "Hein revizaun",
+  ],
+  "Returned: {comment}": [
+    "Devolvido: {comment}",
+    "Haruka fila: {comment}",
+  ],
+  "Value for {a} corrected and sent for review. The previous value is kept in its history.": [
+    "Valor de {a} corrigido e enviado para revisão. O valor anterior fica no histórico.",
+    "Hadi'a ona valór {a} no haruka ba revizaun. Valór uluk hela iha istória.",
+  ],
+  "Indicator values waiting for your review": [
+    "Valores de indicadores que aguardam a sua revisão",
+    "Valór indikadór ne'ebé hein ita-nia revizaun",
+  ],
+  "Your indicator values sent back for correction": [
+    "Os seus valores de indicadores devolvidos para correção",
+    "Ita-nia valór indikadór ne'ebé fila atu hadi'a",
+  ],
 };

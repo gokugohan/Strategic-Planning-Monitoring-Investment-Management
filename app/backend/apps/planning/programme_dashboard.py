@@ -14,7 +14,7 @@ from django.db.models import Prefetch, Q, Sum
 from django.utils import timezone
 
 from apps.budget.models import BudgetAllocation
-from apps.datacollection.models import IndicatorValue
+from apps.datacollection.models import IndicatorValue, ReviewStatus
 from apps.indicators.models import Indicator, IndicatorStatus
 from apps.indicators.progress import indicator_row, indicator_summary
 from apps.rbac.permissions import scope_queryset_to_user
@@ -100,7 +100,9 @@ def programme_dashboard(user, year: int) -> dict:
             # Values as they stood in the chosen year, not later ones.
             Prefetch(
                 "values",
-                queryset=IndicatorValue.objects.filter(dimension="", period_year__lte=year),
+                queryset=IndicatorValue.objects.filter(
+                    dimension="", period_year__lte=year, status=ReviewStatus.APPROVED
+                ),
             )
         )
         .order_by("code"),

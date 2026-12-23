@@ -128,6 +128,7 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
             "favicon",
             "support_email",
             "maintenance_mode",
+            "review_indicator_data",
         ]
 
     def to_representation(self, obj):

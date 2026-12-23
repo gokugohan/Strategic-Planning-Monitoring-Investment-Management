@@ -11,7 +11,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.budget.models import BudgetAllocation, Expenditure
-from apps.datacollection.models import IndicatorValue
+from apps.datacollection.models import IndicatorValue, ReviewStatus
+from apps.datacollection.review import values_to_review
 from apps.indicators.models import Indicator
 from apps.planning.models import Framework, StrategicGoal
 from apps.proposals.models import ProjectProposal
@@ -106,12 +107,19 @@ def dashboard_summary(request):
     )
 
     indicator_ids = list(indicators.values_list("id", flat=True))
-    reported_ids = set(
-        IndicatorValue.objects.filter(indicator_id__in=indicator_ids, dimension="").values_list(
-            "indicator_id", flat=True
-        )
+    totals = IndicatorValue.objects.filter(indicator_id__in=indicator_ids, dimension="").exclude(
+        status=ReviewStatus.RETURNED
     )
-    missing_actuals = len([i for i in indicator_ids if i not in reported_ids])
+    entered = dict.fromkeys(indicator_ids, False)  # indicator -> has an approved value
+    entered_ids = set()
+    for indicator_id, value_status in totals.values_list("indicator_id", "status"):
+        entered_ids.add(indicator_id)
+        entered[indicator_id] |= value_status == ReviewStatus.APPROVED
+    tracked = sum(entered.values())
+    missing_actuals = len(indicator_ids) - len(entered_ids)
+    returned = IndicatorValue.objects.filter(
+        status=ReviewStatus.RETURNED, submitted_by=user
+    ).count()
 
     phases = {
         "planning": {"goals": counts["strategic_goals"], "indicators": counts["indicators"]},
@@ -119,7 +127,7 @@ def dashboard_summary(request):
         "allocation": {"allocations": counts["allocations"], "allocated": str(allocated)},
         "implementation": {"available": False},
         "monitoring": {
-            "tracked": len(reported_ids),
+            "tracked": tracked,
             "total": len(indicator_ids),
             "execution_rate": budget["execution_rate"],
         },
@@ -147,6 +155,20 @@ def dashboard_summary(request):
             "count": missing_actuals,
             "href": "/monitoring/progress",
             "level": "info",
+        },
+        {
+            "key": "data_review",
+            "label": "Indicator values waiting for your review",
+            "count": values_to_review(user).count(),
+            "href": "/monitoring/review",
+            "level": "warning",
+        },
+        {
+            "key": "data_returned",
+            "label": "Your indicator values sent back for correction",
+            "count": returned,
+            "href": "/monitoring/progress",
+            "level": "danger",
         },
         {
             "key": "revision",
@@ -184,7 +206,8 @@ def dashboard_goals(request):
         goal=OuterRef("pk")
     )
     with_data = indicators.filter(
-        Exists(IndicatorValue.objects.filter(indicator=OuterRef("pk"), dimension=""))
+        Exists(IndicatorValue.objects.filter(indicator=OuterRef("pk"), dimension="", status=ReviewStatus.APPROVED
+        ))
     )
     goals = (
         scope_queryset_to_user(StrategicGoal.objects.filter(framework=framework), request.user)

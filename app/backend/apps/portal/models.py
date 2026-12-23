@@ -25,6 +25,10 @@ class SystemSettings(TimeStampedModel):
     favicon = models.ImageField(upload_to="settings/favicons/", null=True, blank=True)
     support_email = models.EmailField(max_length=255, null=True, blank=True)
     maintenance_mode = models.BooleanField(default=False)
+    review_indicator_data = models.BooleanField(
+        default=True,
+        help_text="Indicator values count only after a second person has approved them.",
+    )
     
     class Meta:
         verbose_name_plural = "system settings"
