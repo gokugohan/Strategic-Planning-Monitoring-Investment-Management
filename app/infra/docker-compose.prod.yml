@@ -14,6 +14,7 @@ x-service: &service
 x-backend: &backend
   <<: *service
   image: spimis/backend:${SPIMIS_VERSION:-latest}
+  networks: [data]
   cap_drop: [ALL]
   read_only: true
   tmpfs: [/tmp]
@@ -51,6 +52,9 @@ x-backend: &backend
     ERROR_EMAILS: ${ERROR_EMAILS:-}
     SESSION_IDLE_HOURS: ${SESSION_IDLE_HOURS:-168}
     SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-168}
+    OFFICE_SESSION_HOURS: ${OFFICE_SESSION_HOURS:-12}
+    OFFICE_IDLE_MINUTES: ${OFFICE_IDLE_MINUTES:-120}
+    MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES-approver,mpie_planner,auditor}
     WEB_CONCURRENCY: ${WEB_CONCURRENCY:-}
     BACKUP_DIR: /backups
     BACKUP_HOUR: ${BACKUP_HOUR:-1}
@@ -64,6 +68,7 @@ services:
   caddy:
     <<: *service
     image: caddy:2-alpine
+    networks: [web]
     ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
     environment:
       SPIMIS_DOMAIN: ${SPIMIS_DOMAIN:?}
@@ -82,6 +87,7 @@ services:
   frontend:
     <<: *service
     image: spimis/frontend:${SPIMIS_VERSION:-latest}
+    networks: [web]
     build:
       context: ../frontend
       args:
@@ -94,6 +100,7 @@ services:
   backend:
     <<: *backend
     build: { context: ../backend, target: prod }
+    networks: [web, data]
     depends_on:
       db: { condition: service_healthy, required: false }
       redis: { condition: service_healthy }
@@ -119,6 +126,7 @@ services:
     <<: *service
     profiles: [db]
     image: postgis/postgis:18-3.6
+    networks: [data]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-spimis}
       POSTGRES_USER: ${POSTGRES_USER:-spimis}
@@ -133,6 +141,7 @@ services:
   redis:
     <<: *service
     image: redis:7-alpine
+    networks: [data]
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
     command: ["sh", "-c", 'exec redis-server --requirepass "$$REDISCLI_AUTH" --appendonly yes']
@@ -146,6 +155,7 @@ services:
   seaweedfs:
     <<: *service
     image: chrislusf/seaweedfs:4.56
+    networks: [data]
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -164,13 +174,18 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:?}
     volumes: [seaweedfs_data:/data]
 
-  # Virus check of uploads: add "clamav" to COMPOSE_PROFILES and set
-  # CLAMAV_ADDRESS=clamav:3310. Needs about 2 GB of memory.
+  # Virus check of uploads, on in .env.prod.example. Needs about 2 GB of memory.
   clamav:
     <<: *service
     profiles: [clamav]
     image: clamav/clamav:stable
+    networks: [data]
     volumes: [clamav_data:/var/lib/clamav]
+
+# The web server and the pages cannot reach the database, queue or documents.
+networks:
+  web:
+  data:
 
 volumes:
   db_data:

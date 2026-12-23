@@ -13,9 +13,6 @@ Login is two-step when two-factor authentication applies:
 Session tokens are only ever sent as httpOnly cookies (see cookies.py).
 """
 
-import time
-
-from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -28,15 +25,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.common.models import AuditLog
 from apps.common.signals import record_event
 
 from . import lockout, mfa
-from .cookies import REFRESH_COOKIE, SESSION_START, clear_auth_cookies, set_auth_cookies
+from .cookies import REFRESH_COOKIE, clear_auth_cookies, set_auth_cookies
 from .models import User
+from .notices import security_notice
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -48,6 +45,7 @@ from .serializers import (
     raise_if_locked,
     register_failure_or_lock,
 )
+from .sessions import end_all_sessions, end_session, new_session, require_session_age
 from .throttles import SignInLimits
 
 
@@ -67,6 +65,21 @@ def _invalid_code(request, user):
     )
     register_failure_or_lock(user.email)
     return Response({"code": ["Invalid or already used code."]}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _password_is_right(request, user, password) -> bool:
+    """The password of somebody already signed in. Wrong ones count toward the
+    account lock, so an open session cannot be used to guess it."""
+    raise_if_locked(user.email)
+    if user.check_password(password):
+        return True
+    user_login_failed.send(
+        sender=user.__class__,
+        credentials={"email": user.email, "reason": "wrong password on the account page"},
+        request=request,
+    )
+    register_failure_or_lock(user.email)
+    return False
 
 
 class PublicAuthView(SignInLimits, APIView):
@@ -167,6 +180,7 @@ class MFAEnableView(SignInLimits, APIView):
         codes = mfa.confirm_enrolment(user, code_s.validated_data["code"])
         if codes is None:
             return _invalid_code(request, user)
+        security_notice(user, "mfa_on")
         payload = {"recovery_codes": codes}
         if during_login:
             return start_session(request, user, payload)
@@ -191,12 +205,12 @@ class MFADisableView(APIView):
             )
         if not user.mfa_enabled:
             return Response({"detail": "Two-factor authentication is not enabled."}, status=400)
-        if not user.check_password(s.validated_data["password"]):
+        if not _password_is_right(request, user, s.validated_data["password"]):
             return Response({"password": ["Wrong password."]}, status=status.HTTP_400_BAD_REQUEST)
-        raise_if_locked(user.email)
         if not mfa.verify_second_factor(user, s.validated_data["code"]):
             return _invalid_code(request, user)
         mfa.disable(user)
+        security_notice(user, "mfa_off")
         return Response({"user": UserSerializer(user).data})
 
 
@@ -216,22 +230,9 @@ class MFARecoveryCodesView(APIView):
         raise_if_locked(user.email)
         if not mfa.verify_totp(user, s.validated_data["code"]):
             return _invalid_code(request, user)
-        return Response({"recovery_codes": mfa.regenerate_recovery_codes(user)})
-
-
-def new_session(user) -> RefreshToken:
-    token = RefreshToken.for_user(user)
-    token[SESSION_START] = int(time.time())
-    return token
-
-
-def require_session_age(raw) -> None:
-    """Renewing keeps a session alive only until SESSION_MAX_HOURS after sign-in."""
-    token = RefreshToken(raw)
-    started = token.get(SESSION_START, token["iat"])
-    if time.time() - started > settings.SESSION_MAX_HOURS * 3600:
-        token.blacklist()
-        raise TokenError("The session has reached its longest duration.")
+        codes = mfa.regenerate_recovery_codes(user)
+        security_notice(user, "recovery_codes")
+        return Response({"recovery_codes": codes})
 
 
 class CookieTokenRefreshView(PublicAuthView):
@@ -270,7 +271,7 @@ class LogoutView(PublicAuthView):
         if raw:
             try:
                 token = RefreshToken(raw)
-                token.blacklist()
+                end_session(token)
             except TokenError:
                 pass
             else:
@@ -313,7 +314,7 @@ class ChangePasswordView(APIView):
         serializer.is_valid(raise_exception=True)
 
         user = self.request.user
-        if not user.check_password(serializer.validated_data["old_password"]):
+        if not _password_is_right(request, user, serializer.validated_data["old_password"]):
             return Response({"old_password": ["Wrong password."]}, status=status.HTTP_400_BAD_REQUEST)
 
         new_password = serializer.validated_data["new_password"]
@@ -332,15 +333,10 @@ class ChangePasswordView(APIView):
         user.must_change_password = False
         user.save()
         # End every session, then give this device a fresh one.
-        revoke_all_refresh_tokens(user)
+        end_all_sessions(user)
+        security_notice(user, "password_changed")
         response = Response(
             {"detail": "Password updated successfully. Please sign in again on your other devices."},
             status=status.HTTP_200_OK,
         )
         return set_auth_cookies(response, new_session(user))
-
-
-def revoke_all_refresh_tokens(user):
-    """Blacklist every outstanding refresh token, ending the user's sessions."""
-    for token in OutstandingToken.objects.filter(user=user):
-        BlacklistedToken.objects.get_or_create(token=token)

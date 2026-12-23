@@ -12,8 +12,9 @@ from rest_framework.views import APIView
 
 from apps.accounts import mfa
 from apps.accounts.models import User
+from apps.accounts.notices import security_notice
+from apps.accounts.sessions import end_all_sessions
 from apps.accounts.throttles import PortalSettingsThrottle
-from apps.accounts.views import revoke_all_refresh_tokens
 from apps.budget.models import FundingSource
 from apps.budget.serializers import FundingSourceSerializer
 from apps.organization.models import Ministry, Municipality, Sector
@@ -57,9 +58,14 @@ class UserAdminViewSet(AdminViewSet):
 
     def perform_update(self, serializer):
         user = serializer.save()
-        if serializer.validated_data.get("password") or not user.is_active:
+        new_password = bool(serializer.validated_data.get("password"))
+        must_enrol = mfa.mfa_required_for(user) and not user.mfa_enabled
+        if new_password or not user.is_active or must_enrol:
             # The old password may be known to someone else: sign out every device.
-            revoke_all_refresh_tokens(user)
+            # Or the new role needs two-factor sign-in, which is set up at sign-in.
+            end_all_sessions(user)
+        if new_password:
+            security_notice(user, "password_reset")
 
     @action(detail=True, methods=["post"], url_path="mfa-reset")
     def mfa_reset(self, request, pk=None):
@@ -69,7 +75,8 @@ class UserAdminViewSet(AdminViewSet):
         if user.is_superuser and not request.user.is_superuser:
             raise PermissionDenied("Only a superuser can change a superuser's account.")
         mfa.disable(user)
-        revoke_all_refresh_tokens(user)
+        end_all_sessions(user)
+        security_notice(user, "mfa_reset")
         return Response(self.get_serializer(user).data)
 
 

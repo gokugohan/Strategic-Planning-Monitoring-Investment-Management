@@ -45,11 +45,14 @@ def _record_lock(email: str) -> None:
     from apps.common.signals import record_event
 
     from .models import User
+    from .notices import locked_notice
 
-    user = User.objects.filter(email__iexact=(email or "").strip()).only("pk").first()
+    user = User.objects.filter(email__iexact=(email or "").strip()).first()
     record_event(
         AuditLog.Action.LOCKED, "accounts.User", user.pk if user else "", {"email": email}
     )
+    if user:
+        locked_notice(user)
 
 
 def clear(email: str) -> None:
