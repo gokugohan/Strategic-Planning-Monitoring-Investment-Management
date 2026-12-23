@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.response import Response
 
+from apps.common.years import YEAR, chosen_year
 from apps.notifications.services import notify
 from apps.rbac.permissions import ScopedModelViewSet
 from apps.rbac.scoping import is_hidden_from_donor
@@ -22,6 +23,7 @@ from apps.workflow.serializers import (
 from . import appraisal
 from .models import ProjectProposal
 from .serializers import ProjectProposalSerializer
+from .years import with_year
 
 
 def _level_for_state(state):
@@ -58,6 +60,16 @@ class ProjectProposalViewSet(ScopedModelViewSet):
     filterset_fields = ["ministry", "program", "municipality"]
     search_fields = ["code", "title", "description"]
     ordering_fields = ["created_at", "priority_score", "title"]
+
+    def filter_queryset(self, queryset):
+        """``year`` on the list: first submitted in it (a draft: created)."""
+        queryset = super().filter_queryset(queryset)
+        year = chosen_year(self.request) if self.action == "list" else None
+        return with_year(queryset).filter(year=year) if year else queryset
+
+    @extend_schema(parameters=[YEAR])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         proposal = self.scoped_save(serializer, created_by=self.request.user)

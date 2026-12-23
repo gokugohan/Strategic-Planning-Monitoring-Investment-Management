@@ -12,7 +12,7 @@ from reportlab.platypus import KeepTogether, PageBreak, Spacer
 from apps.budget.models import BudgetAllocation
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
-from apps.indicators.progress import achievement, counted, latest_total, period_label, target_for
+from apps.indicators.progress import counted, period_label, standing
 from apps.planning.models import Program
 from apps.rbac.permissions import scope_queryset_to_user
 from apps.rbac.scoping import readable_values
@@ -71,7 +71,7 @@ def indicator_sheet(ind, filters) -> list:
     if ind.frequency == Frequency.ANNUAL:  # quarterly rows here are entry errors
         values = [v for v in values if v.period_quarter is None]
     totals = sorted((v for v in values if v.dimension == ""), key=_position)
-    latest = latest_total(ind, values)
+    latest, target, reached = standing(ind, values, filters)
     story = [
         para(f"{ind.code} — {ind.name}", "title"),
         para(ind.description or "", "muted"),
@@ -101,8 +101,8 @@ def indicator_sheet(ind, filters) -> list:
                 [
                     with_year(ind.baseline_value, ind.baseline_year),
                     f"{num(latest.value)} ({period_label(latest)})" if latest else say("No data"),
-                    with_year(*target_for(ind, latest and latest.period_year)),
-                    pct(achievement(ind, latest)),
+                    with_year(*target),
+                    pct(reached),
                 ]
             ],
             widths=[45 * mm] * 4,
@@ -319,15 +319,15 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
     else:
         rows = []
         for i in indicators:
-            latest = latest_total(i, as_of(i.values.all(), sheet_filters))
+            latest, target, reached = standing(i, i.values.all(), sheet_filters)
             rows.append(
                 [
                     i.code,
                     i.name,
                     with_year(i.baseline_value, i.baseline_year),
                     f"{num(latest.value)} ({period_label(latest)})" if latest else say("No data"),
-                    with_year(*target_for(i, latest and latest.period_year)),
-                    pct(achievement(i, latest)),
+                    with_year(*target),
+                    pct(reached),
                 ]
             )
         story.append(
@@ -370,9 +370,7 @@ def _contents(indicators, filters):
             i.code,
             i.name,
             i.ministry.name,
-            pct(
-                achievement(i, latest_total(i, as_of(i.values.all(), filters)))
-            ),
+            pct(standing(i, i.values.all(), filters).achievement),
         ]
         for i in indicators
     ]

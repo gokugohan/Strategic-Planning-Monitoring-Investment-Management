@@ -89,6 +89,27 @@ tuirmai; se laiha meta tinan-tinan, ho meta finál.
 **Revizaun dadus** hatudu buat ne'ebé ema seluk hatama, besik valór ikus ne'ebé aprova ona.
 Hili liña sira, depois **Aprova**, ka hakerek komentáriu no hili **Haruka fila atu hadi'a**.
 
+## Tinan ida, no kompara tinan
+
+**Tinan** (Painél, Programa governu, Setór, Orsamentu, M&A, Projetu, Proposta projetu)
+hatudu pájina ba tinan ida. Nia hela bainhira Ita muda ba pájina seluk sira-ne'e, no tama
+iha enderesu, nune'e ligasaun rai nia. **Dadus foun liu** fila ba ohin.
+
+| Pájina | Saida mak tinan ida hatudu |
+|---|---|
+| Indikadór, objetivu, setór | Valór aprovadu foun liu to'o tinan ne'e nia rohan, kompara ho meta tinan ne'e nian, hanesan iha Relatóriu. Valór tuan iha marka. |
+| Orsamentu | Liña, kompromisu no despeza tinan fiskál ne'e nian de'it |
+| Proposta projetu | Ne'ebé submete dala uluk iha tinan ne'e; rascunho tuir tinan ne'ebé kria |
+| Projetu | Ne'ebé ativu iha tinan ne'e laran: husi hahú loloos (se la iha, ne'ebé planeia) to'o remata loloos. Se la iha remata loloos, projetu konta la'o hela to'o ohin, no depois to'o remata ne'ebé planeia. Projetu ne'ebé la iha data mosu nafatin ho marka **Data falta**. |
+
+Estadu objetivu, proposta no projetu nian, progresu fíziku, servisu pendente no númeru
+objetivu no indikadór la iha istória: sempre ohin nian, no iha marka.
+
+**Kompara tinan** tau tinan rua hamutuk: valór, meta no realizasaun kada indikadór nian,
+no orsamentu, kompromisu, gastu no ezekusaun, ho diferensa. Di'ak liu ka aat liu tuir
+indikadór nia diresaun. Valór ne'ebé la muda husi tinan uluk iha marka **La iha valór foun
+liu**. Valór tinan nian kompara ho trimestre nian la hetan avaliasaun.
+
 ## Relatóriu
 
 **Relatóriu**: hili relatóriu no filtru sira; CSV ka Excel atu halo kálkulu, PDF atu

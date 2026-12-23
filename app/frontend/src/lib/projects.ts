@@ -43,6 +43,7 @@ export interface Project {
   planned_end: string | null;
   actual_start: string | null;
   actual_end: string | null;
+  lacks_dates: boolean;
   schedule: Schedule;
   publication: "" | "waiting" | "published";
   next_milestone: { id: number; title: string; due_date: string } | null;

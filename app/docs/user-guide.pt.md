@@ -87,6 +87,28 @@ introduzem a meta de cada ano com o documento que a definiu. Um valor é medido 
 Selecione as linhas e escolha **Aprovar**, ou escreva um comentário e escolha **Devolver
 para correção**.
 
+## Um ano, e comparar anos
+
+**Ano** (Painel, Programas do governo, Setores, Orçamento, M&A, Projetos, Propostas de
+projeto) mostra a página para um ano. Mantém-se ao passar entre estas páginas e faz parte
+do endereço, por isso uma ligação conserva-o. **Dados mais recentes** volta a hoje.
+
+| Página | O que um ano mostra |
+|---|---|
+| Indicadores, objetivos, setores | O valor aprovado mais recente até ao fim desse ano, face à meta desse ano, como nos Relatórios. Um valor mais antigo é assinalado. |
+| Orçamento | Apenas as linhas, os compromissos e as despesas desse ano fiscal |
+| Propostas de projeto | As submetidas pela primeira vez nesse ano; os rascunhos, pelo ano em que foram criados |
+| Projetos | Os ativos em qualquer momento desse ano: do início real (ou, na sua falta, do previsto) até ao fim real. Sem fim real, o projeto conta como em curso até hoje e, depois, até ao fim previsto. Os projetos sem datas aparecem sempre, assinalados com **Faltam datas**. |
+
+O estado de objetivos, propostas e projetos, o progresso físico, as tarefas pendentes e o
+número de objetivos e indicadores não têm histórico: são sempre os de hoje e estão
+assinalados.
+
+**Comparar anos** (Visão geral) coloca dois anos lado a lado: valor, meta e realização de
+cada indicador, e orçamento, compromissos, despesa e execução, com a diferença. Melhor ou
+pior segue a direção do indicador. Um valor apenas transportado do ano anterior tem a
+indicação **Sem valor mais recente**. Um valor anual face a um trimestral não é avaliado.
+
 ## Relatórios
 
 **Relatórios**: escolha o relatório e os filtros; CSV ou Excel para calcular, PDF para

@@ -2,9 +2,11 @@
 
 from django.db.models import DecimalField, OuterRef, Prefetch, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
+from drf_spectacular.utils import extend_schema
 
 from apps.budget.models import BudgetAllocation, Commitment, Expenditure
 from apps.common.history import HistoryMixin
+from apps.common.years import YEAR, chosen_year
 from apps.rbac.permissions import ScopedModelViewSet, scope_queryset_to_user
 
 from .models import ProgressReport, ProjectMilestone, ProjectProposal
@@ -13,6 +15,7 @@ from .project_serializers import (
     ProjectMilestoneSerializer,
     ProjectSerializer,
 )
+from .years import active_in
 
 
 def _total(qs, group_by):
@@ -69,7 +72,14 @@ class ProjectViewSet(HistoryMixin, ScopedModelViewSet):
     ordering_fields = ["code", "title", "planned_end", "physical_progress"]
 
     def get_queryset(self):
-        return approved_projects(self.request.user)
+        """``year`` on the list: the projects active in it, with its money."""
+        year = chosen_year(self.request) if self.action == "list" else None
+        projects = approved_projects(self.request.user, year)
+        return projects.filter(active_in(year)) if year else projects
+
+    @extend_schema(parameters=[YEAR])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
 
 class _ProjectChildViewSet(HistoryMixin, ScopedModelViewSet):

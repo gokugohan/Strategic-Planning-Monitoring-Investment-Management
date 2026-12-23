@@ -13,12 +13,10 @@ from apps.budget.totals import with_totals
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
 from apps.indicators.progress import (
-    achievement,
     counted,
     indicator_summary,
-    latest_total,
     period_label,
-    target_for,
+    standing,
 )
 from apps.planning.models import StrategicGoal
 from apps.proposals.models import ProjectProposal
@@ -78,8 +76,7 @@ def indicator_progress_rows(user, filters, extra=None):
     """``extra``: a further condition on the indicators."""
     rows = []
     for ind in _indicators(user, filters).filter(extra or Q()):
-        latest = latest_total(ind, as_of(ind.values.all(), filters))
-        target = target_for(ind, latest and latest.period_year)
+        latest, target, reached = standing(ind, ind.values.all(), filters)
         rows.append(
             {
                 "code": ind.code,
@@ -92,7 +89,7 @@ def indicator_progress_rows(user, filters, extra=None):
                 "target_year": target.year,
                 "latest": latest.value if latest else None,
                 "latest_period": period_label(latest) if latest else None,
-                "progress_pct": achievement(ind, latest),
+                "progress_pct": reached,
             }
         )
     return rows
@@ -127,7 +124,9 @@ def _indicator_values(user, filters):
     return rows
 
 
-def _strategic_goals(user, filters):
+def goal_results(user, filters) -> list[tuple]:
+    """Each goal with how many of its indicators have data and their average
+    achievement; also on the dashboard."""
     goals = _filtered(
         scope_queryset_to_user(StrategicGoal.objects.select_related("ministry"), user),
         filters,
@@ -135,16 +134,19 @@ def _strategic_goals(user, filters):
     ).order_by("framework", "code", "title")
     by_goal = defaultdict(list)
     for ind in _indicators(user, {}).filter(goal__in=goals):
-        latest = latest_total(ind, as_of(ind.values.all(), filters))
+        latest, _, reached = standing(ind, ind.values.all(), filters)
         by_goal[ind.goal_id].append(
             {
                 "latest_value": latest and latest.value,
-                "achievement": achievement(ind, latest),
+                "achievement": reached,
             }
         )
+    return [(g, indicator_summary(by_goal[g.pk])) for g in goals]
+
+
+def _strategic_goals(user, filters):
     rows = []
-    for g in goals:
-        summary = indicator_summary(by_goal[g.pk])
+    for g, summary in goal_results(user, filters):
         rows.append(
             {
                 "framework": g.get_framework_display(),
@@ -344,7 +346,7 @@ REPORTS: dict[str, ReportDef] = {
                 ("code", "Code"),
                 ("title", "Goal"),
                 ("ministry", "Ministry"),
-                ("status", "Status"),
+                ("status", "Current status"),
                 ("target_year", "Target year"),
                 ("indicators", "Indicators"),
                 ("with_data", "With data"),

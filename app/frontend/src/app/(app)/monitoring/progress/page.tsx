@@ -8,6 +8,8 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { errorText, num } from "@/lib/programmes";
+import { useYear, withYear } from "@/lib/year";
+import { YearSelect } from "@/components/YearSelect";
 import { CategoryField, useDimensions } from "@/components/CategoryField";
 
 interface ProgressRow {
@@ -20,6 +22,7 @@ interface ProgressRow {
   target_year: number | null;
   latest_value: string | null;
   latest_period: string | null;
+  older: boolean;
   progress_pct: number | null;
   disaggregations: string[];
   in_review: number;
@@ -45,16 +48,24 @@ export default function MEPage() {
   const [category, setCategory] = useState(region);
   const [value, setValue] = useState("");
 
+  const [shownYear, setShownYear] = useYear();
+
   async function load() {
-    const data = await apiFetch<ProgressRow[]>("/api/me-progress/");
+    const data = await apiFetch<ProgressRow[]>(withYear("/api/me-progress/", shownYear));
     setRows(data);
   }
 
   useEffect(() => {
-    load()
-      .catch(() => setError(t("Failed to load indicators.")))
-      .finally(() => setLoading(false));
-  }, []);
+    let current = true;
+    setError("");
+    apiFetch<ProgressRow[]>(withYear("/api/me-progress/", shownYear))
+      .then((d) => current && setRows(d))
+      .catch(() => current && setError(t("Failed to load indicators.")))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [shownYear]);
 
   function openForm(id: number) {
     setRecordFor(recordFor === id ? null : id);
@@ -98,7 +109,12 @@ export default function MEPage() {
 
   return (
     <div>
-      <h1 className="h3 fw-semibold mb-4">{t("me.title")}</h1>
+      <h1 className="h3 fw-semibold mb-3">{t("me.title")}</h1>
+      <YearSelect
+        year={shownYear}
+        onChange={setShownYear}
+        note={t("A year shows each indicator as it stood at its end, against the target of that year. Only approved values count.")}
+      />
       {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
       {notice && <div className="alert alert-success py-2 small" role="status">{notice}</div>}
 
@@ -129,10 +145,10 @@ export default function MEPage() {
                         <span className="d-block text-secondary small">
                           {r.code} ({r.unit})
                         </span>
-                        {r.in_review > 0 && (
+                        {!shownYear && r.in_review > 0 && (
                           <span className="badge badge-soft-secondary me-1">{t("Waiting for review: {n}", { n: r.in_review })}</span>
                         )}
-                        {r.returned > 0 && (
+                        {!shownYear && r.returned > 0 && (
                           <span className="badge bg-danger">{t("Returned: {n}", { n: r.returned })}</span>
                         )}
                       </td>
@@ -141,6 +157,7 @@ export default function MEPage() {
                       <td className="text-secondary">
                         {num(r.latest_value)}
                         {r.latest_period ? ` (${r.latest_period})` : ""}
+                        {r.older && <span className="d-block small">{t("no value for this year")}</span>}
                       </td>
                       <td>
                         <div className="d-flex align-items-center gap-2">

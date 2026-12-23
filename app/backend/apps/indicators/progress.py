@@ -25,13 +25,13 @@ def target_for(indicator, year=None) -> Target:
     return min(ahead, key=lambda t: t.year or 9999, default=final)
 
 
-def achievement(indicator, value) -> float | None:
+def achievement(indicator, value, year=None) -> float | None:
     """Progress of a recorded value (or None) from the baseline to the target
-    of its year, in %."""
+    of ``year`` (without one: of the value's own year), in %."""
     if value is None:
         return None
     return progress_pct(
-        indicator, value.value, target_for(indicator, value.period_year).value
+        indicator, value.value, target_for(indicator, year or value.period_year).value
     )
 
 
@@ -73,16 +73,53 @@ def latest_total(indicator, values):
     return max(totals, key=lambda v: (v.period_year, v.period_quarter or 0), default=None)
 
 
+class Standing(NamedTuple):
+    """How an indicator stood at the end of a period."""
+
+    latest: object | None  # the newest approved total up to then
+    target: Target
+    achievement: float | None
+
+
+def standing(indicator, values, filters=None) -> Standing:
+    """The one rule for "data up to a year": the newest value recorded for a
+    period up to ``filters`` (year, quarter), against the target of that year.
+    Without a year: the newest value of all, against the target of its year."""
+    filters = filters or {}
+    latest = latest_total(indicator, as_of(values, filters))
+    year = filters.get("year") or (latest and latest.period_year)
+    return Standing(latest, target_for(indicator, year), achievement(indicator, latest, year))
+
+
+def as_of(values, filters):
+    """Values recorded for periods up to the chosen year (and quarter).
+
+    An annual value covers the whole year, so it counts only once the year is
+    complete: without a quarter, or with Q4.
+    """
+    year, quarter = filters.get("year"), filters.get("quarter")
+    if year is None:
+        return list(values)
+
+    def keep(v):
+        if v.period_year != year:
+            return v.period_year < year
+        if v.period_quarter is None:
+            return quarter in (None, 4)
+        return quarter is None or v.period_quarter <= quarter
+
+    return [v for v in values if keep(v)]
+
+
 def period_label(value) -> str:
     quarter = f" Q{value.period_quarter}" if value.period_quarter else ""
     return f"{value.period_year}{quarter}"
 
 
-def indicator_row(indicator) -> dict:
-    """One dashboard row: baseline, target of the current value's year, current
-    value and achievement. Reads ``values`` and ``targets``, so prefetch them."""
-    latest = latest_total(indicator, indicator.values.all())
-    target = target_for(indicator, latest and latest.period_year)
+def indicator_row(indicator, year=None) -> dict:
+    """One dashboard row: baseline, target, newest value and achievement, today
+    or at the end of ``year``. Reads ``values`` and ``targets``: prefetch them."""
+    latest, target, reached = standing(indicator, indicator.values.all(), {"year": year})
 
     def text(value):
         return None if value is None else str(value)
@@ -100,7 +137,9 @@ def indicator_row(indicator) -> dict:
         "target_year": target.year,
         "latest_value": text(latest.value) if latest else None,
         "latest_period": period_label(latest) if latest else None,
-        "achievement": achievement(indicator, latest),
+        # Nothing was recorded for the chosen year itself.
+        "older": bool(year and latest and latest.period_year < year),
+        "achievement": reached,
     }
 
 

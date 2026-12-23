@@ -121,6 +121,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         { href: "/overview", label: t("nav.dashboard"), icon: "bi-speedometer2" },
         { href: "/overview/programmes", label: t("nav.programmes"), icon: "bi-collection" },
         { href: "/overview/sectors", label: t("nav.sectors"), icon: "bi-pie-chart" },
+        { href: "/overview/compare", label: t("Compare years"), icon: "bi-arrow-left-right" },
         { href: "/overview/inclusion", label: t("nav.inclusion"), icon: "bi-people-fill" },
       ],
     },
