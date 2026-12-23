@@ -236,7 +236,7 @@ export default function ProjectDetailPage() {
                       scale="time"
                       domain={[chart.min, chart.max]}
                       tickFormatter={(t: number) =>
-                        new Date(t).toLocaleDateString(undefined, { month: "short", year: "2-digit" })
+                        new Date(t).toLocaleDateString("en-GB", { month: "2-digit", year: "numeric" })
                       }
                       tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }}
                       tickLine={false}

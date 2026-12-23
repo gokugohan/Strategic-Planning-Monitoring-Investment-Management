@@ -80,7 +80,7 @@ export default function RecycleBinPage() {
         <label className="form-label" htmlFor="bin-type">{t("Kind of record")}</label>
         <select id="bin-type" className="form-select" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">{t("c.all")}</option>
-          {types.map((name) => <option key={name}>{name}</option>)}
+          {types.map((name) => <option key={name} value={name}>{t(name)}</option>)}
         </select>
       </div>
 
@@ -103,7 +103,7 @@ export default function RecycleBinPage() {
               <tbody>
                 {items.map((item) => (
                   <tr key={`${item.entity_model}-${item.id}`}>
-                    <td>{item.entity_type}</td>
+                    <td>{t(item.entity_type)}</td>
                     <td className="fw-medium">{item.display_name}</td>
                     <td className="text-nowrap">
                       {item.deleted_at

@@ -266,7 +266,7 @@ export default function BackupsPage() {
                     <td className="small text-body-secondary" style={{ maxWidth: 320 }}>
                       {b.verified_at ? (
                         <>
-                          {b.verify_detail}
+                          {b.verify_ok ? t("The files are complete and can be read back.") : b.verify_detail}
                           <div>{t("Checked {time}", { time: when(b.verified_at) })}</div>
                         </>
                       ) : (
