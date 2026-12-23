@@ -223,6 +223,115 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
   "Proposal appraisal": ["Avaliação da proposta", "Avaliasaun proposta"],
   "Project publication": ["Publicação do projeto", "Publikasaun projetu"],
   "Indicator target": ["Meta do indicador", "Meta indikadór nian"],
+  "Save changes": ["Guardar alterações", "Rai mudansa"],
+  "Change workflow": ["Alterar o fluxo", "Muda fluxu"],
+  "Nothing changes until you save. Proposals in progress continue with the new steps. The author can never review, corrections and rejections always need a comment, and only the Approver gives final approval.": [
+    "Nada muda até guardar. As propostas em curso continuam com os novos passos. O autor nunca pode avaliar, as correções e rejeições exigem sempre um comentário, e só o Aprovador dá a aprovação final.",
+    "Buat ida la muda to'o ita rai. Proposta sira ne'ebé la'o hela kontinua ho pasu foun. Autór nunka bele avalia, korresaun no rejeisaun sempre presiza komentáriu, no Aprovadór de'it mak fó aprovasaun finál.",
+  ],
+  "The workflow is sound and can be saved.": [
+    "O fluxo está correto e pode ser guardado.",
+    "Fluxu loos no bele rai.",
+  ],
+  "Statuses": ["Estados", "Estadu sira"],
+  "New status": ["Novo estado", "Estadu foun"],
+  "Proposals here now: {n}": ["Propostas aqui agora: {n}", "Proposta iha ne'e agora: {n}"],
+  "Move {name} up": ["Mover {name} para cima", "Hasa'e {name}"],
+  "Move {name} down": ["Mover {name} para baixo", "Hatún {name}"],
+  "Rename": ["Mudar o nome", "Troka naran"],
+  "Steps": ["Passos", "Pasu sira"],
+  "New step": ["Novo passo", "Pasu foun"],
+  "Edit step": ["Editar passo", "Edita pasu"],
+  "A name you enter is shown as it is in every language.": [
+    "Um nome que introduza aparece tal como está em todas as línguas.",
+    "Naran ne'ebé ita hatama sei mosu hanesan ne'e iha lian hotu.",
+  ],
+  "After the status": ["Depois do estado", "Depois estadu"],
+  "Then add the steps that lead to it and on from it.": [
+    "Depois junte os passos que levam até ele e os que partem dele.",
+    "Depois aumenta pasu sira ne'ebé lori ba estadu ne'e no sai husi nia.",
+  ],
+  "Apply": ["Aplicar", "Aplika"],
+  "Only the Approver gives final approval.": [
+    "Só o Aprovador dá a aprovação final.",
+    "Aprovadór de'it mak fó aprovasaun finál.",
+  ],
+  "A comment is required": ["É obrigatório um comentário", "Komentáriu obrigatóriu"],
+  "Save the new workflow?": ["Guardar o novo fluxo?", "Rai fluxu foun?"],
+  "It applies at once, also to proposals in progress.": [
+    "Aplica-se de imediato, também às propostas em curso.",
+    "Hahú vale kedas, mós ba proposta sira ne'ebé la'o hela.",
+  ],
+  "Somebody else changed this workflow. Load it again.": [
+    "Outra pessoa alterou este fluxo. Carregue-o de novo.",
+    "Ema seluk muda ona fluxu ne'e. Karrega fali.",
+  ],
+  "Two statuses have the name “{name}”.": [
+    "Dois estados têm o nome “{name}”.",
+    "Estadu rua iha naran “{name}”.",
+  ],
+  "The step “{name}” starts or ends at a status that is not in the list.": [
+    "O passo “{name}” começa ou acaba num estado que não está na lista.",
+    "Pasu “{name}” hahú ka remata iha estadu ne'ebé la iha lista.",
+  ],
+  "The step “{name}” leads nowhere new: another step already joins these statuses.": [
+    "O passo “{name}” não leva a nada de novo: outro passo já liga estes estados.",
+    "Pasu “{name}” la lori ba buat foun: pasu seluk liga ona estadu sira-ne'e.",
+  ],
+  "The step “{name}” starts at a final status.": [
+    "O passo “{name}” começa num estado final.",
+    "Pasu “{name}” hahú iha estadu finál.",
+  ],
+  "Nobody may take the step “{name}”. Choose at least one role.": [
+    "Ninguém pode dar o passo “{name}”. Escolha pelo menos uma função.",
+    "Ema ida la bele halo pasu “{name}”. Hili papél ida ka liu.",
+  ],
+  "The step “{name}” is taken by the author, so it cannot lead to a decision.": [
+    "O passo “{name}” é do autor, por isso não pode levar a uma decisão.",
+    "Pasu “{name}” autór mak halo, entaun labele lori ba desizaun.",
+  ],
+  "The step “{name}” belongs to the author; choose only roles that write proposals.": [
+    "O passo “{name}” é do autor; escolha só funções que escrevem propostas.",
+    "Pasu “{name}” autór nian; hili de'it papél ne'ebé hakerek proposta.",
+  ],
+  "The step “{name}” is a review; choose only roles that review.": [
+    "O passo “{name}” é uma análise; escolha só funções que analisam.",
+    "Pasu “{name}” mak análize; hili de'it papél ne'ebé halo análize.",
+  ],
+  "The step “{name}” gives final approval, so only the Approver may take it.": [
+    "O passo “{name}” dá a aprovação final, por isso só o Aprovador o pode dar.",
+    "Pasu “{name}” fó aprovasaun finál, entaun Aprovadór de'it mak bele halo.",
+  ],
+  "The step “{name}” rejects or asks for a correction, so the comment must stay required.": [
+    "O passo “{name}” rejeita ou pede uma correção, por isso o comentário tem de continuar obrigatório.",
+    "Pasu “{name}” rejeita ka husu korresaun, entaun komentáriu tenke nafatin obrigatóriu.",
+  ],
+  "No path leads to approval.": ["Nenhum caminho leva à aprovação.", "La iha dalan ba aprovasaun."],
+  "No path leads to the status “{name}”.": [
+    "Nenhum caminho leva ao estado “{name}”.",
+    "La iha dalan ba estadu “{name}”.",
+  ],
+  "From the status “{name}” no path leads to approval.": [
+    "Do estado “{name}” nenhum caminho leva à aprovação.",
+    "Husi estadu “{name}” la iha dalan ba aprovasaun.",
+  ],
+  "Proposals wait at “{name}”, and no active account could take the next step.": [
+    "Há propostas em “{name}” e nenhuma conta ativa poderia dar o passo seguinte.",
+    "Iha proposta ne'ebé hein iha “{name}”, no la iha konta ativu ne'ebé bele halo pasu tuirmai.",
+  ],
+  "The status “{name}” belongs to every workflow and cannot be removed.": [
+    "O estado “{name}” faz parte de todos os fluxos e não pode ser removido.",
+    "Estadu “{name}” pertense ba fluxu hotu no labele hasai.",
+  ],
+  "Proposals are at “{name}” now, so it cannot be removed.": [
+    "Há propostas em “{name}” agora, por isso não pode ser removido.",
+    "Iha proposta iha “{name}” agora, entaun labele hasai.",
+  ],
+  "The step “{name}” tells who the author is, so it cannot be removed or moved to another status.": [
+    "O passo “{name}” indica quem é o autor, por isso não pode ser removido nem mudado para outro estado.",
+    "Pasu “{name}” hatudu sé mak autór, entaun labele hasai ka muda ba estadu seluk.",
+  ],
+  "Check workflow": ["Verificar fluxo", "Verifika fluxu"],
   "Funded portfolio": ["Carteira financiada", "Portfóliu ne'ebé finansia"],
   "Only {region}": ["Só {region}", "{region} de'it"],
   "No funding source: sees no partner data": [

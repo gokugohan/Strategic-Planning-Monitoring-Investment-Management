@@ -1,7 +1,10 @@
+from django.db.models import Count
 from rest_framework import serializers
 
+from . import design
 from .models import (
     WorkflowDefinition,
+    WorkflowInstance,
     WorkflowState,
     WorkflowTransition,
     WorkflowTransitionLog,
@@ -50,6 +53,39 @@ class WorkflowDefinitionSerializer(serializers.ModelSerializer):
             "states",
             "transitions",
         ]
+
+
+class WorkflowAdminSerializer(WorkflowDefinitionSerializer):
+    """For the page where administrators change a workflow."""
+
+    version = serializers.SerializerMethodField()
+    problems = serializers.SerializerMethodField()
+    in_use = serializers.SerializerMethodField()
+    author_roles = serializers.SerializerMethodField()
+    review_roles = serializers.SerializerMethodField()
+
+    class Meta(WorkflowDefinitionSerializer.Meta):
+        fields = [
+            *WorkflowDefinitionSerializer.Meta.fields,
+            "version", "problems", "in_use", "author_roles", "review_roles",
+        ]
+
+    def get_version(self, obj) -> str:
+        return design.version_of(obj)
+
+    def get_problems(self, obj) -> list[dict]:
+        return design.current_problems(obj)
+
+    def get_in_use(self, obj) -> dict[str, int]:
+        """{status code: records in it}"""
+        rows = WorkflowInstance.objects.filter(definition=obj).values("current_state__code")
+        return {r["current_state__code"]: r["n"] for r in rows.annotate(n=Count("pk"))}
+
+    def get_author_roles(self, obj) -> list[str]:
+        return design.AUTHOR_ROLES
+
+    def get_review_roles(self, obj) -> list[str]:
+        return design.REVIEW_ROLES
 
 
 class WorkflowTransitionLogSerializer(serializers.ModelSerializer):

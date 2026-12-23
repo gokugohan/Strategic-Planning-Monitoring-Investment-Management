@@ -78,6 +78,14 @@ of each. The button adds the nine dimensions of the specification with equal wei
 agree on the weights before using them. **Budget → Ministry ceilings**: the most each ministry can be allocated in
 a year. **Administration → Workflows** shows who approves what.
 
+**Changing the workflow.** Choose **Change workflow**, add, rename, reorder or remove statuses
+and steps, then **Check workflow** and **Save changes** with a reason. Nothing changes before you
+save; then it applies at once, also to proposals in progress. The system refuses a workflow
+that has a dead end, that removes a status where proposals are, or whose next step nobody
+could take. Four things are fixed: the draft, approved and rejected statuses; the author's own
+steps and the rule that authors never review; the comment for corrections and rejections; and
+the Approver for the final approval. A new name is shown as entered in every language.
+
 ## Reporting periods
 
 **Reporting periods**, for each year or quarter:

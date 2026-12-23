@@ -139,6 +139,8 @@ def lock_for_edit(instance: WorkflowInstance | None) -> bool:
 def perform_transition(
     instance: WorkflowInstance, transition_code: str, user, comment: str = ""
 ) -> WorkflowInstance:
+    # The steps cannot be changed while one is being taken (see design.py).
+    WorkflowDefinition.objects.select_for_update().get(pk=instance.definition_id)
     _lock_state(instance)
     try:
         transition = WorkflowTransition.objects.get(
