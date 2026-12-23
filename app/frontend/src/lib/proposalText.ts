@@ -388,6 +388,32 @@ const tet_wf: Record<keyof typeof pt_wf, string> = {
   "step.reject_financial": "Rejeita",
 };
 
+/* The names the workflow comes with. One that an administrator changed is shown
+ * as it was entered, in every language. */
+const STANDARD: Record<keyof typeof pt_wf, string> = {
+  "state.draft": "Draft",
+  "state.submitted": "Submitted",
+  "state.technical_review": "Technical Review",
+  "state.financial_review": "Financial Review",
+  "state.final_approval": "Final Approval",
+  "state.revision_requested": "Revision Requested",
+  "state.approved": "Approved",
+  "state.rejected": "Rejected",
+  "step.submit": "Submit for review",
+  "step.start_technical": "Begin technical review",
+  "step.technical_pass": "Pass technical review",
+  "step.financial_pass": "Pass financial review",
+  "step.request_revision_tech": "Request revision (technical)",
+  "step.request_revision_fin": "Request revision (financial)",
+  "step.final_approve": "Approve",
+  "step.request_revision_final": "Request revision (final)",
+  "step.reject_final": "Reject",
+  "step.resubmit": "Resubmit",
+  "step.reject_submitted": "Reject",
+  "step.reject_technical": "Reject",
+  "step.reject_financial": "Reject",
+};
+
 const WORKFLOW: Partial<Record<Locale, Record<string, string>>> = { pt: pt_wf, tet: tet_wf };
 
 /** Translated name of a workflow state or step; otherwise its name in the database. */
@@ -397,5 +423,7 @@ export function workflowName(
   code: string | null,
   name: string | null,
 ): string {
-  return WORKFLOW[locale]?.[`${kind}.${code}`] ?? name ?? "—";
+  const key = `${kind}.${code}`;
+  if (name && name !== (STANDARD as Record<string, string>)[key]) return name;
+  return WORKFLOW[locale]?.[key] ?? name ?? "—";
 }
