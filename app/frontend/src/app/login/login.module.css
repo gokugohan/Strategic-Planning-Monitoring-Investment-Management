@@ -36,14 +36,19 @@
   display: flex;
 }
 
-/* Identity panel: always the same deep navy, in light and dark mode. */
+/* Identity panel: a photo of Timor-Leste's mountains. The text sits at the
+   bottom over a dark gradient, so it stays readable on any part of the photo. */
 .identity {
-  background: linear-gradient(160deg, #0b2545 0%, #13315c 100%);
+  background:
+    linear-gradient(to bottom, rgba(7, 26, 51, 0) 35%, rgba(7, 26, 51, 0.6) 60%, rgba(7, 26, 51, 0.92) 100%),
+    url("/login-photo.jpg") center 30% / cover no-repeat,
+    #0b2545;
   color: #fff;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-end;
   padding: 3rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .emblem {
