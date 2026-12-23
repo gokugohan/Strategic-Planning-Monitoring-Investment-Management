@@ -20,7 +20,6 @@ ACCESS_COOKIE = "spimis_access"
 REFRESH_COOKIE = "spimis_refresh"
 ACCESS_PATH = "/api/"
 REFRESH_PATH = "/api/auth/"
-SESSION_START = "session_start"  # claim: when the person signed in
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -116,6 +115,14 @@ def require_open_system(request, user) -> None:
 
 class JWTCookieAuthentication(JWTAuthentication):
     """Bearer header first (API clients), then the httpOnly access cookie."""
+
+    def get_validated_token(self, raw_token):
+        from .sessions import is_ended
+
+        token = super().get_validated_token(raw_token)
+        if is_ended(token):
+            raise InvalidToken("This session has ended.")
+        return token
 
     def authenticate(self, request):
         header = self.get_header(request)

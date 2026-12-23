@@ -34,8 +34,8 @@ all numbers; do not pass them on outside the institution.
 
 - Ministry roles see their own ministry; national roles and auditors read all
   ministries. A financial officer also reads proposals of other ministries, with their
-  documents, while these wait for the financial review. A development partner reads only what its linked funding sources pay
-  for, and an account can be limited to one municipality. Documents follow the same
+  documents, while these wait for the financial review. A development partner reads only
+  what its linked funding sources pay for, and an account can be limited to one municipality. Documents follow the same
   rules.
 - Only administrators and auditors see the audit log.
 - The public pages show only indicators marked as open data: definition and approved
@@ -45,7 +45,8 @@ all numbers; do not pass them on outside the institution.
 
 ## How it is protected
 
-HTTPS on every connection; two-factor sign-in, mandatory for administrators; account
+HTTPS on every connection; two-factor sign-in, mandatory for administrators,
+approvers, national planners and auditors; account
 lock and rate limits; sessions in cookies that scripts cannot read; separate rights
 for writing and approving; an audit log the database itself refuses to change; private
 document storage; daily verified backups. The disks of the server and of the backups
