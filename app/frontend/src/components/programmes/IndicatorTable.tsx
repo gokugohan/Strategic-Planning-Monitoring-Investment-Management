@@ -42,6 +42,7 @@ export function IndicatorTable({
               <td className="text-end text-nowrap">{withYear(i.baseline_value, i.baseline_year)}</td>
               <td className="text-end text-nowrap fw-medium">
                 {i.latest_value === null ? t("No data") : `${num(i.latest_value)} (${i.latest_period})`}
+                {i.older && <span className="d-block fw-normal text-secondary">{t("no value for this year")}</span>}
               </td>
               <td className="text-end text-nowrap">{withYear(i.target_value, i.target_year)}</td>
               <td><ProgressBar label={t("Baseline to target")} value={i.achievement} /></td>

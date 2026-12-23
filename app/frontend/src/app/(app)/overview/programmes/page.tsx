@@ -13,9 +13,11 @@ import type { LinkKind } from "@/components/programmes/ResultsBranch";
 import { SectorCard } from "@/components/programmes/SectorCard";
 import { sectorKey, SectorSection } from "@/components/programmes/SectorSection";
 import ExportButtons from "@/components/export/ExportButtons";
+import { YearSelect } from "@/components/YearSelect";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
+import { useYear } from "@/lib/year";
 import { errorText, pct, usd, usdShort, type ProgrammeDashboard, type Sector } from "@/lib/programmes";
 
 const fetchDashboard = (year: number | null) =>
@@ -26,7 +28,7 @@ export default function ProgrammesPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const { can, scope, ownMinistry } = useCan();
   const [data, setData] = useState<ProgrammeDashboard | null>(null);
-  const [year, setYear] = useState<number | null>(null);
+  const [year, setYear] = useYear();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -130,21 +132,6 @@ export default function ProgrammesPage() {
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">
           <ExportButtons target={pageRef} title={`${t("nav.programmes")} ${year ?? data.year}`} />
-          <label className="small text-secondary" htmlFor="programme-year">
-            {t("Fiscal year")}
-          </label>
-          <select
-            id="programme-year"
-            className="form-select form-select-sm w-auto"
-            value={year ?? data.year}
-            onChange={(e) => setYear(Number(e.target.value))}
-          >
-            {data.years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
           {can("program", "create") && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating((c) => !c)}>
               {creating ? t("common.cancel") : t("New programme")}
@@ -153,7 +140,14 @@ export default function ProgrammesPage() {
         </div>
       </div>
 
-      {!data.national && (
+      <YearSelect
+        year={year}
+        onChange={setYear}
+        latest={t("Latest budget year")}
+        note={`${t("Fiscal year")} ${data.year}: ${t("budget and spending of that year, and the results at its end against the targets of that year.")}`}
+      />
+
+      {!data.national && ownMinistry && (
         <p className="small text-secondary">
           <i className="bi bi-info-circle me-1" aria-hidden="true" />
           {t("Showing only your ministry's programmes, indicators and budget lines. Budget held by another ministry is not included.")}

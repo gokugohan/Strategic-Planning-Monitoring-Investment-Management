@@ -10,6 +10,7 @@ from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Direction, Frequency, Indicator
 from apps.planning.models import Framework, PlanStatus
 from apps.reporting import sheets
+from apps.reporting.compare import RESULTS
 from apps.reporting.reports import REPORTS
 from apps.reporting.words import WORDS, say, speak
 
@@ -31,7 +32,13 @@ def test_every_fixed_text_has_its_words():
         *(label for choices in (Direction, Frequency, Framework, PlanStatus) for label in choices.labels),
         *(code for code, _ in DISAGGREGATION_DIMENSIONS),
         *(label for d in ("sex", "disability") for _, label in category_choices(d)),
-        *re.findall(r'say\("([^"]+)"', Path(sheets.__file__).read_text(encoding="utf-8")),
+        *RESULTS.values(),
+        *(
+            text
+            for file in Path(sheets.__file__).parent.glob("*.py")
+            if not file.name.startswith("test_")
+            for text in re.findall(r'say\("([^"]+)"', file.read_text(encoding="utf-8"))
+        ),
     }
     assert needed - set(WORDS) == set()
     for english, others in WORDS.items():

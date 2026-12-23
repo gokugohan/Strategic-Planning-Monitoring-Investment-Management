@@ -33,6 +33,7 @@ export interface Project {
   longitude: string | null;
   estimated_cost: string | null;
   allocated: string;
+  committed: string;
   spent: string;
   financial_progress: number | null;
   stage: StageCode | "";
@@ -42,7 +43,9 @@ export interface Project {
   planned_end: string | null;
   actual_start: string | null;
   actual_end: string | null;
+  lacks_dates: boolean;
   schedule: Schedule;
+  publication: "" | "waiting" | "published";
   next_milestone: { id: number; title: string; due_date: string } | null;
   updated_at: string;
 }

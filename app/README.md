@@ -3,7 +3,7 @@
 Strategic Planning, Monitoring & Investment Management Information System for the
 Ministry of Planning and Strategic Investment (MPIE), Timor-Leste.
 
-This folder contains the application source code. High-level architecture and the authoritative specs live one level up (see `../README.md` and `../SPIMIS-Unified-Spec.md`).
+This folder contains the application source code. The high-level architecture is described one level up in `../README.md`. The requirement documents are kept by the project team outside this repository.
 
 ## 📁 Layout
 
@@ -96,6 +96,16 @@ and from `app/frontend`:
 npm run typecheck
 npm run check:texts   # every text in English, Portuguese and Tetum
 npm run build
+```
+
+The browser tests (`frontend/e2e`, Playwright) sign in, change the language, take a
+proposal through its review, enter and approve a value and collect offline. They write
+records, so run them only against a back end with throwaway data, never your
+development database. The `browser` job in `checks.yml` shows how to start one on port
+8011 with a production build of the pages on 3011. Then, from `app/frontend`:
+
+```bash
+npm run test:e2e      # uses the Chrome installed; E2E_CHANNEL=msedge for Edge
 ```
 
 New texts go in `frontend/src/lib/text/`, with all three languages.

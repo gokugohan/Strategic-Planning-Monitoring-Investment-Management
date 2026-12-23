@@ -97,6 +97,7 @@ def programme_dashboard(user, year: int) -> dict:
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector")
         .prefetch_related(
+            "targets",
             # Values as they stood in the chosen year, not later ones.
             Prefetch(
                 "values",
@@ -143,7 +144,7 @@ def programme_dashboard(user, year: int) -> dict:
         sectors.items(), key=lambda kv: (kv[1] is None, kv[1].name if kv[1] else "")
     ):
         lines = allocations_in[sector_id]
-        rows = {pk: [indicator_row(i) for i in items] for pk, items in indicators_in[sector_id].items()}
+        rows = {pk: [indicator_row(i, year) for i in items] for pk, items in indicators_in[sector_id].items()}
         this_year = {pk: [a for a in items if a.fiscal_year == year] for pk, items in lines.items()}
         every_line = [a for items in lines.values() for a in items]
 
@@ -178,7 +179,9 @@ def programme_dashboard(user, year: int) -> dict:
                         "status_display": p.get_status_display(),
                         "target_year": p.target_year,
                         "budget_ceiling": (
-                            None if p.budget_ceiling is None else str(p.budget_ceiling)
+                            None
+                            if p.budget_ceiling is None or user.reads_as_donor(p.ministry_id)
+                            else str(p.budget_ceiling)
                         ),
                         **branch(p.pk),
                     }

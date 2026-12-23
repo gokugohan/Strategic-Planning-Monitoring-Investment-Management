@@ -139,6 +139,7 @@ export default function GoalDetailPage() {
         <Tile label={t("Indicator achievement")} note={t("{with_data} of {indicator_count} indicators with data", { with_data: ind.with_data, indicator_count: ind.indicator_count })}>
           {ind.achievement === null ? "—" : `${ind.achievement}%`}
         </Tile>
+        {data.monitoring_visible && <>
         <Tile label={t("Milestones completed")} note={ms.next_due ? t("Next: {title}, {b}", { title: ms.next_due.title, b: day(ms.next_due.due_date) }) : t("None open")}>
           {t("c.of", { a: ms.completed, b: ms.total })}
         </Tile>
@@ -155,10 +156,11 @@ export default function GoalDetailPage() {
         <Tile label={t("Latest progress update")} note={data.latest_update ? data.latest_update.status_display : t("No update yet")}>
           {data.latest_update ? day(data.latest_update.report_date) : "—"}
         </Tile>
+        </>}
       </div>
 
       <div className="row g-3">
-        <div className="col-xl-8">
+        {data.monitoring_visible && <div className="col-xl-8">
           <MilestonesCard
             goalId={goal.id}
             leadName={goal.ministry_name}
@@ -170,8 +172,8 @@ export default function GoalDetailPage() {
             onChanged={changed}
           />
           <UpdatesCard goalId={goal.id} updates={updates} canCreate={data.can_monitor} canDelete={canDelete} onChanged={changed} />
-        </div>
-        <div className="col-xl-4">
+        </div>}
+        <div className={data.monitoring_visible ? "col-xl-4" : "col-12"}>
           <InstitutionsCard key={`${goal.id}-${goal.supporting_ministries.join(",")}-${goal.other_institutions}`} goal={goal} ministries={ministries} canEdit={data.can_edit} onChanged={changed} />
           <div className="card mb-3">
             <div className="card-header bg-transparent d-flex justify-content-between align-items-center">
@@ -216,7 +218,7 @@ export default function GoalDetailPage() {
               </ul>
             )}
           </div>
-          <DocumentsCard goalId={goal.id} ministry={goal.ministry} docs={docs} canUpload={canUpload} onChanged={changed} />
+          {data.monitoring_visible && <DocumentsCard goalId={goal.id} ministry={goal.ministry} docs={docs} canUpload={canUpload} onChanged={changed} />}
         </div>
       </div>
 

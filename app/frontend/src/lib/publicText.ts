@@ -7,6 +7,12 @@
 import { useI18n, type Locale } from "@/lib/i18n";
 
 const en = {
+  projects: "Investment projects",
+  projectsText: "Projects the Government has approved and published.",
+  searchProjects: "Search projects",
+  noProjects: "No projects have been published yet.",
+  noProjectsMatch: "No projects match this search.",
+  publishedOn: "Published on",
   title: "Development results",
   subtitle: "Progress of Timor-Leste's national development indicators, from the official data of line ministries.",
   staffLogin: "Staff login",
@@ -31,6 +37,7 @@ const en = {
   target: "Target",
   achievement: "Achievement",
   expected: "Expected by now",
+  yearlyTargets: "Targets by year",
   trend: "Values over time",
   breakdown: "Latest breakdown",
   group: "Group",
@@ -43,8 +50,11 @@ const en = {
   openDataText: "All published figures can be downloaded for reuse:",
   methodTitle: "How the status is decided",
   method:
-    "Achievement is how far the latest figure has moved from the baseline toward the target. It is compared with how much of the time from the baseline year to the target year has passed: at that pace or within 10 points of it is on track, within 25 points is at risk, further behind is off track.",
+    "Achievement is how far the latest figure has moved from the baseline toward the target of its year, or the next one. It is compared with how much of the time from the baseline year to the target year has passed: at that pace or within 10 points of it is on track, within 25 points is at risk, further behind is off track.",
   checked: "Only figures from reporting periods that have been checked and locked are shown.",
+  hidden: "Hidden",
+  totalsHidden: "The figures are too small to publish.",
+  hiddenNote: "Numbers of fewer than {n} people, and groups from which they could be calculated, are hidden to protect people.",
   noneMatch: "No indicators match these filters.",
   nonePublished: "No indicators have been published yet.",
   back: "All indicators",
@@ -58,6 +68,12 @@ const en = {
 type Key = keyof typeof en;
 
 const pt: Record<Key, string> = {
+  projects: "Projetos de investimento",
+  projectsText: "Projetos que o Governo aprovou e publicou.",
+  searchProjects: "Pesquisar projetos",
+  noProjects: "Ainda não foram publicados projetos.",
+  noProjectsMatch: "Nenhum projeto corresponde a esta pesquisa.",
+  publishedOn: "Publicado em",
   title: "Resultados do desenvolvimento",
   subtitle: "Progresso dos indicadores nacionais de desenvolvimento de Timor-Leste, com dados oficiais dos ministérios.",
   staffLogin: "Acesso de funcionários",
@@ -82,6 +98,7 @@ const pt: Record<Key, string> = {
   target: "Meta",
   achievement: "Realização",
   expected: "Esperado até agora",
+  yearlyTargets: "Metas por ano",
   trend: "Valores ao longo do tempo",
   breakdown: "Desagregação mais recente",
   group: "Grupo",
@@ -94,8 +111,11 @@ const pt: Record<Key, string> = {
   openDataText: "Todos os números publicados podem ser descarregados para reutilização:",
   methodTitle: "Como o estado é definido",
   method:
-    "A realização mostra quanto o último valor avançou da linha de base em direção à meta. É comparada com a parte do tempo já decorrida entre o ano de base e o ano da meta: a esse ritmo ou a menos de 10 pontos está no bom caminho, a menos de 25 pontos está em risco, mais atrás está atrasado.",
+    "A realização mostra quanto o último valor avançou da linha de base em direção à meta do seu ano, ou à seguinte. É comparada com a parte do tempo já decorrida entre o ano de base e o ano da meta: a esse ritmo ou a menos de 10 pontos está no bom caminho, a menos de 25 pontos está em risco, mais atrás está atrasado.",
   checked: "Só são mostrados números de períodos de relatório já verificados e fechados.",
+  hidden: "Oculto",
+  totalsHidden: "Os números são demasiado pequenos para publicar.",
+  hiddenNote: "Números inferiores a {n} pessoas, e grupos que permitiriam calculá-los, são ocultados para proteger as pessoas.",
   noneMatch: "Nenhum indicador corresponde a estes filtros.",
   nonePublished: "Ainda não foram publicados indicadores.",
   back: "Todos os indicadores",
@@ -107,6 +127,12 @@ const pt: Record<Key, string> = {
 };
 
 const tet: Record<Key, string> = {
+  projects: "Projetu investimentu",
+  projectsText: "Projetu sira ne'ebé Governu aprova no publika ona.",
+  searchProjects: "Buka projetu",
+  noProjects: "Seidauk publika projetu ida.",
+  noProjectsMatch: "La iha projetu ne'ebé tuir buka ne'e.",
+  publishedOn: "Publika iha",
   title: "Rezultadu dezenvolvimentu",
   subtitle: "Progresu indikadór dezenvolvimentu nasionál Timor-Leste nian, ho dadus ofisiál husi ministériu sira.",
   staffLogin: "Asesu ba funsionáriu",
@@ -131,6 +157,7 @@ const tet: Record<Key, string> = {
   target: "Meta",
   achievement: "Realizasaun",
   expected: "Espera to'o agora",
+  yearlyTargets: "Meta tuir tinan",
   trend: "Valór tuir tempu",
   breakdown: "Dezagregasaun ikus",
   group: "Grupu",
@@ -143,8 +170,11 @@ const tet: Record<Key, string> = {
   openDataText: "Ema hotu bele hasai númeru hotu ne'ebé publika ona atu uza fali:",
   methodTitle: "Oinsá determina estadu",
   method:
-    "Realizasaun hatudu valór ikus la'o ona hira husi liña baze ba meta. Ida-ne'e kompara ho tempu ne'ebé liu ona husi tinan baze to'o tinan meta: tuir ritmu ne'e ka kuran pontu 10 mak iha dalan loos, kuran pontu 25 mak iha risku, kuran liu mak tarde ona.",
+    "Realizasaun hatudu valór ikus la'o ona hira husi liña baze ba meta tinan ne'e nian, ka meta tuirmai. Ida-ne'e kompara ho tempu ne'ebé liu ona husi tinan baze to'o tinan meta: tuir ritmu ne'e ka kuran pontu 10 mak iha dalan loos, kuran pontu 25 mak iha risku, kuran liu mak tarde ona.",
   checked: "Hatudu de'it númeru husi períodu relatóriu ne'ebé verifika no taka ona.",
+  hidden: "Subar",
+  totalsHidden: "Númeru sira ki'ik liu atu publika.",
+  hiddenNote: "Númeru ne'ebé menus husi ema {n}, no grupu ne'ebé bele uza atu kalkula, subar hela atu proteje ema.",
   noneMatch: "Laiha indikadór ne'ebé tuir filtru sira-ne'e.",
   nonePublished: "Seidauk publika indikadór ida.",
   back: "Indikadór hotu",
@@ -194,8 +224,14 @@ export interface PublicIndicator {
   baseline_year: number | null;
   target: number | null;
   target_year: number | null;
+  /** The target above is that of the latest value's year; this is the last one. */
+  final_target: number | null;
+  final_target_year: number | null;
+  yearly_targets: string;
   latest: number | null;
   latest_period: string | null;
+  /** Some totals are too small to publish. */
+  totals_hidden: boolean;
   achievement: number | null;
   expected: number | null;
   status: Status;
@@ -204,6 +240,7 @@ export interface PublicIndicator {
 
 export interface PublicDashboard {
   generated: string;
+  small_group_threshold: number;
   frameworks: { code: string; label: string; count: number }[];
   sectors: { id: number; name: string; count: number }[];
   summary: { indicators: number; with_data: number; by_status: Partial<Record<Status, number>> };
@@ -212,7 +249,8 @@ export interface PublicDashboard {
 
 export interface PublicIndicatorDetail extends PublicIndicator {
   formula: string;
-  breakdowns: { dimension: string; label: string; period: string; rows: { category: string; value: number }[] }[];
+  small_group_threshold: number;
+  breakdowns: { dimension: string; label: string; period: string; rows: { category: string; value: number | null }[] }[];
 }
 
 export function fmt(value: number | null | undefined, locale: Locale) {

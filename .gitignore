@@ -1,2 +1,11 @@
 # Claude Code local settings (machine-specific; may record commands with credentials)
 .claude/
+
+# Requirement documents: kept by the project team, not published
+/SPIMIS-Unified-Spec.md
+/new_prd.md
+/prd.txt
+/prd_0.txt
+
+# Working notes and requirement documents stay on the computer
+/memory/

@@ -2,9 +2,11 @@
 
 from django.db.models import DecimalField, OuterRef, Prefetch, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
+from drf_spectacular.utils import extend_schema
 
-from apps.budget.models import BudgetAllocation, Expenditure
+from apps.budget.models import BudgetAllocation, Commitment, Expenditure
 from apps.common.history import HistoryMixin
+from apps.common.years import YEAR, chosen_year
 from apps.rbac.permissions import ScopedModelViewSet, scope_queryset_to_user
 
 from .models import ProgressReport, ProjectMilestone, ProjectProposal
@@ -13,6 +15,7 @@ from .project_serializers import (
     ProjectMilestoneSerializer,
     ProjectSerializer,
 )
+from .years import active_in
 
 
 def _total(qs, group_by):
@@ -25,16 +28,23 @@ def _total(qs, group_by):
     )
 
 
-def approved_projects():
-    allocations = BudgetAllocation.objects.filter(proposal=OuterRef("pk"))
+def approved_projects(user, year=None):
+    """Approved proposals the user may read, with the budget and spending the
+    user may read, of one fiscal year or of all."""
+    visible = scope_queryset_to_user(BudgetAllocation.objects.all(), user)
+    if year:
+        visible = visible.filter(fiscal_year=year)
+    allocations = visible.filter(proposal=OuterRef("pk"))
     expenditures = Expenditure.objects.filter(
-        allocation__proposal=OuterRef("pk"), allocation__is_deleted=False
+        allocation__proposal=OuterRef("pk"), allocation__in=visible
     )
-    return (
-        ProjectProposal.objects.filter(
-workflow__current_state__is_approved=True)
+    commitments = Commitment.objects.filter(
+        allocation__proposal=OuterRef("pk"), allocation__in=visible
+    )
+    return scope_queryset_to_user(
+        ProjectProposal.objects.filter(workflow__current_state__is_approved=True)
         .distinct()
-        .select_related("ministry", "program", "municipality")
+        .select_related("ministry", "program", "municipality", "publication")
         .prefetch_related(
             "workflow",
             "workflow__current_state",
@@ -43,7 +53,10 @@ workflow__current_state__is_approved=True)
         .annotate(
             allocated_total=_total(allocations, "proposal"),
             spent_total=_total(expenditures, "allocation__proposal"),
-        )
+            committed_total=_total(commitments, "allocation__proposal")
+            - _total(expenditures.filter(commitment__isnull=False), "allocation__proposal"),
+        ),
+        user,
     )
 
 
@@ -59,7 +72,14 @@ class ProjectViewSet(HistoryMixin, ScopedModelViewSet):
     ordering_fields = ["code", "title", "planned_end", "physical_progress"]
 
     def get_queryset(self):
-        return scope_queryset_to_user(approved_projects(), self.request.user)
+        """``year`` on the list: the projects active in it, with its money."""
+        year = chosen_year(self.request) if self.action == "list" else None
+        projects = approved_projects(self.request.user, year)
+        return projects.filter(active_in(year)) if year else projects
+
+    @extend_schema(parameters=[YEAR])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
 
 class _ProjectChildViewSet(HistoryMixin, ScopedModelViewSet):

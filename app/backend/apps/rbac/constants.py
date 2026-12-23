@@ -56,7 +56,8 @@ ROLE_DEFINITIONS = [
     {
         "code": "donor_viewer",
         "name": "Donor Viewer",
-        "national_scope": True,
+        # Reads what its funding sources pay for (scoping.py), in any ministry.
+        "national_scope": False,
         "description": "Read-only oversight of funded projects and donor-format reports.",
     },
     {

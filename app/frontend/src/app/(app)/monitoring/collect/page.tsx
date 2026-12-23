@@ -42,6 +42,8 @@ export default function CollectPage() {
   const dimensions = useDimensions();
   const { user, offline } = useAuth();
   const userId = user?.id;
+  // An account limited to a municipality records only that municipality's values.
+  const region = user?.region_code ?? "";
   const [connected, setConnected] = useState(true);
   const online = connected && !offline;
   const [indicators, setIndicators] = useState<CachedIndicator[]>([]);
@@ -54,8 +56,8 @@ export default function CollectPage() {
   const [indicatorId, setIndicatorId] = useState<number | "">("");
   const [year, setYear] = useState(() => String(new Date().getFullYear()));
   const [quarter, setQuarter] = useState("");
-  const [dimension, setDimension] = useState("");
-  const [category, setCategory] = useState("");
+  const [dimension, setDimension] = useState(region && "municipality");
+  const [category, setCategory] = useState(region);
   const [value, setValue] = useState("");
 
   // Changing the language must not send again, so the effects read t from here.
@@ -198,8 +200,8 @@ export default function CollectPage() {
     setNotes([]);
     setValue("");
     setQuarter("");
-    setDimension("");
-    setCategory("");
+    setDimension(region && "municipality");
+    setCategory(region);
     await refresh();
   }
 
@@ -280,6 +282,7 @@ export default function CollectPage() {
                 <label htmlFor="src-dimension" className="form-label">{t("me.field.dimension")}</label>
                 <select id="src-dimension"
                   value={dimension}
+ disabled={Boolean(region)}
                   onChange={(e) => {
                     setDimension(e.target.value);
                     setCategory("");
@@ -287,9 +290,9 @@ export default function CollectPage() {
                   className="form-select"
                 >
                   <option value="">{t("collect.total")}</option>
-                  {(selected?.disaggregations || []).map((d) => (
+                  {(region ? ["municipality"] : selected?.disaggregations || []).map((d) => (
                     <option key={d} value={d}>
-                      {d}
+                      {t(dimensions.find((x) => x.code === d)?.label ?? d)}
                     </option>
                   ))}
                 </select>
@@ -303,6 +306,7 @@ export default function CollectPage() {
                     dimension={dimension}
                     value={category}
                     onChange={setCategory}
+ disabled={Boolean(region)}
                   />
                 </div>
               )}

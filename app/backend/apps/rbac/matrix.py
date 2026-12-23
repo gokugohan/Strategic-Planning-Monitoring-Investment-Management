@@ -75,6 +75,11 @@ WRITE_RULES: dict[str, dict[str, Rule]] = {
         "me_officer": Rule("CE", MINISTRY),
         "data_provider": Rule("C", MINISTRY),  # field reports
     },
+    # Putting approved projects on the public pages
+    "publication": {
+        "system_admin": Rule("E", NATIONAL),
+        "mpie_planner": Rule("E", NATIONAL),
+    },
     # Budget ceilings and funding sources (national budget framework)
     "budget_config": {**_ADMINS},
     # Budget allocations and expenditures
@@ -95,14 +100,25 @@ ACTIONS = CREATE + EDIT + DELETE
 # external roles stay read-only by definition.
 LOCKED_ROLES = {"system_admin", "auditor", "donor_viewer", "public_user"}
 
-# The national framework: records that belong to no single ministry.
-NATIONAL_ONLY = {"budget_config", "reporting_period"}
+# The national framework, and decisions taken for the whole country.
+NATIONAL_ONLY = {"budget_config", "reporting_period", "publication"}
 
 # Resources whose endpoints know who created a record.
 OWN_ONLY_RESOURCES = {"proposal"}
 
 # Resources with a single thing to allow.
-EDIT_ONLY = {"indicator_review"}
+EDIT_ONLY = {"indicator_review", "publication"}
+
+# Tied to a place, so accounts limited to one municipality can write them.
+# Plans, indicator definitions, periods and ceilings are not (scoping.py).
+LOCAL_RESOURCES = {
+    "proposal",
+    "project_monitoring",
+    "budget_entry",
+    "indicator_value",
+    "indicator_review",
+    "document",
+}
 
 # Maker-checker: whoever reviews or approves these cannot also write them.
 CHECKER_ROLES = {"reviewer", "approver"}
@@ -176,6 +192,8 @@ def write_rule(user, resource: str, action: str) -> Rule | None:
         return None
     if user.is_superuser:
         return Rule("CED", NATIONAL)
+    if user.limited_region and resource not in LOCAL_RESOURCES:
+        return None
     overrides = user.permission_overrides
     rules = (role_rule(role, resource, overrides) for role in user.role_codes)
     granted = [rule for rule in rules if rule and action in rule.actions]

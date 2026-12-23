@@ -13,6 +13,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -21,6 +22,7 @@ import {
 } from "recharts";
 
 import ExportButtons from "@/components/export/ExportButtons";
+import { useYearlyTargets, YearlyTargets } from "@/components/YearlyTargets";
 import { ApiError, apiFetch, downloadFile, type Paginated } from "@/lib/api";
 import { useCan, type Scope } from "@/lib/permissions";
 import { useI18n } from "@/lib/i18n";
@@ -50,6 +52,8 @@ interface Indicator {
   valid_max: string | null;
   version: number;
   is_public: boolean;
+  counts_people: boolean;
+  hides_small_groups: boolean;
   updated_at: string;
 }
 
@@ -172,10 +176,11 @@ function HistoryList({ entries }: { entries: HistoryEntry[] | null }) {
 export default function IndicatorDetailPage() {
   const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
-  const { scope, ownMinistry } = useCan();
+  const { scope, ownMinistry, asPartner } = useCan();
 
   const [indicator, setIndicator] = useState<Indicator | null>(null);
   const [values, setValues] = useState<Value[]>([]);
+  const { targets, reload: reloadTargets } = useYearlyTargets(id);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -228,17 +233,17 @@ export default function IndicatorDetailPage() {
   const [sheetBusy, setSheetBusy] = useState(false);
   const [topError, setTopError] = useState("");
 
-  async function togglePublic() {
+  async function toggle(field: "is_public" | "counts_people") {
     if (!indicator) return;
     setTopError("");
     try {
       const next = await apiFetch<Indicator>(`/api/indicators/${indicator.id}/`, {
         method: "PATCH",
-        body: JSON.stringify({ is_public: !indicator.is_public }),
+        body: JSON.stringify({ [field]: !indicator[field] }),
       });
       setIndicator(next);
     } catch (err) {
-      setTopError(errorText(err, t("Could not change the open data setting.")));
+      setTopError(errorText(err, t("Could not save the change.")));
     }
   }
 
@@ -383,6 +388,7 @@ export default function IndicatorDetailPage() {
   const baseline = indicator.baseline_value !== null ? Number(indicator.baseline_value) : null;
   const target = indicator.target_value !== null ? Number(indicator.target_value) : null;
   const latest = series.at(-1);
+  const partner = asPartner(indicator.ministry);
   // Each reference label sits on the far side of its line from the other
   // line, so the two never overprint when they are close together.
   const baselineAbove = baseline !== null && target !== null && baseline > target;
@@ -412,7 +418,7 @@ export default function IndicatorDetailPage() {
                 role="switch"
                 id="is-public"
                 checked={indicator.is_public}
-                onChange={togglePublic}
+                onChange={() => toggle("is_public")}
               />
               <label className="form-check-label" htmlFor="is-public">
                 {t("Open data")}
@@ -425,6 +431,23 @@ export default function IndicatorDetailPage() {
                 {t("Open data")}
               </span>
             )
+          )}
+          {mayAct(scope("indicator", "edit"), indicator.ministry, ownMinistry) && (
+            <div className="form-check form-switch mb-0 small" title={t("Small groups are then hidden in public data. Units such as “people” or “students” are recognised without this.")}>
+              <input
+                className="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="counts-people"
+                checked={indicator.hides_small_groups}
+                // Recognised from the unit or breakdowns: nothing to switch off.
+                disabled={indicator.hides_small_groups && !indicator.counts_people}
+                onChange={() => toggle("counts_people")}
+              />
+              <label className="form-check-label" htmlFor="counts-people">
+                {t("Hide small groups")}
+              </label>
+            </div>
           )}
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={downloadSheet} disabled={sheetBusy}>
             {sheetBusy ? (
@@ -454,7 +477,7 @@ export default function IndicatorDetailPage() {
                   {num(indicator.baseline_value)}
                   {indicator.baseline_year ? ` (${indicator.baseline_year})` : ""}
                 </dd>
-                <dt className="col-5 fw-normal text-secondary">{t("Target")}</dt>
+                <dt className="col-5 fw-normal text-secondary">{t(targets.length ? "Final target" : "Target")}</dt>
                 <dd className="col-7">
                   {num(indicator.target_value)}
                   {indicator.target_year ? ` (${indicator.target_year})` : ""}
@@ -530,10 +553,16 @@ export default function IndicatorDetailPage() {
                       {target !== null && (
                         <ReferenceLine y={target} ifOverflow="extendDomain" stroke="var(--bs-emphasis-color)" strokeDasharray="6 4" label={{ value: t("Target {a}", { a: num(indicator.target_value) }), position: baselineAbove ? "insideBottomRight" : "insideTopRight", fontSize: 11, fill: "var(--bs-emphasis-color)" }} />
                       )}
+                      {targets.filter((r) => years.includes(r.year)).map((r) => (
+                        <ReferenceDot key={r.id} x={r.year + 0.5} y={Number(r.value)} ifOverflow="extendDomain" r={5} fill="var(--bs-body-bg)" stroke="var(--bs-emphasis-color)" strokeDasharray="2 2" strokeWidth={2} />
+                      ))}
                       <Line type="linear" dataKey="value" stroke="var(--bs-primary)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "var(--bs-body-bg)" }} activeDot={{ r: 5 }} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </figure>
+              )}
+              {targets.some((r) => years.includes(r.year)) && (
+                <p className="small text-secondary mt-2 mb-0">{t("Dotted circles: the target of the year.")}</p>
               )}
               {notPlotted > 0 && (
                 <p className="small text-secondary mt-2 mb-0">
@@ -551,6 +580,15 @@ export default function IndicatorDetailPage() {
           {notice}
         </div>
       )}
+
+      <YearlyTargets
+        indicator={indicator.id}
+        unit={indicator.unit}
+        targets={targets}
+        canEdit={mayAct(scope("indicator", "edit"), indicator.ministry, ownMinistry)}
+        canDelete={mayAct(scope("indicator", "delete"), indicator.ministry, ownMinistry)}
+        onChanged={() => Promise.all([load(), reloadTargets()])}
+      />
 
       <div className="card mb-3">
         <div className="card-header bg-transparent">
@@ -598,9 +636,11 @@ export default function IndicatorDetailPage() {
                         <td className="text-secondary text-capitalize">{v.source}</td>
                         <td className="text-secondary small text-nowrap">{when(v.created_at)}</td>
                         <td className="text-end text-nowrap">
-                          <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "history"} onClick={() => openPanel({ id: v.id, kind: "history" })}>
-                            {t("History")}
-                          </button>
+                          {!partner && (
+                            <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "history"} onClick={() => openPanel({ id: v.id, kind: "history" })}>
+                              {t("History")}
+                            </button>
+                          )}
                           {canEdit && (
                             <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "edit"} onClick={() => openPanel({ id: v.id, kind: "edit" }, v)}>
                               {t("Correct")}
@@ -676,9 +716,11 @@ export default function IndicatorDetailPage() {
       <div className="card">
         <div className="card-header bg-transparent d-flex justify-content-between align-items-center">
           <h2 className="h6 mb-0">{t("Definition history")}</h2>
-          <button type="button" className="btn btn-sm btn-link" aria-expanded={showDefinitionHistory} onClick={toggleDefinitionHistory}>
-            {showDefinitionHistory ? t("Hide") : t("Show")}
-          </button>
+          {!partner && (
+            <button type="button" className="btn btn-sm btn-link" aria-expanded={showDefinitionHistory} onClick={toggleDefinitionHistory}>
+              {showDefinitionHistory ? t("Hide") : t("Show")}
+            </button>
+          )}
         </div>
         {showDefinitionHistory && (
           <div className="card-body">

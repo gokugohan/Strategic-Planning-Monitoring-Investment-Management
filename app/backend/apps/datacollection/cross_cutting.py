@@ -5,25 +5,15 @@ A recorded value is broken down by one dimension at a time, so the dimensions
 are alternatives: "women in Ermera" cannot be derived and is never shown.
 """
 
-import re
-
 from apps.indicators.constants import DISAGGREGATION_DIMENSIONS
 from apps.indicators.disaggregation import category_choices, match_category
 from apps.indicators.models import Direction, Frequency, Indicator, IndicatorStatus
-from apps.indicators.progress import counted, latest_total, period_label, progress_pct
+from apps.indicators.progress import achievement, counted, latest_total, period_label, target_for
+from apps.indicators.units import is_rate
 from apps.rbac.permissions import scope_queryset_to_user
+from apps.rbac.scoping import readable_values
 
 DIMENSIONS = ("sex", "disability", "municipality")
-RATE_UNIT = re.compile(r"%|\bper\b|\bpercent|\brat(e|io)\b|\bindex\b|\bscore\b|/", re.IGNORECASE)
-
-
-def is_rate(indicator) -> bool:
-    """Whether groups can be compared with the national figure and target.
-
-    A share or rate can. A count or an amount cannot: a municipality always has
-    fewer pupils than the country, which says nothing about being behind.
-    """
-    return bool(RATE_UNIT.search(indicator.unit))
 
 
 def _behind(indicator, a, b) -> bool:
@@ -68,7 +58,7 @@ def _breakdown(indicator, values, dimension, choices) -> dict | None:
             "code": code,
             "label": label,
             "value": str(groups[code].value),
-            "achievement": progress_pct(indicator, groups[code].value) if rate else None,
+            "achievement": achievement(indicator, groups[code]) if rate else None,
             "gap_to_total": str(groups[code].value - total.value) if rate and total else None,
             "behind_total": (
                 _behind(indicator, groups[code].value, total.value) if judged and total else None
@@ -101,7 +91,7 @@ def cross_cutting_dashboard(user) -> dict:
     indicators = scope_queryset_to_user(
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector")
-        .prefetch_related("values")
+        .prefetch_related("targets", readable_values(user))
         .order_by("name"),
         user,
     )
@@ -119,6 +109,7 @@ def cross_cutting_dashboard(user) -> dict:
         if not planned and not any(breakdowns.values()):
             continue
         sector = indicator.ministry.sector
+        target = target_for(indicator, max((v.period_year for v in values), default=None))
         rows.append(
             {
                 "id": indicator.pk,
@@ -132,9 +123,9 @@ def cross_cutting_dashboard(user) -> dict:
                 "sector": sector.pk if sector else None,
                 "sector_name": sector.name if sector else "No sector",
                 "target_value": (
-                    None if indicator.target_value is None else str(indicator.target_value)
+                    None if target.value is None else str(target.value)
                 ),
-                "target_year": indicator.target_year,
+                "target_year": target.year,
                 "planned": planned,
                 "breakdowns": breakdowns,
             }

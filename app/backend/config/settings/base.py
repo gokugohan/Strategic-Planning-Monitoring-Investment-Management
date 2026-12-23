@@ -293,6 +293,9 @@ SPECTACULAR_SETTINGS = {
         "MilestoneStatusEnum": "apps.planning.models.MilestoneStatus",
         "IndicatorStatusEnum": "apps.indicators.models.IndicatorStatus",
         "ReviewStatusEnum": "apps.datacollection.models.ReviewStatus",
+        "ProjectStageEnum": "apps.proposals.models.ProjectStage",
+        "CommitmentStageEnum": "apps.budget.models.Commitment.Stage",
+        "AuditActionEnum": "apps.common.models.AuditLog.Action",
     },
 }
 

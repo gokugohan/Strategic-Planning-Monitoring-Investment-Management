@@ -13,10 +13,10 @@ class UserAdmin(BaseUserAdmin):
     list_display = ["email", "full_name", "ministry", "is_staff", "is_active"]
     list_filter = ["is_staff", "is_active", "roles"]
     search_fields = ["email", "full_name"]
-    filter_horizontal = ["roles", "groups", "user_permissions"]
+    filter_horizontal = ["roles", "funding_sources", "groups", "user_permissions"]
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Profile", {"fields": ("full_name", "language", "ministry", "region")}),
+        ("Profile", {"fields": ("full_name", "language", "ministry", "region", "funding_sources")}),
         (
             "Roles & permissions",
             {
