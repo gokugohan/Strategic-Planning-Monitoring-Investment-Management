@@ -118,7 +118,10 @@ AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 12},
+    },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -234,11 +237,17 @@ REST_FRAMEWORK = {
     },
 }
 
+# A session ends after this long without use, and in any case this long after the
+# person signed in. Data collection without a connection is limited to 7 days, so
+# with shorter times people in the field have to sign in again to send their data.
+SESSION_IDLE_HOURS = env.int("SESSION_IDLE_HOURS", default=7 * 24)
+SESSION_MAX_HOURS = env.int("SESSION_MAX_HOURS", default=7 * 24)
+
 SIMPLE_JWT = {
     # Short-lived access token; the browser renews it silently via the
     # httpOnly refresh cookie.
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "REFRESH_TOKEN_LIFETIME": timedelta(hours=min(SESSION_IDLE_HOURS, SESSION_MAX_HOURS)),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
 }

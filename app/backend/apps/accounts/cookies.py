@@ -20,6 +20,7 @@ ACCESS_COOKIE = "spimis_access"
 REFRESH_COOKIE = "spimis_refresh"
 ACCESS_PATH = "/api/"
 REFRESH_PATH = "/api/auth/"
+SESSION_START = "session_start"  # claim: when the person signed in
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -84,13 +85,28 @@ def check_origin(request) -> None:
         raise exceptions.PermissionDenied("Request origin not allowed.")
 
 
+class PasswordChangeRequired(exceptions.PermissionDenied):
+    default_detail = "Choose your own password before you continue."
+    default_code = "password_change_required"
+
+
+def require_own_password(request, user) -> None:
+    """Until a password set by an administrator is replaced, only the pages
+    under /api/auth/ (own account, password, sign out) can be used."""
+    if user.must_change_password and not request.path.startswith(REFRESH_PATH):
+        raise PasswordChangeRequired()
+
+
 class JWTCookieAuthentication(JWTAuthentication):
     """Bearer header first (API clients), then the httpOnly access cookie."""
 
     def authenticate(self, request):
         header = self.get_header(request)
         if header is not None:
-            return super().authenticate(request)
+            result = super().authenticate(request)
+            if result:
+                require_own_password(request, result[0])
+            return result
         raw = request.COOKIES.get(ACCESS_COOKIE)
         if not raw:
             return None
@@ -101,4 +117,6 @@ class JWTCookieAuthentication(JWTAuthentication):
             # protected ones still answer 401, which makes the client refresh.
             return None
         check_origin(request)
-        return self.get_user(validated), validated
+        user = self.get_user(validated)
+        require_own_password(request, user)
+        return user, validated

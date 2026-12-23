@@ -31,6 +31,7 @@ class UserSerializer(serializers.ModelSerializer):
             "is_superuser",
             "mfa_enabled",
             "mfa_required",
+            "must_change_password",
             "permissions",
         ]
         read_only_fields = [
@@ -45,6 +46,7 @@ class UserSerializer(serializers.ModelSerializer):
             "is_superuser",
             "mfa_enabled",
             "mfa_required",
+            "must_change_password",
             "permissions",
         ]
 
