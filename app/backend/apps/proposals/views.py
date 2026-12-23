@@ -1,12 +1,18 @@
+from django.db import transaction as db_transaction
 from django.db.models import Count, Sum
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
+from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
-from apps.budget.models import BudgetAllocation, Expenditure
 from apps.notifications.services import notify
 from apps.rbac.permissions import ScopedModelViewSet
-from apps.workflow.engine import TransitionError, perform_transition, start_workflow
+from apps.workflow.engine import (
+    TransitionError,
+    lock_for_edit,
+    perform_transition,
+    start_workflow,
+)
 from apps.workflow.serializers import (
     TransitionInputSerializer,
     WorkflowTransitionLogSerializer,
@@ -24,6 +30,15 @@ def _level_for_state(state):
     if state.code == "revision_requested":
         return "warning"
     return "info"
+
+
+class ProposalLocked(APIException):
+    status_code = 409
+    default_code = "proposal_locked"
+    default_detail = (
+        "This proposal has been submitted and can no longer be changed. "
+        "It can be edited again only if a reviewer requests a revision."
+    )
 
 
 class ProjectProposalViewSet(ScopedModelViewSet):
@@ -44,6 +59,22 @@ class ProjectProposalViewSet(ScopedModelViewSet):
     def perform_create(self, serializer):
         proposal = self.scoped_save(serializer, created_by=self.request.user)
         start_workflow(proposal, "project_proposal")
+
+    @staticmethod
+    def _require_unlocked(proposal):
+        """What was reviewed must stay what was submitted: no role is exempt."""
+        if not lock_for_edit(proposal.instance):
+            raise ProposalLocked()
+
+    @db_transaction.atomic
+    def perform_update(self, serializer):
+        self._require_unlocked(serializer.instance)
+        super().perform_update(serializer)
+
+    @db_transaction.atomic
+    def perform_destroy(self, instance):
+        self._require_unlocked(instance)
+        super().perform_destroy(instance)
 
     @extend_schema(request=TransitionInputSerializer, responses=ProjectProposalSerializer)
     @action(detail=True, methods=["post"])
@@ -101,9 +132,11 @@ class ProjectProposalViewSet(ScopedModelViewSet):
             )
         if not (-90 <= lat <= 90 and -180 <= lng <= 180):
             return Response({"detail": "Coordinates out of range."}, status=400)
-        proposal.latitude = lat
-        proposal.longitude = lng
-        proposal.save(update_fields=["latitude", "longitude", "updated_at"])
+        with db_transaction.atomic():
+            self._require_unlocked(proposal)
+            proposal.latitude = lat
+            proposal.longitude = lng
+            proposal.save(update_fields=["latitude", "longitude", "updated_at"])
         return Response(self.get_serializer(proposal).data)
 
     @extend_schema(responses={200: dict})
