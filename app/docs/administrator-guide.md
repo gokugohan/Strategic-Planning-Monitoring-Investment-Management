@@ -1,0 +1,77 @@
+# SPIMIS administrator guide
+
+For system administrators (role *System administrator*). The server itself is
+covered by [operations.md](operations.md).
+
+## Accounts
+
+**Administration → Users.** Give every person their own account; never share one.
+
+- **New user.** Enter the e-mail address, name, ministry and roles, and a first
+  password. The person must choose a new one at the first sign-in.
+- **Ministry.** Ministry roles work only in the ministry of the account.
+- **Leaving.** Untick *May sign in*; do not delete the account. It ends every session at
+  once and keeps the person's name in the records.
+- **Lost phone.** Use *Reset two-step sign-in*. The person sets it up again at the next
+  sign-in. Confirm who is asking first.
+- **Locked.** Five wrong passwords lock an account for 15 minutes. It opens again
+  by itself.
+
+Review the list every three months: people who left, roles nobody needs, and the
+number of administrators (two or three are enough).
+
+## Roles
+
+| Role | Does |
+|---|---|
+| System administrator | Everything, including accounts and settings |
+| National planner (MPIE) | Plans, budgets and data of all ministries; reviews data |
+| Ministry planner | Plans and project proposals of the ministry |
+| Data provider | Enters indicator values, project progress and own proposals |
+| M&E officer | Defines indicators and enters values |
+| Financial officer | Allocations and spending; financial step of proposals |
+| Reviewer | Reviews proposals and indicator values of the ministry |
+| Approver | Approves proposals |
+| Development partner, Auditor | Read only; auditors also read the audit log |
+
+**Administration → Roles & Permissions** shows and changes what each role may
+write. Every change needs a reason and is in the audit log. Some limits are fixed:
+reviewers and approvers cannot write what they check, data providers cannot approve
+values, and auditors and partners can never change data.
+
+Whoever wrote or submitted something never approves it, whatever roles they have.
+
+## Settings
+
+**Administration → System Settings.**
+
+- Name, institution, logo and support address.
+- **Review indicator values.** On: new and corrected values count only after a
+  second person approved them. Values that already wait stay on *Data review* when
+  it is switched off.
+- **Maintenance mode.** Only administrators can work. Use it during updates.
+
+**Administration → Reference Data**: ministries, sectors, municipalities and funding
+sources. **Budget → Ministry ceilings**: the most each ministry can be allocated in
+a year. **Administration → Workflows** shows who approves what; its steps are changed
+in the Django console.
+
+## Reporting periods
+
+**Reporting periods**, for each year or quarter:
+
+1. *Open* the period with its due date. Data providers are notified.
+2. Follow completeness and timeliness per ministry; extend the date for one if needed.
+3. *Lock data*. Ministries can no longer change its data, and approved values
+   of public indicators appear as open data.
+4. A ministry that must correct something contacts you. *Grant access* with a reason and
+   an end date.
+
+## Audit log, recycle bin, backups
+
+- **Audit Log**: sign-ins, changes with old and new value, downloads and exports.
+  Filter by person, date and action, and export. Nobody can change it.
+- **Recycle Bin**: find what was deleted and restore it.
+- **Backups**: the nightly backups and whether each could be read back. Recovery is
+  done on the server.
+- **System Health**: look here first when something does not work.

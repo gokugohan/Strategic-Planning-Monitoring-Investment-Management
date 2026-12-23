@@ -5,6 +5,7 @@ import { ProgrammeReportButton } from "@/components/programmes/ProgrammeReportBu
 import { ResultsBranch, type LinkKind } from "@/components/programmes/ResultsBranch";
 import { StatusBadge } from "@/components/programmes/StatusBadge";
 import { pct, usd, usdShort, type Programme, type Sector } from "@/lib/programmes";
+import { useI18n } from "@/lib/i18n";
 
 export function Figures({ items }: { items: [string, string][] }) {
   return (
@@ -36,6 +37,7 @@ export interface SectionProps {
 }
 
 function ProgrammeBlock({ programme: p, ...props }: SectionProps & { programme: Programme }) {
+  const { t } = useI18n();
   const { year, isOpen, toggle, editingId, setEditingId, mayEditProgramme, onSaved, links } = props;
   const key = `programme-${p.id}`;
   const open = isOpen(key);
@@ -51,15 +53,15 @@ function ProgrammeBlock({ programme: p, ...props }: SectionProps & { programme: 
           <span className="d-flex flex-wrap align-items-center gap-2">
             <i className={`bi ${open ? "bi-chevron-down" : "bi-chevron-right"}`} aria-hidden="true" />
             <span className="fw-medium">{p.title}</span>
-            <StatusBadge status={p.status} label={p.status_display} />
+            <StatusBadge status={p.status} label={t(p.status_display)} />
           </span>
           <span className="d-block mt-1 ps-4">
             <Figures
               items={[
-                [`Budget ${year}`, usdShort(p.budget)],
-                ["Execution", pct(p.execution_rate)],
-                ["Indicators", String(p.indicator_count)],
-                ["Avg. achievement", pct(p.achievement)],
+                [t("Budget {year}", { year }), usdShort(p.budget)],
+                [t("Execution"), pct(p.execution_rate)],
+                [t("Indicators"), String(p.indicator_count)],
+                [t("Avg. achievement"), pct(p.achievement)],
               ]}
             />
           </span>
@@ -70,18 +72,18 @@ function ProgrammeBlock({ programme: p, ...props }: SectionProps & { programme: 
           <div className="d-flex flex-wrap justify-content-between gap-2 mb-3 small text-secondary">
             <div>
               {p.path.length > 0 ? (
-                ["Goal", "Outcome", "Objective"].map((level, i) => (
+                [t("Goal"), t("Outcome"), t("Objective")].map((level, i) => (
                   <div key={level}>
                     {level}: <span className="text-body">{p.path[i]}</span>
                   </div>
                 ))
               ) : (
-                <div>Not linked to an objective.</div>
+                <div>{t("Not linked to an objective.")}</div>
               )}
               <div>
                 {p.ministry_name}
-                {p.target_year ? ` · Target year ${p.target_year}` : ""}
-                {p.budget_ceiling ? ` · Budget ceiling ${usd(p.budget_ceiling)}` : ""}
+                {p.target_year ? t(" · Target year {target_year}", { target_year: p.target_year }) : ""}
+                {p.budget_ceiling ? t(" · Budget ceiling {a}", { a: usd(p.budget_ceiling) }) : ""}
               </div>
               {p.description && <div className="mt-1">{p.description}</div>}
             </div>
@@ -89,7 +91,7 @@ function ProgrammeBlock({ programme: p, ...props }: SectionProps & { programme: 
               <ProgrammeReportButton id={p.id} year={year} />
               {mayEditProgramme(p.ministry) && editingId !== p.id && (
                 <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setEditingId(p.id)}>
-                  Edit programme
+                  {t("Edit programme")}
                 </button>
               )}
             </div>
@@ -108,6 +110,7 @@ export const sectorKey = (s: Sector) => `sector-${s.id ?? "none"}`;
 
 /** One sector of the results chain: programmes, unlinked records, yearly budget. */
 export function SectorSection({ sector: s, ...props }: SectionProps & { sector: Sector }) {
+  const { t } = useI18n();
   const { year, isOpen, toggle, links } = props;
   const key = sectorKey(s);
   const open = isOpen(key);
@@ -126,10 +129,10 @@ export function SectorSection({ sector: s, ...props }: SectionProps & { sector: 
           <span className="fw-semibold me-auto">{s.name}</span>
           <Figures
             items={[
-              ["Programmes", String(s.programmes.length)],
-              ["Budget", usdShort(s.budget)],
-              ["Execution", pct(s.execution_rate)],
-              ["Avg. achievement", pct(s.achievement)],
+              [t("Programmes"), String(s.programmes.length)],
+              [t("Budget"), usdShort(s.budget)],
+              [t("Execution"), pct(s.execution_rate)],
+              [t("Avg. achievement"), pct(s.achievement)],
             ]}
           />
         </button>
@@ -137,26 +140,26 @@ export function SectorSection({ sector: s, ...props }: SectionProps & { sector: 
       {open && (
         <div className="card-body border-top">
           {s.programmes.length === 0 && (
-            <p className="small text-secondary">No programmes in this sector yet.</p>
+            <p className="small text-secondary">{t("No programmes in this sector yet.")}</p>
           )}
           {s.programmes.map((p) => (
             <ProgrammeBlock key={p.id} programme={p} {...props} />
           ))}
           {hasUnlinked && (
             <div className="border rounded p-3 mb-3">
-              <h4 className="fs-6 fw-medium">Not linked to a programme</h4>
+              <h4 className="fs-6 fw-medium">{t("Not linked to a programme")}</h4>
               <ResultsBranch branch={s.unlinked} programmeId={null} year={year} {...links} />
             </div>
           )}
           <div className="table-responsive">
             <table className="table table-sm small mb-0">
-              <caption className="caption-top small">Sector budget by year (USD)</caption>
+              <caption className="caption-top small">{t("Sector budget by year (USD)")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Year</th>
-                  <th scope="col" className="text-end">Budget</th>
-                  <th scope="col" className="text-end">Spent</th>
-                  <th scope="col" className="text-end">Execution</th>
+                  <th scope="col">{t("Year")}</th>
+                  <th scope="col" className="text-end">{t("Budget")}</th>
+                  <th scope="col" className="text-end">{t("Spent")}</th>
+                  <th scope="col" className="text-end">{t("Execution")}</th>
                 </tr>
               </thead>
               <tbody>

@@ -19,6 +19,8 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Table, TableStyle
 
+from .words import say
+
 FONT_DIR = Path("/usr/share/fonts/truetype/dejavu")
 INK = colors.HexColor("#1e293b")
 MUTED = colors.HexColor("#64748b")
@@ -104,7 +106,7 @@ def fit_widths(header: list[str], rows: list[list], total: float) -> list[float]
 
 
 def table(header: list[str], rows: list[list], widths=None, right: set[int] = frozenset()) -> Table:
-    """A table whose cells wrap; columns in ``right`` are right-aligned."""
+    """A table whose cells wrap, with translated headings; columns in ``right`` are right-aligned."""
 
     def cell(value, i, head=False):
         if isinstance(value, Paragraph):
@@ -112,7 +114,7 @@ def table(header: list[str], rows: list[list], widths=None, right: set[int] = fr
         style = ("head" if head else "cell") + ("_right" if i in right else "")
         return para(value, style)
 
-    data = [[cell(h, i, True) for i, h in enumerate(header)]]
+    data = [[cell(say(h), i, True) for i, h in enumerate(header)]]
     data += [[cell(v, i) for i, v in enumerate(row)] for row in rows]
     t = Table(data, colWidths=widths, repeatRows=1, hAlign="LEFT")
     t.setStyle(
@@ -198,8 +200,8 @@ def trend_chart(
             )
         )
 
-    reference(baseline, "Baseline", MUTED)
-    reference(target, "Target", INK)
+    reference(baseline, say("Baseline"), MUTED)
+    reference(target, say("Target"), INK)
     return drawing
 
 
@@ -208,11 +210,11 @@ def build(title: str, user, story: list, filename: str, wide=False) -> tuple[byt
     from apps.portal.models import SystemSettings
 
     settings = SystemSettings.load()
-    when = timezone.localtime().strftime("%d %b %Y %H:%M")
+    when = timezone.localtime().strftime("%d/%m/%Y %H:%M")
     scope = (
-        "all ministries"
+        say("all ministries")
         if (user.has_national_scope or user.is_superuser)
-        else (user.ministry.name if user.ministry_id else "no ministry")
+        else (user.ministry.name if user.ministry_id else say("no ministry"))
     )
     who = user.full_name or user.email
     size = landscape(A4) if wide else A4
@@ -227,8 +229,12 @@ def build(title: str, user, story: list, filename: str, wide=False) -> tuple[byt
             f"{settings.portal_short_name} · {settings.institution}",
         )
         canvas.drawRightString(size[0] - doc.rightMargin, size[1] - 12 * mm, title)
-        canvas.drawString(doc.leftMargin, 10 * mm, f"Generated {when} by {who} · Data for {scope}")
-        canvas.drawRightString(size[0] - doc.rightMargin, 10 * mm, f"Page {doc.page}")
+        canvas.drawString(
+            doc.leftMargin,
+            10 * mm,
+            say("Generated {when} by {who} · Data for {scope}", when=when, who=who, scope=scope),
+        )
+        canvas.drawRightString(size[0] - doc.rightMargin, 10 * mm, say("Page {n}", n=doc.page))
         canvas.restoreState()
 
     buffer = io.BytesIO()

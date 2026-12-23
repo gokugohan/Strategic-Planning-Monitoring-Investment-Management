@@ -24,15 +24,20 @@ def progress_pct(indicator, actual) -> float | None:
     return round(max(0.0, min(pct, 100.0)), 1)
 
 
+def counted(values) -> list:
+    """The values that may be shown as results: approved by a reviewer."""
+    return [v for v in values if v.status == "approved"]
+
+
 def latest_total(indicator, values):
-    """Most recent non-disaggregated value among ``values`` (or None).
+    """Most recent approved, non-disaggregated value among ``values`` (or None).
 
     Quarterly rows on an annual indicator are data-entry errors (now rejected)
     and never count as the latest value.
     """
     totals = [
         v
-        for v in values
+        for v in counted(values)
         if v.dimension == ""
         and not (indicator.frequency == Frequency.ANNUAL and v.period_quarter is not None)
     ]

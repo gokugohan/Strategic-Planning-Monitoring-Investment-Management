@@ -1,7 +1,7 @@
 from collections import defaultdict
 from decimal import Decimal
 
-from django.db.models import DecimalField, Q, Sum
+from django.db.models import DecimalField, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
@@ -30,7 +30,21 @@ class FundingSourceViewSet(viewsets.ReadOnlyModelViewSet):
 
 class BudgetCeilingViewSet(ScopedModelViewSet):
     matrix_resource = "budget_config"
-    queryset = BudgetCeiling.objects.select_related("ministry").all()
+    queryset = BudgetCeiling.objects.select_related("ministry").annotate(
+        allocated=Coalesce(
+            Subquery(
+                BudgetAllocation.objects.filter(
+                    ministry=OuterRef("ministry"), fiscal_year=OuterRef("fiscal_year")
+                )
+                .order_by()
+                .values("ministry")
+                .annotate(total=Sum("amount"))
+                .values("total")
+            ),
+            Decimal("0"),
+            output_field=DecimalField(max_digits=18, decimal_places=2),
+        )
+    )
     serializer_class = BudgetCeilingSerializer
     filterset_fields = ["ministry", "fiscal_year"]
 

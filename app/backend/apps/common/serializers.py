@@ -10,13 +10,13 @@ class AuditLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = AuditLog
         fields = [
-            'id', 'actor', 'actor_name', 'action', 'action_display',
+            'id', 'actor', 'actor_name', 'actor_email', 'action', 'action_display',
             'entity', 'entity_id', 'changes', 'reason',
             'ip_address', 'user_agent', 'created_at',
         ]
         read_only_fields = fields
 
-    def get_actor_name(self, obj):
+    def get_actor_name(self, obj) -> str | None:
         return actor_name(obj.actor)
 
 
@@ -37,5 +37,5 @@ class HistoryEntrySerializer(serializers.ModelSerializer):
         fields = ['id', 'action', 'actor_name', 'changes', 'reason', 'created_at']
         read_only_fields = fields
 
-    def get_actor_name(self, obj):
+    def get_actor_name(self, obj) -> str | None:
         return actor_name(obj.actor)

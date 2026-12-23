@@ -1,9 +1,12 @@
+import logging
 from collections import defaultdict
 
 from django.contrib.contenttypes.models import ContentType
 
 from .models import Notification
 from .texts import render, storable, supported
+
+logger = logging.getLogger(__name__)
 
 
 def notify(
@@ -75,11 +78,10 @@ def notify(
         from .tasks import send_notification_email
 
         for addresses, subject, body in emails:
-            if not addresses:
-                continue
-            try:
-                send_notification_email.delay(addresses, subject, body)
-            except Exception:
-                pass
+            for address in addresses:
+                try:
+                    send_notification_email.delay(address, subject, body)
+                except Exception:
+                    logger.exception("An e-mail could not be handed to the task queue.")
 
     return notifications

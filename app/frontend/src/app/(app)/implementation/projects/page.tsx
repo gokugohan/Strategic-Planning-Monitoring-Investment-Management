@@ -11,10 +11,12 @@ import { useEffect, useMemo, useState } from "react";
 import { ProgressBar, ScheduleBadge, StageStepper } from "@/components/projects/ProjectBits";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { SCHEDULE_META, day, money, type Project, type ScheduleStatus } from "@/lib/projects";
+import { useI18n } from "@/lib/i18n";
 
 const STATUS_ORDER: ScheduleStatus[] = ["delayed", "at_risk", "on_track", "not_started", "completed"];
 
 export default function ProjectsPage() {
+  const { t } = useI18n();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,7 +26,7 @@ export default function ProjectsPage() {
   useEffect(() => {
     apiFetch<Paginated<Project>>("/api/projects/?page_size=1000")
       .then((d) => setProjects(d.results))
-      .catch(() => setError("Failed to load projects."))
+      .catch(() => setError(t("Failed to load projects.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -59,10 +61,9 @@ export default function ProjectsPage() {
     <div>
       <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
-          <h1 className="h4 mb-1">Investment projects</h1>
+          <h1 className="h4 mb-1">{t("Investment projects")}</h1>
           <p className="text-secondary small mb-0">
-            Approved proposals under implementation. Stage and physical progress come from field
-            reports; spending from recorded expenditures.
+            {t("Approved proposals under implementation. Stage and physical progress come from field reports; spending from recorded expenditures.")}
           </p>
         </div>
       </div>
@@ -82,7 +83,7 @@ export default function ProjectsPage() {
                 <span className="card-body py-2 px-3 d-block">
                   <span className="d-block small text-secondary">
                     <i className={`bi ${meta.icon} text-${meta.tone} me-1`} aria-hidden="true" />
-                    {meta.label}
+                    {t(meta.label)}
                   </span>
                   <span className="h4 mb-0 d-block">{counts[s]}</span>
                 </span>
@@ -93,7 +94,7 @@ export default function ProjectsPage() {
         <div className="col-12 col-md">
           <div className="card h-100">
             <div className="card-body py-2 px-3">
-              <span className="d-block small text-secondary">Spent of allocated</span>
+              <span className="d-block small text-secondary">{t("Spent of allocated")}</span>
               <span className="h5 mb-0 d-block">
                 {money(totals.spent)} <span className="text-secondary small">/ {money(totals.allocated)}</span>
               </span>
@@ -105,25 +106,25 @@ export default function ProjectsPage() {
       <div className="card">
         <div className="card-header bg-transparent d-flex flex-wrap gap-2 align-items-center">
           <label className="visually-hidden" htmlFor="project-search">
-            Search projects
+            {t("Search projects")}
           </label>
           <input
             id="project-search"
             className="form-control form-control-sm"
             style={{ maxWidth: 280 }}
-            placeholder="Search code, title or ministry"
+            placeholder={t("Search code, title or ministry")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           {status && (
             <button type="button" className="btn btn-sm btn-link" onClick={() => setStatus("")}>
-              Clear filter: {SCHEDULE_META[status].label}
+              {t("Clear filter:")} {SCHEDULE_META[status].label}
             </button>
           )}
         </div>
 
         {loading ? (
-          <div className="card-body text-secondary small">Loading…</div>
+          <div className="card-body text-secondary small">{t("Loading…")}</div>
         ) : error ? (
           <div className="card-body">
             <div className="alert alert-danger mb-0">{error}</div>
@@ -131,23 +132,23 @@ export default function ProjectsPage() {
         ) : shown.length === 0 ? (
           <div className="card-body text-secondary small">
             {projects.length === 0
-              ? "No approved projects yet. A proposal appears here once it is approved."
-              : "No projects match the filter."}
+              ? t("No approved projects yet. A proposal appears here once it is approved.")
+              : t("No projects match the filter.")}
           </div>
         ) : (
           <div className="table-responsive">
             <table className="table align-middle mb-0">
               <thead>
                 <tr>
-                  <th scope="col">Project</th>
-                  <th scope="col">Stage</th>
+                  <th scope="col">{t("Project")}</th>
+                  <th scope="col">{t("Stage")}</th>
                   <th scope="col" style={{ minWidth: 200 }}>
-                    Progress
+                    {t("Progress")}
                   </th>
-                  <th scope="col">Schedule</th>
-                  <th scope="col">Next milestone</th>
+                  <th scope="col">{t("Schedule")}</th>
+                  <th scope="col">{t("Next milestone")}</th>
                   <th scope="col" className="text-end">
-                    Spent / allocated
+                    {t("Spent / allocated")}
                   </th>
                 </tr>
               </thead>
@@ -168,19 +169,18 @@ export default function ProjectsPage() {
                     </td>
                     <td>
                       <ProgressBar
-                        label="Physical"
+                        label={t("Physical")}
                         value={p.physical_progress}
                         marker={p.schedule.expected_progress}
-                        markerLabel={`Expected by now: ${p.schedule.expected_progress}%`}
+                        markerLabel={t("Expected by now: {expected_progress}%", { expected_progress: p.schedule.expected_progress })}
                       />
-                      <ProgressBar label="Financial" value={p.financial_progress} />
+                      <ProgressBar label={t("Financial")} value={p.financial_progress} />
                     </td>
                     <td>
                       <ScheduleBadge schedule={p.schedule} />
                       {p.schedule.overdue_milestones > 0 && (
                         <span className="d-block small text-secondary mt-1">
-                          {p.schedule.overdue_milestones} overdue milestone
-                          {p.schedule.overdue_milestones === 1 ? "" : "s"}
+                          {t("Overdue milestones: {n}", { n: p.schedule.overdue_milestones })}
                         </span>
                       )}
                     </td>
@@ -196,7 +196,7 @@ export default function ProjectsPage() {
                     </td>
                     <td className="text-end text-nowrap small">
                       {money(p.spent)}
-                      <span className="d-block text-secondary">of {money(p.allocated)}</span>
+                      <span className="d-block text-secondary">{t("of")} {money(p.allocated)}</span>
                     </td>
                   </tr>
                 ))}

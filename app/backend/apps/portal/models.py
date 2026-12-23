@@ -1,6 +1,9 @@
+from django.core.cache import cache
 from django.db import models
 
 from apps.common.models import TimeStampedModel
+
+MAINTENANCE_KEY = "maintenance-mode"
 
 
 class SystemSettings(TimeStampedModel):
@@ -22,6 +25,10 @@ class SystemSettings(TimeStampedModel):
     favicon = models.ImageField(upload_to="settings/favicons/", null=True, blank=True)
     support_email = models.EmailField(max_length=255, null=True, blank=True)
     maintenance_mode = models.BooleanField(default=False)
+    review_indicator_data = models.BooleanField(
+        default=True,
+        help_text="Indicator values count only after a second person has approved them.",
+    )
     
     class Meta:
         verbose_name_plural = "system settings"
@@ -30,6 +37,16 @@ class SystemSettings(TimeStampedModel):
         # Enforce singleton pattern
         self.pk = 1
         super().save(*args, **kwargs)
+        cache.delete(MAINTENANCE_KEY)
+
+    @classmethod
+    def maintenance_on(cls) -> bool:
+        """Asked on every request, so the answer is kept for half a minute."""
+        on = cache.get(MAINTENANCE_KEY)
+        if on is None:
+            on = cls.objects.filter(maintenance_mode=True).exists()
+            cache.set(MAINTENANCE_KEY, on, 30)
+        return on
 
     @classmethod
     def load(cls):

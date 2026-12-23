@@ -5,6 +5,8 @@ import { Fragment, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useCan } from "@/lib/permissions";
+import { errorText, num } from "@/lib/programmes";
 import { CategoryField, useDimensions } from "@/components/CategoryField";
 
 interface ProgressRow {
@@ -18,25 +20,22 @@ interface ProgressRow {
   latest_period: string | null;
   progress_pct: number | null;
   disaggregations: string[];
-}
-
-function barClass(pct: number | null): string {
-  if (pct === null) return "bg-secondary";
-  if (pct >= 100) return "bg-success";
-  if (pct >= 50) return "bg-info";
-  return "bg-warning";
+  in_review: number;
+  returned: number;
 }
 
 export default function MEPage() {
   const { t } = useI18n();
+  const { can } = useCan();
   const dimensions = useDimensions();
   const [rows, setRows] = useState<ProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [recordFor, setRecordFor] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
 
-  const [year, setYear] = useState("2025");
+  const [year, setYear] = useState(String(new Date().getFullYear()));
   const [quarter, setQuarter] = useState("");
   const [dimension, setDimension] = useState("");
   const [category, setCategory] = useState("");
@@ -49,7 +48,7 @@ export default function MEPage() {
 
   useEffect(() => {
     load()
-      .catch(() => setError("Failed to load indicators."))
+      .catch(() => setError(t("Failed to load indicators.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -66,8 +65,9 @@ export default function MEPage() {
     e.preventDefault();
     setSaving(true);
     setError("");
+    setNotice("");
     try {
-      await apiFetch("/api/indicator-values/", {
+      const saved = await apiFetch<{ status: string }>("/api/indicator-values/", {
         method: "POST",
         body: JSON.stringify({
           indicator: indicatorId,
@@ -79,9 +79,14 @@ export default function MEPage() {
         }),
       });
       setRecordFor(null);
+      setNotice(
+        saved.status === "pending"
+          ? t("Recorded and sent for review. It counts here once it is approved.")
+          : t("c.saved"),
+      );
       await load();
-    } catch {
-      setError("Failed to record value (duplicate period or invalid disaggregation?).");
+    } catch (err) {
+      setError(errorText(err, t("The value could not be recorded.")));
     } finally {
       setSaving(false);
     }
@@ -90,7 +95,8 @@ export default function MEPage() {
   return (
     <div>
       <h1 className="h3 fw-semibold mb-4">{t("me.title")}</h1>
-      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
+      {notice && <div className="alert alert-success py-2 small" role="status">{notice}</div>}
 
       <div className="card">
         {loading ? (
@@ -119,30 +125,36 @@ export default function MEPage() {
                         <span className="d-block text-secondary small">
                           {r.code} ({r.unit})
                         </span>
+                        {r.in_review > 0 && (
+                          <span className="badge badge-soft-secondary me-1">{t("Waiting for review: {n}", { n: r.in_review })}</span>
+                        )}
+                        {r.returned > 0 && (
+                          <span className="badge bg-danger">{t("Returned: {n}", { n: r.returned })}</span>
+                        )}
                       </td>
-                      <td className="text-secondary">{r.baseline_value ?? "—"}</td>
-                      <td className="text-secondary">{r.target_value ?? "—"}</td>
+                      <td className="text-secondary">{num(r.baseline_value)}</td>
+                      <td className="text-secondary">{num(r.target_value)}</td>
                       <td className="text-secondary">
-                        {r.latest_value ?? "—"}
+                        {num(r.latest_value)}
                         {r.latest_period ? ` (${r.latest_period})` : ""}
                       </td>
                       <td>
-                        <div className="progress" style={{ height: 18 }}>
-                          <div
-                            className={`progress-bar ${barClass(r.progress_pct)}`}
-                            style={{ width: `${Math.min(r.progress_pct ?? 0, 100)}%` }}
-                          >
-                            {r.progress_pct === null ? "—" : `${r.progress_pct}%`}
+                        <div className="d-flex align-items-center gap-2">
+                          <div className="progress flex-grow-1" style={{ height: 8 }} aria-hidden="true">
+                            <div
+                              className="progress-bar"
+                              style={{ width: `${Math.max(0, Math.min(r.progress_pct ?? 0, 100))}%` }}
+                            />
                           </div>
+                          <span className="small text-nowrap">{r.progress_pct === null ? "—" : `${r.progress_pct}%`}</span>
                         </div>
                       </td>
                       <td>
-                        <button
-                          className="btn btn-sm btn-outline-primary"
-                          onClick={() => openForm(r.id)}
-                        >
-                          {t("me.record")}
-                        </button>
+                        {can("indicator_value", "create") && (
+                          <button className="btn btn-sm btn-outline-primary" onClick={() => openForm(r.id)}>
+                            {t("me.record")}
+                          </button>
+                        )}
                       </td>
                     </tr>
                     {recordFor === r.id && (
@@ -153,8 +165,8 @@ export default function MEPage() {
                             className="row g-2 align-items-end"
                           >
                             <div className="col-auto">
-                              <label className="form-label small mb-1">{t("me.field.year")}</label>
-                              <input
+                              <label htmlFor="src-year" className="form-label small mb-1">{t("me.field.year")}</label>
+                              <input id="src-year"
                                 type="number"
                                 required
                                 value={year}
@@ -164,8 +176,8 @@ export default function MEPage() {
                               />
                             </div>
                             <div className="col-auto">
-                              <label className="form-label small mb-1">{t("me.field.quarter")}</label>
-                              <select
+                              <label htmlFor="src-quarter" className="form-label small mb-1">{t("me.field.quarter")}</label>
+                              <select id="src-quarter"
                                 value={quarter}
                                 onChange={(e) => setQuarter(e.target.value)}
                                 className="form-select form-select-sm"
@@ -179,10 +191,10 @@ export default function MEPage() {
                               </select>
                             </div>
                             <div className="col-auto">
-                              <label className="form-label small mb-1">
+                              <label htmlFor="src-dimension" className="form-label small mb-1">
                                 {t("me.field.dimension")}
                               </label>
-                              <select
+                              <select id="src-dimension"
                                 value={dimension}
                                 onChange={(e) => {
                                   setDimension(e.target.value);
@@ -190,7 +202,7 @@ export default function MEPage() {
                                 }}
                                 className="form-select form-select-sm"
                               >
-                                <option value="">Total</option>
+                                <option value="">{t("Total")}</option>
                                 {r.disaggregations.map((d) => (
                                   <option key={d} value={d}>
                                     {d}
@@ -214,8 +226,8 @@ export default function MEPage() {
                               </div>
                             )}
                             <div className="col-auto">
-                              <label className="form-label small mb-1">{t("me.field.value")}</label>
-                              <input
+                              <label htmlFor="src-value" className="form-label small mb-1">{t("me.field.value")}</label>
+                              <input id="src-value"
                                 type="number"
                                 step="any"
                                 required

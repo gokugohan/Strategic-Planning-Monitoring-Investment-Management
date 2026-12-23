@@ -77,6 +77,20 @@ TEMPLATES = {
         "pt": ("Pedido de acesso: {period}, {ministry}", "{person}: {reason}"),
         "tet": ("Husu asesu: {period}, {ministry}", "{person}: {reason}"),
     },
+    "values_returned": {
+        "en": (
+            "Indicator values returned: {count}",
+            "Please check and correct: {items}.\n\nReviewer's comment: {comment}",
+        ),
+        "pt": (
+            "Valores de indicadores devolvidos: {count}",
+            "Verifique e corrija: {items}.\n\nComentário do avaliador: {comment}",
+        ),
+        "tet": (
+            "Valór indikadór ne'ebé fila: {count}",
+            "Favór haree fali no hadi'a: {items}.\n\nKomentáriu hosi avaliadór: {comment}",
+        ),
+    },
     "backup_failed": {
         "en": ("Backup failed", "Backup {name} failed: {detail}"),
         "pt": ("A cópia de segurança falhou", "A cópia de segurança {name} falhou: {detail}"),
@@ -132,36 +146,6 @@ STATES = {
         "revision_requested": "Husu ona korresaun",
         "approved": "Aprova ona",
         "rejected": "Rejeita ona",
-    },
-}
-
-# Column headings of the weekly report file, by column key.
-PROGRESS_COLUMNS = {
-    "pt": {
-        "code": "Código",
-        "name": "Indicador",
-        "ministry": "Ministério",
-        "unit": "Unidade",
-        "baseline": "Valor de base",
-        "baseline_year": "Ano de base",
-        "target": "Meta",
-        "target_year": "Ano da meta",
-        "latest": "Último valor",
-        "latest_period": "Último período",
-        "progress_pct": "Progresso %",
-    },
-    "tet": {
-        "code": "Kódigu",
-        "name": "Indikadór",
-        "ministry": "Ministériu",
-        "unit": "Unidade",
-        "baseline": "Valór baze",
-        "baseline_year": "Tinan baze",
-        "target": "Meta",
-        "target_year": "Tinan meta nian",
-        "latest": "Valór ikus",
-        "latest_period": "Períodu ikus",
-        "progress_pct": "Progresu %",
     },
 }
 

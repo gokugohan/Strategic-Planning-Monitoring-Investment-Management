@@ -15,6 +15,7 @@ export type Resource =
   | "program"
   | "indicator"
   | "indicator_value"
+  | "indicator_review"
   | "proposal"
   | "budget_config"
   | "budget_entry"

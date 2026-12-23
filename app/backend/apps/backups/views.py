@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -50,6 +51,7 @@ def health():
     }
 
 
+@extend_schema(responses={200: dict})
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, IsSystemAdmin])
 def backup_list(request):
@@ -68,6 +70,7 @@ def backup_list(request):
     })
 
 
+@extend_schema(request=None, responses={200: dict})
 @api_view(["POST"])
 @permission_classes([IsAuthenticated, IsSystemAdmin])
 def backup_run(request):
@@ -90,6 +93,7 @@ def backup_run(request):
     return Response({"detail": "Backup started.", "id": backup.pk}, status=202)
 
 
+@extend_schema(request=None, responses={200: dict})
 @api_view(["POST"])
 @permission_classes([IsAuthenticated, IsSystemAdmin])
 def backup_verify(request, pk):

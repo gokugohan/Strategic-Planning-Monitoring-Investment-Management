@@ -1,23 +1,36 @@
-import os
-
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from rest_framework import serializers
+
+from apps.common.uploads import check_upload
+from apps.planning.access import goals_visible_to
+from apps.planning.models import StrategicGoal
+from apps.rbac.permissions import scope_queryset_to_user
 
 from .models import Document, DocumentVersion
 
+# Records a document can be attached to.
+LINKABLE = {
+    "planning.strategicgoal",
+    "planning.program",
+    "indicators.indicator",
+    "proposals.projectproposal",
+    "budget.budgetallocation",
+}
+
 
 def validate_upload(upload):
-    """Size limit and file-type allowlist for evidence/supporting documents."""
-    max_mb = settings.DOCUMENT_MAX_UPLOAD_MB
-    if upload.size > max_mb * 1024 * 1024:
-        raise serializers.ValidationError(f"File is larger than the {max_mb} MB limit.")
-    ext = os.path.splitext(upload.name or "")[1].lower().lstrip(".")
-    if ext not in settings.DOCUMENT_ALLOWED_EXTENSIONS:
-        allowed = ", ".join(sorted(settings.DOCUMENT_ALLOWED_EXTENSIONS))
-        raise serializers.ValidationError(f"File type '.{ext}' is not allowed. Allowed: {allowed}.")
-    return upload
+    return check_upload(
+        upload, settings.DOCUMENT_ALLOWED_EXTENSIONS, settings.DOCUMENT_MAX_UPLOAD_MB
+    )
 
+
+def linkable_records(user, model):
+    """The records of ``model`` this user may read."""
+    if model is StrategicGoal:
+        return goals_visible_to(user)
+    return scope_queryset_to_user(model.objects.all(), user)
 
 
 class DocumentVersionSerializer(serializers.ModelSerializer):
@@ -45,7 +58,7 @@ class DocumentSerializer(serializers.ModelSerializer):
     entity_type = serializers.SerializerMethodField()
     latest_version = serializers.SerializerMethodField()
     latest_filename = serializers.SerializerMethodField()
-    version_count = serializers.IntegerField(source="versions.count", read_only=True)
+    version_count = serializers.SerializerMethodField()
     download_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -68,20 +81,23 @@ class DocumentSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
-    def get_entity_type(self, obj):
+    def get_entity_type(self, obj) -> str | None:
         if obj.content_type_id:
             return f"{obj.content_type.app_label}.{obj.content_type.model}"
         return None
 
-    def get_latest_version(self, obj):
+    def get_version_count(self, obj) -> int:
+        return len(obj.versions.all())
+
+    def get_latest_version(self, obj) -> int | None:
         latest = obj.latest_version
         return latest.version if latest else None
 
-    def get_latest_filename(self, obj):
+    def get_latest_filename(self, obj) -> str | None:
         latest = obj.latest_version
         return latest.original_filename if latest else None
 
-    def get_download_url(self, obj):
+    def get_download_url(self, obj) -> str:
         request = self.context.get("request")
         path = f"/api/documents/{obj.id}/download/"
         return request.build_absolute_uri(path) if request else path
@@ -106,18 +122,20 @@ class DocumentCreateSerializer(serializers.Serializer):
         if bool(entity_type) != bool(entity_id):
             raise serializers.ValidationError("Provide both entity_type and entity_id, or neither.")
         if entity_type:
-            try:
-                app_label, model = entity_type.split(".")
-                attrs["_content_type"] = ContentType.objects.get(app_label=app_label, model=model)
-            except (ValueError, ContentType.DoesNotExist) as exc:
+            if entity_type.lower() not in LINKABLE:
                 raise serializers.ValidationError(
-                    {"entity_type": "Use 'app_label.model' for an existing model."}
-                ) from exc
-            model_class = attrs["_content_type"].model_class()
-            if model_class is None or not model_class._default_manager.filter(pk=entity_id).exists():
+                    {"entity_type": f"Use one of: {', '.join(sorted(LINKABLE))}."}
+                )
+            app_label, model = entity_type.lower().split(".")
+            attrs["_content_type"] = ContentType.objects.get_by_natural_key(app_label, model)
+            records = linkable_records(
+                self.context["request"].user, attrs["_content_type"].model_class()
+            )
+            if not records.filter(pk=entity_id).exists():
                 raise serializers.ValidationError({"entity_id": "No such record to link to."})
         return attrs
 
+    @transaction.atomic
     def create(self, validated):
         user = self.context["request"].user
         upload = validated["file"]

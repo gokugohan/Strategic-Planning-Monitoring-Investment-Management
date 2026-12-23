@@ -31,6 +31,8 @@ import {
   type ProgressReport,
   type Project,
 } from "@/lib/projects";
+import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 
 interface Doc {
   id: number;
@@ -41,17 +43,6 @@ interface Doc {
   created_at: string;
 }
 
-function errorText(err: unknown, fallback: string): string {
-  if (err instanceof ApiError && err.data && typeof err.data === "object") {
-    const text = Object.entries(err.data as Record<string, unknown>)
-      .flatMap(([, v]) => (Array.isArray(v) ? v : [v]))
-      .filter((m) => typeof m === "string")
-      .join(" ");
-    if (text) return text;
-  }
-  return fallback;
-}
-
 function mayAct(scope: Scope, ministry: number | undefined, own: number | null) {
   return scope === "national" || (scope === "ministry" && ministry === own);
 }
@@ -59,6 +50,7 @@ function mayAct(scope: Scope, ministry: number | undefined, own: number | null) 
 const ms = (iso: string) => new Date(`${iso}T00:00:00`).getTime();
 
 export default function ProjectDetailPage() {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const { scope, ownMinistry } = useCan();
 
@@ -90,8 +82,8 @@ export default function ProjectDetailPage() {
       .catch((err) =>
         setLoadError(
           err instanceof ApiError && err.status === 404
-            ? "This project does not exist, is not approved yet, or is outside your ministry."
-            : "Failed to load the project.",
+            ? t("This project does not exist, is not approved yet, or is outside your ministry.")
+            : t("Failed to load the project."),
         ),
       )
       .finally(() => setLoading(false));
@@ -110,8 +102,8 @@ export default function ProjectDetailPage() {
     const plan =
       project.planned_start && project.planned_end
         ? [
-            { t: ms(project.planned_start), planned: 0, label: `Planned start ${day(project.planned_start)}` },
-            { t: ms(project.planned_end), planned: 100, label: `Planned end ${day(project.planned_end)}` },
+            { t: ms(project.planned_start), planned: 0, label: t("Planned start {a}", { a: day(project.planned_start) }) },
+            { t: ms(project.planned_end), planned: 100, label: t("Planned end {a}", { a: day(project.planned_end) }) },
           ]
         : [];
     if (actual.length === 0 && plan.length === 0) return null;
@@ -120,14 +112,14 @@ export default function ProjectDetailPage() {
     return { data, min: Math.min(...times), max: Math.max(...times), hasPlan: plan.length > 0 };
   }, [project, reports]);
 
-  if (loading) return <div className="text-secondary">Loading…</div>;
+  if (loading) return <div className="text-secondary">{t("Loading…")}</div>;
   if (loadError || !project)
     return (
       <div>
         <Link href="/implementation/projects" className="small">
-          ← Projects
+          {t("← Projects")}
         </Link>
-        <div className="alert alert-danger mt-3">{loadError || "Not found."}</div>
+        <div className="alert alert-danger mt-3">{loadError || t("Not found.")}</div>
       </div>
     );
 
@@ -140,7 +132,7 @@ export default function ProjectDetailPage() {
   return (
     <div>
       <Link href="/implementation/projects" className="small">
-        ← Projects
+        {t("← Projects")}
       </Link>
 
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mt-2 mb-3">
@@ -155,7 +147,7 @@ export default function ProjectDetailPage() {
         <div className="d-flex gap-2 align-items-center">
           <ScheduleBadge schedule={s} />
           <Link href="/appraisal/proposals" className="btn btn-sm btn-outline-secondary">
-            Proposal
+            {t("Proposal")}
           </Link>
         </div>
       </div>
@@ -176,36 +168,36 @@ export default function ProjectDetailPage() {
         <div className="col-md-4">
           <div className="card h-100">
             <div className="card-body">
-              <h2 className="h6">Progress</h2>
+              <h2 className="h6">{t("Progress")}</h2>
               <ProgressBar
-                label="Physical (latest report)"
+                label={t("Physical (latest report)")}
                 value={project.physical_progress}
                 marker={s.expected_progress}
-                markerLabel={`Expected by now: ${s.expected_progress}%`}
+                markerLabel={t("Expected by now: {expected_progress}%", { expected_progress: s.expected_progress })}
               />
               {s.expected_progress !== null && (
                 <p className="small text-secondary mb-2">
-                  The tick marks where a straight-line plan would be today ({s.expected_progress}%).
+                  {t("The mark shows where an even pace would be today: {n}%.", { n: s.expected_progress })}
                 </p>
               )}
-              <ProgressBar label="Financial (spent of allocated)" value={project.financial_progress} />
+              <ProgressBar label={t("Financial (spent of allocated)")} value={project.financial_progress} />
             </div>
           </div>
         </div>
         <div className="col-md-4">
           <div className="card h-100">
             <div className="card-body">
-              <h2 className="h6">Cost</h2>
+              <h2 className="h6">{t("Cost")}</h2>
               <dl className="row small mb-0">
-                <dt className="col-6 fw-normal text-secondary">Estimated</dt>
+                <dt className="col-6 fw-normal text-secondary">{t("Estimated")}</dt>
                 <dd className="col-6 text-end">{money(project.estimated_cost)}</dd>
-                <dt className="col-6 fw-normal text-secondary">Allocated</dt>
+                <dt className="col-6 fw-normal text-secondary">{t("Allocated")}</dt>
                 <dd className="col-6 text-end">{money(project.allocated)}</dd>
-                <dt className="col-6 fw-normal text-secondary">Spent (actual cost)</dt>
+                <dt className="col-6 fw-normal text-secondary">{t("Spent (actual cost)")}</dt>
                 <dd className="col-6 text-end fw-semibold">{money(project.spent)}</dd>
               </dl>
               <p className="small text-secondary mb-0 mt-2">
-                From budget allocations linked to this project and the expenditures recorded against them.
+                {t("From budget allocations linked to this project and the expenditures recorded against them.")}
               </p>
             </div>
           </div>
@@ -217,24 +209,24 @@ export default function ProjectDetailPage() {
 
       <div className="card mb-3">
         <div className="card-body">
-          <h2 className="h6 mb-1">Physical progress against plan</h2>
+          <h2 className="h6 mb-1">{t("Physical progress against plan")}</h2>
           {!chart ? (
-            <div className="text-secondary small">Add planned dates or a progress report to see the trend.</div>
+            <div className="text-secondary small">{t("Add planned dates or a progress report to see the trend.")}</div>
           ) : (
             <>
               <ul className="list-inline small text-secondary mb-2" aria-hidden="true">
                 <li className="list-inline-item me-3">
                   <svg width="22" height="8" className="me-1"><line x1="0" y1="4" x2="22" y2="4" stroke="var(--bs-primary)" strokeWidth="2" /></svg>
-                  Actual (field reports)
+                  {t("Actual (field reports)")}
                 </li>
                 {chart.hasPlan && (
                   <li className="list-inline-item">
                     <svg width="22" height="8" className="me-1"><line x1="0" y1="4" x2="22" y2="4" stroke="var(--bs-secondary-color)" strokeWidth="2" strokeDasharray="5 3" /></svg>
-                    Planned (straight line, start to end)
+                    {t("Planned (straight line, start to end)")}
                   </li>
                 )}
               </ul>
-              <figure className="mb-0" aria-label="Physical progress over time; the reports are listed below.">
+              <figure className="mb-0" aria-label={t("Physical progress over time; the reports are listed below.")}>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={chart.data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--bs-border-color-translucent)" />
@@ -244,7 +236,7 @@ export default function ProjectDetailPage() {
                       scale="time"
                       domain={[chart.min, chart.max]}
                       tickFormatter={(t: number) =>
-                        new Date(t).toLocaleDateString(undefined, { month: "short", year: "2-digit" })
+                        new Date(t).toLocaleDateString("en-GB", { month: "2-digit", year: "numeric" })
                       }
                       tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }}
                       tickLine={false}
@@ -261,13 +253,13 @@ export default function ProjectDetailPage() {
                     />
                     <Tooltip
                       labelFormatter={(_, payload) => payload?.[0]?.payload?.label ?? ""}
-                      formatter={(v, name) => [`${v}%`, name === "actual" ? "Actual" : "Planned"]}
+                      formatter={(v, name) => [`${v}%`, name === "actual" ? t("Actual") : t("Planned")]}
                       contentStyle={{ background: "var(--bs-body-bg)", borderColor: "var(--bs-border-color)", fontSize: 12 }}
                     />
                     <ReferenceLine
                       x={Date.now()}
                       stroke="var(--bs-border-color)"
-                      label={{ value: "Today", position: "insideTopRight", fontSize: 11, fill: "var(--bs-secondary-color)" }}
+                      label={{ value: t("Today"), position: "insideTopRight", fontSize: 11, fill: "var(--bs-secondary-color)" }}
                     />
                     {chart.hasPlan && (
                       <Line dataKey="planned" connectNulls stroke="var(--bs-secondary-color)" strokeWidth={2} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
@@ -314,6 +306,7 @@ function DatesCard({
   canEdit: boolean;
   onSaved: (message: string) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     planned_start: "",
@@ -348,9 +341,9 @@ function DatesCard({
       );
       await apiFetch(`/api/projects/${project.id}/`, { method: "PATCH", body: JSON.stringify(body) });
       setEditing(false);
-      await onSaved("Project dates saved.");
+      await onSaved(t("Project dates saved."));
     } catch (err) {
-      setError(errorText(err, "Could not save the dates."));
+      setError(errorText(err, t("Could not save the dates.")));
     } finally {
       setBusy(false);
     }
@@ -359,7 +352,7 @@ function DatesCard({
   const field = (key: keyof typeof form, label: string) => (
     <div className="col-6">
       <label className="form-label small mb-1" htmlFor={`d-${key}`}>
-        {label}
+        {t(label)}
       </label>
       <input
         id={`d-${key}`}
@@ -376,28 +369,28 @@ function DatesCard({
     <div className="card h-100">
       <div className="card-body">
         <div className="d-flex justify-content-between align-items-center">
-          <h2 className="h6 mb-2">Schedule</h2>
+          <h2 className="h6 mb-2">{t("Schedule")}</h2>
           {canEdit && !editing && (
             <button type="button" className="btn btn-sm btn-link p-0" onClick={start}>
-              Edit dates
+              {t("Edit dates")}
             </button>
           )}
         </div>
         {editing ? (
           <form className="row g-2" onSubmit={save}>
-            {field("planned_start", "Planned start")}
-            {field("planned_end", "Planned end")}
-            {field("actual_start", "Actual start")}
-            {field("actual_end", "Actual end")}
+            {field("planned_start", t("Planned start"))}
+            {field("planned_end", t("Planned end"))}
+            {field("actual_start", t("Actual start"))}
+            {field("actual_end", t("Actual end"))}
             <div className="col-12">
               <label className="form-label small mb-1" htmlFor="d-reason">
-                Reason for the change (optional)
+                {t("Reason for the change (optional)")}
               </label>
               <input
                 id="d-reason"
                 className="form-control form-control-sm"
                 maxLength={500}
-                placeholder="e.g. Extension approved after rainy season"
+                placeholder={t("e.g. Extension approved after rainy season")}
                 value={form.reason}
                 onChange={(e) => setForm({ ...form, reason: e.target.value })}
               />
@@ -405,29 +398,29 @@ function DatesCard({
             {error && <div className="col-12 text-danger small" role="alert">{error}</div>}
             <div className="col-12 d-flex gap-2">
               <button className="btn btn-sm btn-primary" disabled={busy}>
-                Save
+                {t("Save")}
               </button>
               <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setEditing(false)}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </form>
         ) : (
           <dl className="row small mb-0">
-            <dt className="col-5 fw-normal text-secondary">Planned</dt>
+            <dt className="col-5 fw-normal text-secondary">{t("Planned")}</dt>
             <dd className="col-7">
               {day(project.planned_start)} → {day(project.planned_end)}
             </dd>
-            <dt className="col-5 fw-normal text-secondary">Actual</dt>
+            <dt className="col-5 fw-normal text-secondary">{t("Actual")}</dt>
             <dd className="col-7">
-              {day(project.actual_start)} → {project.actual_end ? day(project.actual_end) : "ongoing"}
+              {day(project.actual_start)} → {project.actual_end ? day(project.actual_end) : t("ongoing")}
             </dd>
-            <dt className="col-5 fw-normal text-secondary">Status</dt>
+            <dt className="col-5 fw-normal text-secondary">{t("Status")}</dt>
             <dd className="col-7">
               <ScheduleBadge schedule={s} />
               {s.overdue_milestones > 0 && (
                 <span className="d-block text-secondary mt-1">
-                  {s.overdue_milestones} overdue milestone{s.overdue_milestones === 1 ? "" : "s"}
+                  {t("Overdue milestones: {n}", { n: s.overdue_milestones })}
                 </span>
               )}
             </dd>
@@ -456,6 +449,7 @@ function MilestonesCard({
   canDelete: boolean;
   onChanged: (message: string) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [stage, setStage] = useState("");
@@ -475,9 +469,9 @@ function MilestonesCard({
       setAdding(false);
       setTitle("");
       setDue("");
-      await onChanged(`Milestone "${title}" added.`);
+      await onChanged(t("Milestone \"{title}\" added.", { title }));
     } catch (err) {
-      setError(errorText(err, "Could not add the milestone."));
+      setError(errorText(err, t("Could not add the milestone.")));
     } finally {
       setBusy(false);
     }
@@ -489,26 +483,26 @@ function MilestonesCard({
         method: "PATCH",
         body: JSON.stringify({ completed_on: todayIso() }),
       });
-      await onChanged(`Milestone "${m.title}" marked complete today.`);
+      await onChanged(t("Milestone \"{title}\" marked complete today.", { title: m.title }));
     } catch (err) {
-      setError(errorText(err, "Could not update the milestone."));
+      setError(errorText(err, t("Could not update the milestone.")));
     }
   }
 
   async function remove(m: Milestone) {
-    if (!window.confirm(`Delete the milestone "${m.title}"?`)) return;
+    if (!window.confirm(t("Delete the milestone \"{title}\"?", { title: m.title }))) return;
     try {
       await apiFetch(`/api/project-milestones/${m.id}/`, { method: "DELETE" });
-      await onChanged(`Milestone "${m.title}" deleted.`);
+      await onChanged(t("Milestone \"{title}\" deleted.", { title: m.title }));
     } catch (err) {
-      setError(errorText(err, "Could not delete the milestone."));
+      setError(errorText(err, t("Could not delete the milestone.")));
     }
   }
 
   return (
     <div className="card mb-3">
       <div className="card-header bg-transparent d-flex justify-content-between align-items-center">
-        <h2 className="h6 mb-0">Milestones</h2>
+        <h2 className="h6 mb-0">{t("Milestones")}</h2>
         {canCreate && (
           <button
             type="button"
@@ -520,7 +514,7 @@ function MilestonesCard({
               setError("");
             }}
           >
-            {adding ? "Cancel" : "Add milestone"}
+            {adding ? t("Cancel") : t("Add milestone")}
           </button>
         )}
       </div>
@@ -528,50 +522,50 @@ function MilestonesCard({
         <form className="card-body border-bottom row g-2 align-items-end" onSubmit={add}>
           <div className="col-md-5">
             <label className="form-label small mb-1" htmlFor="m-title">
-              Milestone
+              {t("Milestone")}
             </label>
             <input id="m-title" required maxLength={255} className="form-control form-control-sm" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="col-md-3">
             <label className="form-label small mb-1" htmlFor="m-stage">
-              Stage
+              {t("Stage")}
             </label>
             <select id="m-stage" className="form-select form-select-sm" value={stage} onChange={(e) => setStage(e.target.value)}>
               <option value="">—</option>
               {STAGES.map((st) => (
                 <option key={st.code} value={st.code}>
-                  {st.label}
+                  {t(st.label)}
                 </option>
               ))}
             </select>
           </div>
           <div className="col-md-2">
             <label className="form-label small mb-1" htmlFor="m-due">
-              Due
+              {t("Due")}
             </label>
             <input id="m-due" type="date" required className="form-control form-control-sm" value={due} onChange={(e) => setDue(e.target.value)} />
           </div>
           <div className="col-md-2">
             <button className="btn btn-sm btn-primary w-100" disabled={busy}>
-              Add
+              {t("Add")}
             </button>
           </div>
         </form>
       )}
       {error && <div className="card-body py-2 text-danger small" role="alert">{error}</div>}
       {milestones.length === 0 ? (
-        <div className="card-body text-secondary small">No milestones yet.</div>
+        <div className="card-body text-secondary small">{t("No milestones yet.")}</div>
       ) : (
         <div className="table-responsive">
           <table className="table align-middle mb-0">
             <thead>
               <tr>
-                <th scope="col">Milestone</th>
-                <th scope="col">Stage</th>
-                <th scope="col">Due</th>
-                <th scope="col">Status</th>
+                <th scope="col">{t("Milestone")}</th>
+                <th scope="col">{t("Stage")}</th>
+                <th scope="col">{t("Due")}</th>
+                <th scope="col">{t("Status")}</th>
                 <th scope="col" className="text-end">
-                  <span className="visually-hidden">Actions</span>
+                  <span className="visually-hidden">{t("Actions")}</span>
                 </th>
               </tr>
             </thead>
@@ -579,36 +573,36 @@ function MilestonesCard({
               {milestones.map((m) => (
                 <tr key={m.id}>
                   <td>{m.title}</td>
-                  <td className="text-secondary">{m.stage_display || "—"}</td>
+                  <td className="text-secondary">{t(m.stage_display || "—")}</td>
                   <td className="text-nowrap">{day(m.due_date)}</td>
                   <td className="small">
                     {m.completed_on ? (
                       <span className={m.completed_late ? "text-warning-emphasis" : "text-success-emphasis"}>
                         <i className={`bi ${m.completed_late ? "bi-check-circle" : "bi-check-circle-fill"} me-1`} aria-hidden="true" />
-                        Done {day(m.completed_on)}
+                        {t("Done")} {day(m.completed_on)}
                         {m.completed_late ? " (late)" : ""}
                       </span>
                     ) : m.overdue ? (
                       <span className="text-danger-emphasis">
                         <i className="bi bi-x-octagon-fill me-1" aria-hidden="true" />
-                        Overdue
+                        {t("Overdue")}
                       </span>
                     ) : (
                       <span className="text-secondary">
                         <i className="bi bi-circle me-1" aria-hidden="true" />
-                        Upcoming
+                        {t("Upcoming")}
                       </span>
                     )}
                   </td>
                   <td className="text-end text-nowrap">
                     {canEdit && !m.completed_on && (
                       <button type="button" className="btn btn-sm btn-link" onClick={() => complete(m)}>
-                        Mark complete
+                        {t("Mark complete")}
                       </button>
                     )}
                     {canDelete && (
                       <button type="button" className="btn btn-sm btn-link text-danger" onClick={() => remove(m)}>
-                        Delete
+                        {t("Delete")}
                       </button>
                     )}
                   </td>
@@ -636,6 +630,7 @@ function ReportsCard({
   canDelete: boolean;
   onChanged: (message: string) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ report_date: "", stage: "", physical_progress: "", summary: "", issues: "" });
   const [error, setError] = useState("");
@@ -663,31 +658,31 @@ function ReportsCard({
         body: JSON.stringify({ ...form, project: project.id, physical_progress: Number(form.physical_progress) }),
       });
       setAdding(false);
-      await onChanged("Progress report added. Stage and physical progress follow the latest report.");
+      await onChanged(t("Progress report added. Stage and physical progress follow the latest report."));
     } catch (err) {
-      setError(errorText(err, "Could not add the report."));
+      setError(errorText(err, t("Could not add the report.")));
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(r: ProgressReport) {
-    if (!window.confirm(`Delete the report of ${day(r.report_date)}?`)) return;
+    if (!window.confirm(t("Delete the report of {a}?", { a: day(r.report_date) }))) return;
     try {
       await apiFetch(`/api/progress-reports/${r.id}/`, { method: "DELETE" });
-      await onChanged("Report deleted. Stage and progress now follow the previous report.");
+      await onChanged(t("Report deleted. Stage and progress now follow the previous report."));
     } catch (err) {
-      setError(errorText(err, "Could not delete the report."));
+      setError(errorText(err, t("Could not delete the report.")));
     }
   }
 
   return (
     <div className="card mb-3">
       <div className="card-header bg-transparent d-flex justify-content-between align-items-center">
-        <h2 className="h6 mb-0">Progress reports</h2>
+        <h2 className="h6 mb-0">{t("Progress reports")}</h2>
         {canCreate && (
           <button type="button" className="btn btn-sm btn-outline-primary" aria-expanded={adding} onClick={open}>
-            {adding ? "Cancel" : "Add report"}
+            {adding ? t("Cancel") : t("Add report")}
           </button>
         )}
       </div>
@@ -695,51 +690,51 @@ function ReportsCard({
         <form className="card-body border-bottom row g-2" onSubmit={add}>
           <div className="col-md-3">
             <label className="form-label small mb-1" htmlFor="r-date">
-              Report date
+              {t("Report date")}
             </label>
             <input id="r-date" type="date" required max={todayIso()} className="form-control form-control-sm" value={form.report_date} onChange={(e) => setForm({ ...form, report_date: e.target.value })} />
           </div>
           <div className="col-md-3">
             <label className="form-label small mb-1" htmlFor="r-stage">
-              Stage
+              {t("Stage")}
             </label>
             <select id="r-stage" required className="form-select form-select-sm" value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value })}>
               {STAGES.map((st) => (
                 <option key={st.code} value={st.code}>
-                  {st.label}
+                  {t(st.label)}
                 </option>
               ))}
             </select>
           </div>
           <div className="col-md-2">
             <label className="form-label small mb-1" htmlFor="r-pct">
-              Physical progress %
+              {t("Physical progress %")}
             </label>
             <input id="r-pct" type="number" min={0} max={100} required className="form-control form-control-sm" value={form.physical_progress} onChange={(e) => setForm({ ...form, physical_progress: e.target.value })} />
           </div>
           <div className="col-12">
             <label className="form-label small mb-1" htmlFor="r-summary">
-              What happened
+              {t("What happened")}
             </label>
             <textarea id="r-summary" required rows={2} className="form-control form-control-sm" value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} />
           </div>
           <div className="col-12">
             <label className="form-label small mb-1" htmlFor="r-issues">
-              Issues, risks and causes of delay (optional)
+              {t("Issues, risks and causes of delay (optional)")}
             </label>
             <textarea id="r-issues" rows={2} className="form-control form-control-sm" value={form.issues} onChange={(e) => setForm({ ...form, issues: e.target.value })} />
           </div>
           {error && <div className="col-12 text-danger small" role="alert">{error}</div>}
           <div className="col-12">
             <button className="btn btn-sm btn-primary" disabled={busy}>
-              Save report
+              {t("Save report")}
             </button>
           </div>
         </form>
       )}
       {!adding && error && <div className="card-body py-2 text-danger small" role="alert">{error}</div>}
       {reports.length === 0 ? (
-        <div className="card-body text-secondary small">No progress reports yet.</div>
+        <div className="card-body text-secondary small">{t("No progress reports yet.")}</div>
       ) : (
         <ol className="list-group list-group-flush">
           {reports.map((r) => (
@@ -749,12 +744,12 @@ function ReportsCard({
                   <span className="fw-semibold">{day(r.report_date)}</span>
                   <span className="text-secondary">
                     {" "}
-                    · {r.stage_display} · {r.physical_progress}% · by {r.recorded_by_name ?? "system"}
+                    · {t(r.stage_display)} · {r.physical_progress}% · {r.recorded_by_name ?? "—"}
                   </span>
                 </div>
                 {canDelete && (
                   <button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={() => remove(r)}>
-                    Delete
+                    {t("Delete")}
                   </button>
                 )}
               </div>
@@ -785,6 +780,7 @@ function EvidenceCard({
   canUpload: boolean;
   onChanged: (message: string) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("evidence");
   const [file, setFile] = useState<File | null>(null);
@@ -808,9 +804,9 @@ function EvidenceCard({
       setTitle("");
       setFile(null);
       (e.target as HTMLFormElement).reset();
-      await onChanged("Document attached to the project.");
+      await onChanged(t("Document attached to the project."));
     } catch (err) {
-      setError(errorText(err, "Could not upload the file."));
+      setError(errorText(err, t("Could not upload the file.")));
     } finally {
       setBusy(false);
     }
@@ -819,43 +815,43 @@ function EvidenceCard({
   return (
     <div className="card">
       <div className="card-header bg-transparent">
-        <h2 className="h6 mb-0">Evidence and field documents</h2>
+        <h2 className="h6 mb-0">{t("Evidence and field documents")}</h2>
       </div>
       {canUpload && (
         <form className="card-body border-bottom row g-2 align-items-end" onSubmit={upload}>
           <div className="col-md-4">
             <label className="form-label small mb-1" htmlFor="e-file">
-              File (photo, report, contract)
+              {t("File (photo, report, contract)")}
             </label>
             <input id="e-file" type="file" required className="form-control form-control-sm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </div>
           <div className="col-md-4">
             <label className="form-label small mb-1" htmlFor="e-title">
-              Title
+              {t("Title")}
             </label>
-            <input id="e-title" className="form-control form-control-sm" placeholder="Defaults to the file name" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input id="e-title" className="form-control form-control-sm" placeholder={t("Defaults to the file name")} value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="col-md-2">
             <label className="form-label small mb-1" htmlFor="e-cat">
-              Type
+              {t("Type")}
             </label>
             <select id="e-cat" className="form-select form-select-sm" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="evidence">Evidence</option>
-              <option value="report">Report</option>
-              <option value="contract">Contract</option>
-              <option value="other">Other</option>
+              <option value="evidence">{t("Evidence")}</option>
+              <option value="report">{t("Report")}</option>
+              <option value="contract">{t("Contract")}</option>
+              <option value="other">{t("Other")}</option>
             </select>
           </div>
           <div className="col-md-2">
             <button className="btn btn-sm btn-primary w-100" disabled={busy || !file}>
-              Upload
+              {t("Upload")}
             </button>
           </div>
           {error && <div className="col-12 text-danger small" role="alert">{error}</div>}
         </form>
       )}
       {docs.length === 0 ? (
-        <div className="card-body text-secondary small">No documents attached.</div>
+        <div className="card-body text-secondary small">{t("No documents attached.")}</div>
       ) : (
         <ul className="list-group list-group-flush">
           {docs.map((d) => (
@@ -863,10 +859,10 @@ function EvidenceCard({
               <span>
                 <i className="bi bi-paperclip me-1" aria-hidden="true" />
                 {d.title}
-                <span className="text-secondary"> · {d.category_display} · {day(d.created_at.slice(0, 10))}</span>
+                <span className="text-secondary"> · {t(d.category_display)} · {day(d.created_at.slice(0, 10))}</span>
               </span>
               <a href={d.download_url} className="btn btn-sm btn-link">
-                Download
+                {t("Download")}
               </a>
             </li>
           ))}

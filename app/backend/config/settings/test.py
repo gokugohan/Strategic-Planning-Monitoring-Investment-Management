@@ -18,7 +18,7 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Disable throttling in tests so rate limits don't interfere with API assertions.
 REST_FRAMEWORK = {
-    **REST_FRAMEWORK,  # inherit all base settings
+    **REST_FRAMEWORK,  # inherit all base settings  # noqa: F405
     "DEFAULT_THROTTLE_CLASSES": [],
     "DEFAULT_THROTTLE_RATES": {
         "user": None, "portal_settings": None, "sign_in": None, "failed_sign_in": None,

@@ -1,12 +1,16 @@
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from django.db.models import Max, Q
 from django.http import FileResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
+from apps.common.models import AuditLog
+from apps.common.signals import record_event
 from apps.rbac.matrix import CREATE
 from apps.rbac.permissions import ScopedModelViewSet, assert_can_write_ministry
 
@@ -88,16 +92,19 @@ class DocumentViewSet(ScopedModelViewSet):
         upload_ser = DocumentVersionUploadSerializer(data=request.data)
         upload_ser.is_valid(raise_exception=True)
         upload = upload_ser.validated_data["file"]
-        next_version = (document.versions.aggregate(m=Max("version"))["m"] or 0) + 1
-        DocumentVersion.objects.create(
-            document=document,
-            version=next_version,
-            file=upload,
-            original_filename=upload.name,
-            content_type=getattr(upload, "content_type", "") or "",
-            size=upload.size,
-            uploaded_by=request.user,
-        )
+        with transaction.atomic():
+            # Locked, so two people uploading at once get different numbers.
+            Document.objects.select_for_update().get(pk=document.pk)
+            last = DocumentVersion.all_objects.filter(document=document).aggregate(m=Max("version"))
+            DocumentVersion.objects.create(
+                document=document,
+                version=(last["m"] or 0) + 1,
+                file=upload,
+                original_filename=upload.name,
+                content_type=getattr(upload, "content_type", "") or "",
+                size=upload.size,
+                uploaded_by=request.user,
+            )
         # Re-fetch so the prefetched 'versions' cache reflects the new version.
         document = self.get_queryset().get(pk=document.pk)
         return Response(DocumentSerializer(document, context={"request": request}).data, status=201)
@@ -107,11 +114,20 @@ class DocumentViewSet(ScopedModelViewSet):
         document = self.get_object()
         version_num = request.query_params.get("version")
         if version_num:
+            if not version_num.isdigit():
+                raise ValidationError({"version": ["Use a version number."]})
             version = document.versions.filter(version=version_num).first()
         else:
             version = document.latest_version
         if not version:
             return Response({"detail": "No file available."}, status=404)
+        record_event(
+            AuditLog.Action.DOWNLOAD,
+            document._meta.label,
+            document.pk,
+            {"title": document.title, "version": version.version},
+            actor=request.user,
+        )
         return FileResponse(
             version.file.open("rb"),
             as_attachment=True,

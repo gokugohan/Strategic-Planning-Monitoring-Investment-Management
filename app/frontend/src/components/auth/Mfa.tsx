@@ -122,6 +122,7 @@ export function MfaCodeForm({
 
 /** QR code drawn in the browser: the secret is never sent to an outside QR service. */
 function QrImage({ text }: { text: string }) {
+  const { t } = useI18n();
   const src = useMemo(() => {
     const qr = qrcode(0, "M");
     qr.addData(text);
@@ -129,7 +130,7 @@ function QrImage({ text }: { text: string }) {
     return qr.createDataURL(5, 4);
   }, [text]);
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="QR code for your authenticator app" width={200} height={200} />;
+  return <img src={src} alt={t("QR code for your authenticator app")} width={200} height={200} />;
 }
 
 /** Enrolment: show the QR + manual key, then confirm with a code. */
@@ -183,7 +184,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
   const text = codes.join("\n");
 
   function download() {
-    const blob = new Blob([`SPIMIS recovery codes\n\n${text}\n`], { type: "text/plain" });
+    const blob = new Blob([`${t("SPIMIS recovery codes")}\n\n${text}\n`], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

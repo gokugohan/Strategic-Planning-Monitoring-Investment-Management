@@ -1,8 +1,10 @@
 from rest_framework import serializers
 
+from apps.common.fields import TARGET_YEAR
 from apps.indicators.disaggregation import category_choices, match_category
+from apps.portal.models import SystemSettings
 
-from .models import IndicatorValue
+from .models import IndicatorValue, ReviewStatus
 
 
 class IndicatorValueSerializer(serializers.ModelSerializer):
@@ -31,8 +33,20 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
             "client_uuid",
             "recorded_by",
             "created_at",
+            "status",
+            "review_comment",
+            "reviewed_at",
         ]
-        read_only_fields = ["source", "client_uuid", "recorded_by", "created_at"]
+        read_only_fields = [
+            "source",
+            "client_uuid",
+            "recorded_by",
+            "created_at",
+            "status",
+            "review_comment",
+            "reviewed_at",
+        ]
+        extra_kwargs = {"period_year": TARGET_YEAR}
         # Duplicate prevention is handled explicitly in validate() because the
         # model unique_together includes a nullable period_quarter (NULLs are
         # distinct in Postgres, so neither the DB constraint nor DRF's auto
@@ -43,6 +57,27 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
     # disaggregation; only the number itself may be corrected (with a reason).
     # A value recorded against the wrong period is deleted and re-entered.
     IMMUTABLE_ON_UPDATE = ("indicator", "period_year", "period_quarter", "dimension", "category")
+
+    def create(self, validated_data):
+        return super().create(
+            {
+                **validated_data,
+                "status": self._first_status(),
+                "submitted_by": validated_data.get("recorded_by"),
+            }
+        )
+
+    def update(self, instance, validated_data):
+        """A corrected value has to be reviewed again, whoever corrected it."""
+        cleared = {"reviewed_by": None, "reviewed_at": None, "review_comment": ""}
+        return super().update(
+            instance, {**validated_data, **cleared, "status": self._first_status()}
+        )
+
+    @staticmethod
+    def _first_status():
+        review = SystemSettings.load().review_indicator_data
+        return ReviewStatus.PENDING if review else ReviewStatus.APPROVED
 
     def validate_period_quarter(self, value):
         if value is not None and not (1 <= value <= 4):

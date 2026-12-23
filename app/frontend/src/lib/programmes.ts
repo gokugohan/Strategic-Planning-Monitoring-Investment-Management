@@ -1,6 +1,7 @@
 /* Types and formatting for the Government Programmes dashboard. */
 
 import { ApiError } from "./api";
+import { serverText } from "./i18n";
 
 export interface Money {
   budget: string;
@@ -118,6 +119,7 @@ export function errorText(err: unknown, fallback: string): string {
     const text = Object.values(err.data as Record<string, unknown>)
       .flat()
       .filter((p) => typeof p === "string")
+      .map((p) => serverText(p))
       .join(" ");
     if (text) return text;
   }

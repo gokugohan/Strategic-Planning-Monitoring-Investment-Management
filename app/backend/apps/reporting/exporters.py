@@ -7,7 +7,10 @@ from decimal import Decimal
 from django.http import HttpResponse, JsonResponse
 
 from .reports import ReportDef
+from .words import say
 
+# Columns whose values are fixed words, not text entered by users.
+CODED = {"status", "framework", "dimension", "category_label"}
 FORMATS = ["csv", "json", "xlsx", "pdf"]
 
 
@@ -56,6 +59,7 @@ def export_report(
                 "rows": _jsonable(rows),
             },
         )
+    rows = [{k: say(v) if k in CODED else v for k, v in row.items()} for row in rows]
     if fmt == "csv":
         return _csv(report, rows)
     if fmt == "xlsx":
@@ -83,7 +87,7 @@ def _maybe_num(v):
 def _csv(report: ReportDef, rows: list[dict]) -> HttpResponse:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(report.column_labels)
+    writer.writerow([say(label) for label in report.column_labels])
     for row in rows:
         writer.writerow([_sanitize_csv_cell(row.get(k)) for k in report.column_keys])
     # The byte-order mark lets Excel read accented names (Liquiçá) correctly.
@@ -97,8 +101,8 @@ def _xlsx(report: ReportDef, rows: list[dict]) -> HttpResponse:
 
     wb = Workbook()
     ws = wb.active
-    ws.title = report.name[:31]
-    ws.append(report.column_labels)
+    ws.title = say(report.name)[:31]
+    ws.append([say(label) for label in report.column_labels])
     for row in rows:
         ws.append([_xlsx_cell(row.get(k)) for k in report.column_keys])
     buffer = io.BytesIO()
@@ -126,21 +130,21 @@ def _pdf(report: ReportDef, rows: list[dict], user, subtitle) -> HttpResponse:
     }
     cells = [[_pdf_cell(r.get(k)) for k in report.column_keys] for r in rows]
     story = [
-        para(report.name, "title"),
-        para(sentence(subtitle) if subtitle else report.description, "muted"),
+        para(say(report.name), "title"),
+        para(sentence(subtitle) if subtitle else say(report.description), "muted"),
         Spacer(1, 8),
         (
             table(
                 report.column_labels,
                 cells,
-                fit_widths(report.column_labels, cells, landscape(A4)[0] - 36 * mm),
+                fit_widths([say(label) for label in report.column_labels], cells, landscape(A4)[0] - 36 * mm),
                 right=numeric,
             )
             if rows
-            else para("No data matches these filters.")
+            else para(say("No data matches these filters."))
         ),
     ]
-    content, filename = build(report.name, user, story, f"{report.key}.pdf", wide=True)
+    content, filename = build(say(report.name), user, story, f"{report.key}.pdf", wide=True)
     return pdf_response(content, filename)
 
 

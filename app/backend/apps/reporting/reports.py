@@ -11,7 +11,13 @@ from django.db.models import Q, Sum
 from apps.budget.models import BudgetAllocation
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
-from apps.indicators.progress import indicator_summary, latest_total, period_label, progress_pct
+from apps.indicators.progress import (
+    counted,
+    indicator_summary,
+    latest_total,
+    period_label,
+    progress_pct,
+)
 from apps.planning.models import StrategicGoal
 from apps.proposals.models import ProjectProposal
 from apps.rbac.permissions import scope_queryset_to_user
@@ -84,11 +90,11 @@ def _indicators_progress(user, filters):
 
 
 def _indicator_values(user, filters):
-    """Every recorded value, one row each, for analysis in other tools."""
+    """Every approved value, one row each, for analysis in other tools."""
     labels = {}
     rows = []
     for ind in _indicators(user, filters):
-        values = as_of(ind.values.all(), filters)
+        values = as_of(counted(ind.values.all()), filters)
         if ind.frequency == Frequency.ANNUAL:
             values = [v for v in values if v.period_quarter is None]
         for v in sorted(
@@ -226,7 +232,7 @@ REPORTS: dict[str, ReportDef] = {
         ReportDef(
             key="indicator-values",
             name="Indicator Values",
-            description="Every recorded value, including breakdowns, one row each.",
+            description="Every approved value, including breakdowns, one row each.",
             columns=[
                 ("indicator_code", "Indicator code"),
                 ("indicator", "Indicator"),
