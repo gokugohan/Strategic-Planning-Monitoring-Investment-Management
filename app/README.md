@@ -59,9 +59,9 @@ npm run dev
 **Frontend Application:**
 - **URL:** `http://localhost:3000`
 
-### 🔑 Default Credentials
+### 🔑 Demo account (development only)
 
-The `seed_demo` command generates a default administrator account. You can log in via the frontend with:
+`seed_demo` creates demo accounts with a known password. It refuses to run in production. Sign in with:
 - **Email:** `admin@spimis.tl`
 - **Password:** `password`
 
@@ -72,19 +72,34 @@ The `seed_demo` command generates a default administrator account. You can log i
 * **Self-approval is blocked:** whoever created or submitted a proposal cannot review, approve or reject it, whatever roles they hold (super administrators included). In a custom workflow, tick *maker allowed* only on the author's own steps.
 * **Reasons are required:** requesting a revision or rejecting a proposal needs a comment, which the author receives in the notification. In a custom workflow, tick *comment required* on such steps.
 * **Submitted proposals are locked:** they cannot be edited, moved on the map or deleted by anyone until a reviewer requests a revision. Approved and rejected proposals stay locked; implementation dates and progress are recorded under Projects.
+* **Indicator values** entered by one person count only after another person approves them (*Data review*). Turn this off under Portal Settings.
+* **Budget limits are hard:** allocations cannot exceed the ministry's ceiling for the year, and expenses cannot exceed the allocation.
 * **Rate limits (per network address):** 120 sign-in requests a minute, 100 failed sign-ins an hour, 600 portal-settings requests a minute. An office can share one address; change them with `SIGN_IN_RATE`, `FAILED_SIGN_IN_RATE` and `PORTAL_SETTINGS_RATE`.
 * **`TRUSTED_PROXY_COUNT`:** the number of reverse proxies in front of the backend (default 1 with the production settings). If it is wrong, everyone shares one address or addresses can be faked.
 * **Django console (`/console/`):** same account lock, limits and two-factor code as the main sign-in page. Administrators who must use two-factor authentication set it up on the main page first.
 * **Before going live:** `DJANGO_SETTINGS_MODULE=config.settings.prod`, HTTPS, a new random `DJANGO_SECRET_KEY`, `MFA_REQUIRED_FOR_ADMINS=true`, and no demo accounts.
 
-## 🛠️ Status & Features
+## 🧪 Checks
 
-Currently implementing **Phase 1, Iteration 1** of the SPIMIS roadmap. 
+`.github/workflows/checks.yml` runs these on every push. Before pushing, from `app/infra`:
 
-Recent features include:
-- Soft Deletion and Data Recovery (Recycle Bin).
-- Immutable Audit Logging capturing all changes, actor IPs, and events.
-- Dependent data cascade warnings on deletion.
-- Enhanced user interface aesthetics for monitoring and dashboard tables.
+```bash
+docker compose exec backend ruff check .
+docker compose exec backend python manage.py makemigrations --check --dry-run
+docker compose exec backend python manage.py spectacular --validate --fail-on-warn --file /dev/null
+docker compose exec backend python -m pytest
+```
 
-See `../SPIMIS-Unified-Spec.md` for the complete roadmap.
+and from `app/frontend`:
+
+```bash
+npm run typecheck
+npm run check:texts   # every text in English, Portuguese and Tetum
+npm run build
+```
+
+New texts go in `frontend/src/lib/text/`, with all three languages.
+
+## 📚 Guides
+
+Users, administrators, operations and personal data: [`docs/`](./docs).
