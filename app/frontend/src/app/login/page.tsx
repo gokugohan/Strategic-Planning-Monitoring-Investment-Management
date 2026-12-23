@@ -93,7 +93,6 @@ export default function LoginPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.flag} aria-hidden="true" />
       <div className={styles.banner}>
         <div className="container-fluid px-3 px-lg-4 py-1 d-flex flex-wrap align-items-center gap-2">
           <i className="bi bi-bank2" aria-hidden="true" />
