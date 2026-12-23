@@ -126,6 +126,9 @@ def perform_transition(
         raise TransitionError(
             "You created or submitted this record, so another person must review it."
         )
+    comment = (comment or "").strip()
+    if transition.comment_required and not comment:
+        raise TransitionError("Please write a comment so the author knows the reason.")
 
     from_state = instance.current_state
     instance.current_state = transition.target_state

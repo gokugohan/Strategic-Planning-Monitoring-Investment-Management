@@ -110,6 +110,8 @@ const messages: Record<Locale, Dict> = {
     "proposals.saved": "Changes saved. The proposal has not been sent to the reviewers yet.",
     "proposals.reviewerComment": "A reviewer requested a revision",
     "proposals.noComment": "No comment was given. Ask the reviewer what to change.",
+    "proposals.reason": "Reason",
+    "proposals.reasonHelp": "Required. The author will see this comment.",
     "proposals.otherReviewer": "You created or submitted this proposal. Another person must review it.",
     "budget.title": "Budget Allocations",
     "budget.new": "New allocation",
