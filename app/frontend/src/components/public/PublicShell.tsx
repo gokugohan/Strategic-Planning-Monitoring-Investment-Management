@@ -26,6 +26,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
               <span className="small text-secondary">{settings.institution}</span>
             </span>
           </Link>
+          <nav aria-label={t("openData")} className="d-flex gap-3">
+            <Link href="/public" className="text-body">{t("indicators")}</Link>
+            <Link href="/public/projects" className="text-body">{t("projects")}</Link>
+          </nav>
           <label className="visually-hidden" htmlFor="public-language">
             {t("language")}
           </label>

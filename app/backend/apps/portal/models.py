@@ -1,4 +1,5 @@
 from django.core.cache import cache
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.common.models import TimeStampedModel
@@ -28,6 +29,11 @@ class SystemSettings(TimeStampedModel):
     review_indicator_data = models.BooleanField(
         default=True,
         help_text="Indicator values count only after a second person has approved them.",
+    )
+    small_group_threshold = models.PositiveSmallIntegerField(
+        default=5,
+        validators=[MinValueValidator(3), MaxValueValidator(100)],
+        help_text="Public data hides numbers of people below this (reporting/small_groups.py).",
     )
     
     class Meta:

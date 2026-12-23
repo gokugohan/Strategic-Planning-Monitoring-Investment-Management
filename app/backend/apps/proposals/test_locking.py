@@ -28,7 +28,7 @@ def people(make_user):
 def who(people, code):
     if code in ("submit", "resubmit"):
         return people["author"]
-    return people["approver"] if code == "financial_pass" else people["reviewer"]
+    return people["approver"] if code in ("financial_pass", "final_approve") else people["reviewer"]
 
 
 def attempts(api_client, user, pid):
@@ -50,9 +50,10 @@ def attempts(api_client, user, pid):
         IN_TECHNICAL,
         IN_FINANCIAL,
         [*IN_FINANCIAL, "financial_pass"],
+        [*IN_FINANCIAL, "financial_pass", "final_approve"],
         [*SUBMITTED, "reject_submitted"],
     ],
-    ids=["submitted", "technical", "financial", "approved", "rejected"],
+    ids=["submitted", "technical", "financial", "final", "approved", "rejected"],
 )
 def test_locked_for_everyone(api_client, people, step, moves):
     pid = create(api_client, people["author"])

@@ -15,7 +15,7 @@ import { fmt, usePublicText, type PublicIndicatorDetail } from "@/lib/publicText
 export default function PublicIndicatorPage() {
   const { code } = useParams<{ code: string }>();
   const t = usePublicText();
-  const { locale } = useI18n();
+  const { locale, t: phrase } = useI18n();
   const [data, setData] = useState<PublicIndicatorDetail | null>(null);
   const [error, setError] = useState<"missing" | "failed" | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
@@ -56,6 +56,7 @@ export default function PublicIndicatorPage() {
     [t("sector"), data.sector],
     [t("framework"), data.framework && data.goal ? `${data.framework}: ${data.goal}` : data.framework],
     [t("formula"), data.formula || null],
+    [t("yearlyTargets"), data.yearly_targets && `${data.yearly_targets}; ${data.final_target_year ?? ""}: ${fmt(data.final_target, locale)}`],
   ];
 
   return (
@@ -65,7 +66,7 @@ export default function PublicIndicatorPage() {
         <div>
           <h1 className="h3 fw-semibold mb-1">{data.name}</h1>
           <div className="small text-secondary">
-            {data.code} · {data.unit} · {data.frequency} · {data.direction}
+            {data.code} · {data.unit} · {phrase(data.frequency)} · {phrase(data.direction)}
           </div>
         </div>
         <a className="btn btn-sm btn-outline-secondary" href={`${API_BASE}/api/open-data/values/?fmt=csv&indicator=${encodeURIComponent(data.code)}`}>
@@ -118,7 +119,7 @@ export default function PublicIndicatorPage() {
                 {data.series.length > 1 && <ExportButtons target={chartRef} title={`${data.code}`} formats={["png", "jpg"]} label={t("chart")} />}
               </div>
               {data.series.length === 0 ? (
-                <p className="small text-secondary mb-0">{t("status.no_data")}</p>
+                <p className="small text-secondary mb-0">{t(data.totals_hidden ? "totalsHidden" : "status.no_data")}</p>
               ) : (
                 <figure className="mb-0" aria-label={`${t("trend")}: ${data.series.map((p) => `${p.period} ${p.value}`).join(", ")}`}>
                   <ResponsiveContainer width="100%" height={260}>
@@ -178,7 +179,7 @@ export default function PublicIndicatorPage() {
             <div className="card">
               <div className="card-body">
                 <h2 className="h6">
-                  {t("breakdown")}: {b.label} <span className="fw-normal text-secondary">({b.period})</span>
+                  {t("breakdown")}: {phrase(b.label)} <span className="fw-normal text-secondary">({b.period})</span>
                 </h2>
                 <table className="table table-sm small mb-0">
                   <thead>
@@ -191,7 +192,7 @@ export default function PublicIndicatorPage() {
                     {b.rows.map((r) => (
                       <tr key={r.category}>
                         <td>{r.category}</td>
-                        <td className="text-end">{fmt(r.value, locale)}</td>
+                        <td className="text-end">{r.value === null ? <span className="text-secondary">{t("hidden")}</span> : fmt(r.value, locale)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -204,6 +205,7 @@ export default function PublicIndicatorPage() {
 
       <p className="small text-secondary mt-4 mb-0">
         <strong>{t("methodTitle")}.</strong> {t("method")} {t("checked")}
+        {(data.totals_hidden || data.breakdowns.some((b) => b.rows.some((r) => r.value === null))) && ` ${t("hiddenNote").replace("{n}", String(data.small_group_threshold))}`}
       </p>
     </div>
   );

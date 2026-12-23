@@ -9,30 +9,12 @@ from .models import (
 )
 
 
-class WorkflowStateInline(admin.TabularInline):
-    model = WorkflowState
-    extra = 0
+class ReadOnly:
+    """The console shows workflows but cannot change them: states and history
+    change only through the workflow engine, which checks roles and
+    maker-checker, and the steps only where the rules on them are checked."""
 
-
-class WorkflowTransitionInline(admin.TabularInline):
-    model = WorkflowTransition
-    extra = 0
-    fk_name = "definition"
-
-
-@admin.register(WorkflowDefinition)
-class WorkflowDefinitionAdmin(admin.ModelAdmin):
-    list_display = ["name", "code", "entity_type", "is_active"]
-    list_filter = ["is_active", "entity_type"]
-    search_fields = ["name", "code"]
-    inlines = [WorkflowStateInline, WorkflowTransitionInline]
-
-
-class ReadOnlyAdmin(admin.ModelAdmin):
-    """States and history change only through the workflow engine; editing them
-    here would skip its role and maker-checker rules."""
-
-    def has_add_permission(self, request):
+    def has_add_permission(self, request, obj=None):
         return False
 
     def has_change_permission(self, request, obj=None):
@@ -42,13 +24,32 @@ class ReadOnlyAdmin(admin.ModelAdmin):
         return False
 
 
+class WorkflowStateInline(ReadOnly, admin.TabularInline):
+    model = WorkflowState
+    extra = 0
+
+
+class WorkflowTransitionInline(ReadOnly, admin.TabularInline):
+    model = WorkflowTransition
+    extra = 0
+    fk_name = "definition"
+
+
+@admin.register(WorkflowDefinition)
+class WorkflowDefinitionAdmin(ReadOnly, admin.ModelAdmin):
+    list_display = ["name", "code", "entity_type", "is_active"]
+    list_filter = ["is_active", "entity_type"]
+    search_fields = ["name", "code"]
+    inlines = [WorkflowStateInline, WorkflowTransitionInline]
+
+
 @admin.register(WorkflowInstance)
-class WorkflowInstanceAdmin(ReadOnlyAdmin):
+class WorkflowInstanceAdmin(ReadOnly, admin.ModelAdmin):
     list_display = ["id", "definition", "current_state", "content_type", "object_id"]
     list_filter = ["definition", "current_state"]
 
 
 @admin.register(WorkflowTransitionLog)
-class WorkflowTransitionLogAdmin(ReadOnlyAdmin):
+class WorkflowTransitionLogAdmin(ReadOnly, admin.ModelAdmin):
     list_display = ["instance", "from_state", "to_state", "actor", "created_at"]
     list_filter = ["to_state"]

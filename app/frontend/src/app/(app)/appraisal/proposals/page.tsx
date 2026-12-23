@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { formatDate, useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { proposalErrorKey } from "@/lib/proposalErrors";
 import { workflowName } from "@/lib/proposalText";
+import { useYear, withYear } from "@/lib/year";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { YearSelect } from "@/components/YearSelect";
 
 interface Ministry {
   id: number;
@@ -62,6 +65,7 @@ function stateBadgeClass(code: string | null, approved: boolean): string {
 
 export default function ProposalsPage() {
   const { can, ministryChoices, ownMinistry } = useCan();
+  const { user } = useAuth();
   const canCreate = can("proposal", "create");
   // Opening the form preselects the user's own ministry (the only choice for
   // ministry-scoped roles).
@@ -72,6 +76,7 @@ export default function ProposalsPage() {
     }
     setNotice("");
     setShowForm(true);
+    if (user?.region) setMunicipality(user.region);
     if (ministry === "" && ownMinistry !== null) setMinistry(ownMinistry);
   };
   const { t, locale } = useI18n();
@@ -97,6 +102,7 @@ export default function ProposalsPage() {
   }, [asking]);
 
   // Pagination & Filter state
+  const [year, setYear] = useYear();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number | "all">(10);
   const [totalCount, setTotalCount] = useState(0);
@@ -128,9 +134,12 @@ export default function ProposalsPage() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterMinistry, pageSize]);
+  }, [debouncedSearch, filterMinistry, pageSize, year]);
+
+  const request = useRef(0); // a slow answer for an earlier choice is dropped
 
   async function loadProposals(p = page) {
+    const mine = ++request.current;
     setLoading(true);
     try {
       const ps = pageSize === "all" ? 1000 : pageSize;
@@ -141,13 +150,15 @@ export default function ProposalsPage() {
       if (filterMinistry !== "") {
         url += `&ministry=${filterMinistry}`;
       }
+      url = withYear(url, year);
       const data = await apiFetch<Paginated<Proposal>>(url);
+      if (mine !== request.current) return;
       setProposals(data.results);
       setTotalCount(data.count);
     } catch (e) {
-      setError(t(proposalErrorKey(e, "proposals.error.load")));
+      if (mine === request.current) setError(t(proposalErrorKey(e, "proposals.error.load")));
     } finally {
-      setLoading(false);
+      if (mine === request.current) setLoading(false);
     }
   }
 
@@ -167,7 +178,7 @@ export default function ProposalsPage() {
   useEffect(() => {
     loadProposals(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterMinistry, pageSize]);
+  }, [page, debouncedSearch, filterMinistry, pageSize, year]);
 
   function closeForm() {
     setShowForm(false);
@@ -290,7 +301,7 @@ export default function ProposalsPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-4">
+      <div className="d-flex align-items-center justify-content-between mb-3">
         <h1 className="h3 fw-semibold mb-0">{t("proposals.title")}</h1>
         {canCreate && (
           <button onClick={toggleForm} className="btn btn-primary">
@@ -298,6 +309,15 @@ export default function ProposalsPage() {
           </button>
         )}
       </div>
+
+      <YearSelect
+        year={year}
+        onChange={(next) => {
+          setPage(1);
+          setYear(next);
+        }}
+        note={t("A year shows the proposals first submitted in it; drafts appear in the year they were created. The status is today's.")}
+      />
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       {notice && (
@@ -376,6 +396,7 @@ export default function ProposalsPage() {
                 <select
                   id="proposal-municipality"
                   value={municipality}
+                  disabled={Boolean(user?.region)}
                   onChange={(e) =>
                     setMunicipality(e.target.value ? Number(e.target.value) : "")
                   }
@@ -481,7 +502,7 @@ export default function ProposalsPage() {
             {t("common.loading")}
           </div>
         ) : proposals.length === 0 ? (
-          <div className="card-body text-secondary small">{t("proposals.empty")}</div>
+          <div className="card-body text-secondary small">{year ? t("No proposals for {year}.", { year }) : t("proposals.empty")}</div>
         ) : (
           <>
             <div className="table-responsive">
@@ -513,6 +534,9 @@ export default function ProposalsPage() {
                         >
                           {workflowName(locale, "state", p.current_state_code, p.current_state_name)}
                         </span>
+                        {year && p.current_state_code === "draft" && (
+                          <span className="d-block small text-secondary">{t("Draft created in {year}", { year })}</span>
+                        )}
                       </td>
                       <td>
                         <div className="d-flex flex-wrap gap-1">

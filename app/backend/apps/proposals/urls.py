@@ -1,6 +1,8 @@
+from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .project_views import ProgressReportViewSet, ProjectMilestoneViewSet, ProjectViewSet
+from .publication import ProjectPublicationView
 from .views import ProjectProposalViewSet
 
 router = DefaultRouter()
@@ -9,4 +11,7 @@ router.register("projects", ProjectViewSet, basename="project")
 router.register("project-milestones", ProjectMilestoneViewSet, basename="project-milestone")
 router.register("progress-reports", ProgressReportViewSet, basename="progress-report")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("projects/<int:pk>/publication/", ProjectPublicationView.as_view(), name="publication"),
+    *router.urls,
+]

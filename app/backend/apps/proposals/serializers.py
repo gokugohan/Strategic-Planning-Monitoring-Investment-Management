@@ -2,7 +2,13 @@ from rest_framework import serializers
 
 from apps.common.fields import ZERO_OR_MORE
 from apps.rbac.matrix import EDIT, MINISTRY, write_rule
-from apps.workflow.engine import role_transitions, submitted_instance_ids, with_author
+from apps.rbac.scoping import is_hidden_from_donor
+from apps.workflow.engine import (
+    review_state_ids,
+    role_transitions,
+    submitted_instance_ids,
+    with_author,
+)
 
 from .models import ProjectProposal
 
@@ -16,6 +22,7 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
     current_state_code = serializers.SerializerMethodField()
     current_state_name = serializers.SerializerMethodField()
     is_approved = serializers.SerializerMethodField()
+    in_review = serializers.SerializerMethodField()
     available_transitions = serializers.SerializerMethodField()
     needs_other_reviewer = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
@@ -50,6 +57,7 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "current_state_code",
             "current_state_name",
             "is_approved",
+            "in_review",
             "available_transitions",
             "needs_other_reviewer",
             "can_edit",
@@ -64,6 +72,13 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "priority_score": {"max_value": 100},
         }
 
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        request = self.context.get("request")
+        if request and is_hidden_from_donor(request.user, obj):
+            data["priority_score"] = data["feasibility_notes"] = None
+        return data
+
     def get_current_state_code(self, obj) -> str | None:
         inst = obj.instance
         return inst.current_state.code if inst else None
@@ -75,6 +90,15 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
     def get_is_approved(self, obj) -> bool:
         inst = obj.instance
         return bool(inst and inst.current_state.is_approved)
+
+    def get_in_review(self, obj) -> bool:
+        """Waiting for somebody other than the author."""
+        inst = obj.instance
+        if inst is None:
+            return False
+        if "_review_states" not in self.context:
+            self.context["_review_states"] = review_state_ids()
+        return inst.current_state_id in self.context["_review_states"]
 
     def _transitions(self, obj):
         """(steps the user may do, whether maker-checker removed any)."""

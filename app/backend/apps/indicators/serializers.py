@@ -1,9 +1,65 @@
 from rest_framework import serializers
+from rest_framework.validators import UniqueTogetherValidator
 
 from apps.common.fields import TARGET_YEAR
 
 from .constants import VALID_DIMENSION_CODES
-from .models import Indicator
+from .models import Indicator, IndicatorTarget
+from .progress import achievement, latest_total
+from .units import counts_people
+
+
+class IndicatorTargetSerializer(serializers.ModelSerializer):
+    actual = serializers.SerializerMethodField()
+    achievement = serializers.SerializerMethodField()
+
+    class Meta:
+        model = IndicatorTarget
+        fields = ["id", "indicator", "year", "value", "source", "actual", "achievement"]
+        extra_kwargs = {"year": TARGET_YEAR}
+        validators = [
+            UniqueTogetherValidator(
+                queryset=IndicatorTarget.objects.all(),
+                fields=["indicator", "year"],
+                message="This indicator already has a target for this year.",
+            )
+        ]
+
+    def _reached(self, obj):
+        values = [v for v in obj.indicator.values.all() if v.period_year == obj.year]
+        return latest_total(obj.indicator, values)
+
+    def get_actual(self, obj) -> str | None:
+        value = self._reached(obj)
+        return str(value.value) if value else None
+
+    def get_achievement(self, obj) -> float | None:
+        return achievement(obj.indicator, self._reached(obj))
+
+    def validate(self, attrs):
+        """Between the baseline and the final target in time, and within the
+        range that recorded values must keep to."""
+
+        def current(field):
+            return attrs.get(field, getattr(self.instance, field, None))
+
+        indicator, year, value = current("indicator"), current("year"), current("value")
+        if self.instance is not None and indicator != self.instance.indicator:
+            raise serializers.ValidationError(
+                {"indicator": ["Cannot be moved to another indicator."]}
+            )
+        if indicator.baseline_year and year <= indicator.baseline_year:
+            raise serializers.ValidationError({"year": ["Must be after the baseline year."]})
+        if indicator.target_year and year >= indicator.target_year:
+            raise serializers.ValidationError(
+                {"year": ["Must be before the year of the final target."]}
+            )
+        low, high = indicator.valid_min, indicator.valid_max
+        if (low is not None and value < low) or (high is not None and value > high):
+            raise serializers.ValidationError(
+                {"value": ["Must lie within the indicator's valid range."]}
+            )
+        return attrs
 
 
 class IndicatorSerializer(serializers.ModelSerializer):
@@ -13,6 +69,8 @@ class IndicatorSerializer(serializers.ModelSerializer):
     direction_display = serializers.CharField(source="get_direction_display", read_only=True)
     frequency_display = serializers.CharField(source="get_frequency_display", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
+
+    hides_small_groups = serializers.SerializerMethodField()
 
     class Meta:
         model = Indicator
@@ -43,6 +101,8 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "status",
             "status_display",
             "is_public",
+            "counts_people",
+            "hides_small_groups",
             "version",
             "created_by",
             "created_at",
@@ -54,6 +114,19 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "baseline_year": TARGET_YEAR,
             "target_year": TARGET_YEAR,
         }
+
+    def get_hides_small_groups(self, obj) -> bool:
+        """Marked by hand, or recognised from the unit and breakdowns."""
+        return counts_people(obj)
+
+    def validate_counts_people(self, value):
+        published = self.instance is not None and self.instance.is_public
+        user = self.context["request"].user
+        if published and not value and self.instance.counts_people and not user.has_national_scope:
+            raise serializers.ValidationError(
+                "Only national planning staff can change this for a published indicator."
+            )
+        return value
 
     def validate_is_public(self, value):
         """Publishing is a national decision: a ministry user cannot put its

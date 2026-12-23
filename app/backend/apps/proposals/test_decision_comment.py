@@ -17,6 +17,8 @@ PATHS = {
     "reject_technical": ["start_technical"],
     "request_revision_fin": ["start_technical", "technical_pass"],
     "reject_financial": ["start_technical", "technical_pass"],
+    "request_revision_final": ["start_technical", "technical_pass", "financial_pass"],
+    "reject_final": ["start_technical", "technical_pass", "financial_pass"],
 }
 
 

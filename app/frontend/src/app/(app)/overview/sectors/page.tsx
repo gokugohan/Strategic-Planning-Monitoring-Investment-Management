@@ -11,24 +11,33 @@ import { useEffect, useRef, useState } from "react";
 import { IndicatorTable } from "@/components/programmes/IndicatorTable";
 import { StatusBadge } from "@/components/programmes/StatusBadge";
 import ExportButtons from "@/components/export/ExportButtons";
+import { YearSelect } from "@/components/YearSelect";
 import { apiFetch } from "@/lib/api";
 import type { SectorDashboard } from "@/lib/crossCutting";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { errorText, pct } from "@/lib/programmes";
+import { useYear, withYear } from "@/lib/year";
 
 export default function SectorsPage() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const pageRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<SectorDashboard | null>(null);
   const [error, setError] = useState("");
+  const [year, setYear] = useYear();
   const [framework, setFramework] = useState("sdp");
   const [chosen, setChosen] = useState<number | null | undefined>(undefined);
 
   useEffect(() => {
-    apiFetch<SectorDashboard>("/api/dashboard/sectors/")
-      .then(setData)
-      .catch((err) => setError(errorText(err, t("Could not load the sectors."))));
-  }, []);
+    let current = true;
+    apiFetch<SectorDashboard>(withYear("/api/dashboard/sectors/", year))
+      .then((d) => current && setData(d))
+      .catch((err) => current && setError(errorText(err, t("Could not load the sectors."))));
+    return () => {
+      current = false;
+    };
+  }, [year]);
 
   if (!data)
     return error ? (
@@ -50,12 +59,18 @@ export default function SectorsPage() {
     <div ref={pageRef}>
       <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
         <h1 className="h3 fw-semibold mb-1">{t("nav.sectors")}</h1>
-        <ExportButtons target={pageRef} title={t("nav.sectors")} />
+        <ExportButtons target={pageRef} title={`${t("nav.sectors")}${year ? ` ${year}` : ""}`} />
       </div>
       <p className="text-secondary small">
         {t("Goals, targets and indicators of each sector.")}
-        {!data.national && " Showing only your ministry's goals and indicators."}
+        {!data.national && user?.ministry && ` ${t("Showing only your ministry's data.")}`}
       </p>
+
+      <YearSelect
+        year={year}
+        onChange={setYear}
+        note={t("A year shows the results at its end, against the targets of that year. The status of a goal is today's.")}
+      />
 
       <div className="mb-3" style={{ maxWidth: 420 }}>
         <label className="form-label small text-secondary mb-1" htmlFor="sector-framework">
@@ -132,7 +147,7 @@ export default function SectorsPage() {
                       {g.code && <span className="text-secondary me-2">{g.code}</span>}
                       {g.title}
                     </h3>
-                    <StatusBadge status={g.status} label={t(g.status_display)} />
+                    <StatusBadge status={g.status} label={`${t(g.status_display)}${year ? ` (${t("today")})` : ""}`} />
                   </div>
                   <p className="small text-secondary mt-1">
                     {g.ministry_name}

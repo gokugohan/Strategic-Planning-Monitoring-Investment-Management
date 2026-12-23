@@ -3,6 +3,7 @@ from rest_framework import serializers
 from apps.common.fields import TARGET_YEAR
 from apps.indicators.disaggregation import category_choices, match_category
 from apps.portal.models import SystemSettings
+from apps.rbac.scoping import is_hidden_from_donor
 
 from .models import IndicatorValue, ReviewStatus
 
@@ -57,6 +58,13 @@ class IndicatorValueSerializer(serializers.ModelSerializer):
     # disaggregation; only the number itself may be corrected (with a reason).
     # A value recorded against the wrong period is deleted and re-entered.
     IMMUTABLE_ON_UPDATE = ("indicator", "period_year", "period_quarter", "dimension", "category")
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        request = self.context.get("request")
+        if request and is_hidden_from_donor(request.user, obj):
+            data["review_comment"] = ""
+        return data
 
     def create(self, validated_data):
         return super().create(

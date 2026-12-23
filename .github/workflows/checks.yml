@@ -77,3 +77,56 @@ jobs:
           NEXT_PUBLIC_API_URL: https://spimis.example.org
       - name: Known vulnerabilities
         run: npm audit --audit-level=high
+
+  # The main paths in a real browser, against a back end with example data.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      db:
+        image: postgis/postgis:18-3.6
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 5s --health-retries 20
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:8011
+    defaults:
+      run:
+        working-directory: app/frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: docker build --target dev -t spimis-backend:test ../backend
+      - name: Start the back end with example data
+        run: >-
+          docker run -d --name backend --network host --entrypoint ""
+          -e DJANGO_SETTINGS_MODULE=config.settings.test
+          -e DJANGO_SECRET_KEY=only-for-tests-only-for-tests-only
+          -e CORS_ALLOWED_ORIGINS=http://localhost:3011
+          -e DB_ENGINE=django.contrib.gis.db.backends.postgis
+          -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_USER=test
+          -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test spimis-backend:test
+          sh -c "python manage.py migrate && python manage.py seed_initial
+          && python manage.py seed_workflows && python manage.py seed_full_demo
+          && python manage.py runserver 127.0.0.1:8011 --noreload"
+      - name: Start the front end
+        run: npx next start -p 3011 > /tmp/frontend.log 2>&1 &
+      - name: Wait for both
+        run: >-
+          timeout 300 sh -c "until curl -fso /dev/null http://localhost:3011/login
+          && curl -fso /dev/null http://localhost:8011/api/portal/settings/public/; do sleep 3; done"
+      - name: Browser tests
+        run: npm run test:e2e
+      - name: What the servers said
+        if: failure()
+        run: docker logs --tail 200 backend; cat /tmp/frontend.log

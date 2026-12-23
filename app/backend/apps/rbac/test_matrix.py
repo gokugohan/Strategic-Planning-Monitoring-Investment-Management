@@ -13,7 +13,13 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 
-from apps.budget.models import BudgetAllocation, BudgetCeiling, Expenditure, FundingSource
+from apps.budget.models import (
+    BudgetAllocation,
+    BudgetCeiling,
+    Commitment,
+    Expenditure,
+    FundingSource,
+)
 from apps.datacollection.models import IndicatorValue
 from apps.documents.models import Document
 from apps.indicators.models import Indicator
@@ -44,6 +50,7 @@ EXPECTED = {
     "proposal": {**ADMINS, "sector_planner": ("CE", M, False), "data_provider": ("CE", M, True)},
     "budget_ceiling": {**ADMINS},
     "allocation": {**ADMINS, "financial_officer": ("CED", M, False)},
+    "commitment": {**ADMINS, "financial_officer": ("CED", M, False)},
     "expenditure": {**ADMINS, "financial_officer": ("CED", M, False)},
     "document": {
         **ADMINS,
@@ -112,6 +119,9 @@ def world(db):
             ),
             "budget_ceiling": BudgetCeiling.objects.create(ministry=m, fiscal_year=2020, amount=1),
             "allocation": alloc,
+            "commitment": Commitment.objects.create(
+                allocation=alloc, date=date(2026, 1, 1), amount=1, description="x"
+            ),
             "expenditure": Expenditure.objects.create(
                 allocation=alloc, date=date(2026, 1, 1), amount=1, recorded_by=author
             ),
@@ -150,6 +160,7 @@ ENDPOINT = {
     "proposal": "/api/project-proposals/",
     "budget_ceiling": "/api/budget-ceilings/",
     "allocation": "/api/budget-allocations/",
+    "commitment": "/api/commitments/",
     "expenditure": "/api/expenditures/",
     "document": "/api/documents/",
     "milestone": "/api/project-milestones/",
@@ -165,6 +176,7 @@ EDIT_FIELD = {
     "proposal": {"title": "Edited"},
     "budget_ceiling": {"amount": "5"},
     "allocation": {"title": "Edited"},
+    "commitment": {"amount": "2"},
     "expenditure": {"amount": "2"},
     "document": {"title": "Edited"},
     "milestone": {"title": "Edited"},
@@ -190,6 +202,10 @@ def _create_payload(resource, world, side):
         "allocation": {
             "title": "New", "ministry": m, "fiscal_year": 2026, "amount": "5",
             "funding_source": world["fs"].pk,
+        },
+        "commitment": {
+            "allocation": world[side]["allocation"].pk, "date": "2026-02-01", "amount": "1",
+            "description": "x",
         },
         "expenditure": {"allocation": world[side]["allocation"].pk, "date": "2026-02-01", "amount": "1"},
         "milestone": {"project": world[side]["project"].pk, "title": "New", "due_date": "2027-03-01"},

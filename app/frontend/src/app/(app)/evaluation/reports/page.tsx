@@ -6,6 +6,7 @@
  * report, the datasets in CSV/Excel/JSON/PDF, and the public open data files.
  */
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { FilterBar, type Option } from "@/components/reports/FilterBar";
@@ -67,7 +68,7 @@ export default function ReportsPage() {
 
   useEffect(() => {
     apiFetch<ReportDef[]>("/api/reports/")
-      .then(setReports)
+      .then((all) => setReports(all.filter((r) => r.key !== "donor-report"))) // that one needs choices: the builder
       .catch(() => setError(t("Failed to load reports.")))
       .finally(() => setLoading(false));
     apiFetch<Listed<Option>>("/api/sectors/?page_size=200").then((d) => setSectors(rows(d))).catch(() => {});
@@ -101,7 +102,13 @@ export default function ReportsPage() {
 
   return (
     <div>
-      <h1 className="h3 fw-semibold mb-1">{t("reports.title")}</h1>
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+        <h1 className="h3 fw-semibold mb-0">{t("reports.title")}</h1>
+        <Link href="/evaluation/reports/builder" className="btn btn-sm btn-outline-primary">
+          <i className="bi bi-sliders me-1" aria-hidden="true" />
+          {t("Report builder")}
+        </Link>
+      </div>
       <p className="text-secondary small mb-3">
         {t("Downloads hold only the data you may see. Each file states the filters used.")}
       </p>

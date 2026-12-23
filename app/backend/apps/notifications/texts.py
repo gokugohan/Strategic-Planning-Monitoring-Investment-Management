@@ -134,6 +134,7 @@ STATES = {
         "submitted": "Submetida",
         "technical_review": "Análise técnica",
         "financial_review": "Análise financeira",
+        "final_approval": "Aprovação final",
         "revision_requested": "Correções pedidas",
         "approved": "Aprovada",
         "rejected": "Rejeitada",
@@ -143,10 +144,23 @@ STATES = {
         "submitted": "Submete ona",
         "technical_review": "Análize téknika",
         "financial_review": "Análize finanseira",
+        "final_approval": "Aprovasaun finál",
         "revision_requested": "Husu ona korresaun",
         "approved": "Aprova ona",
         "rejected": "Rejeita ona",
     },
+}
+
+# The standard names. A name an administrator changed is shown as it was entered.
+STANDARD_STATES = {
+    "draft": "Draft",
+    "submitted": "Submitted",
+    "technical_review": "Technical Review",
+    "financial_review": "Financial Review",
+    "final_approval": "Final Approval",
+    "revision_requested": "Revision Requested",
+    "approved": "Approved",
+    "rejected": "Rejected",
 }
 
 DATE_VALUES = ("due", "until", "since")
@@ -169,7 +183,9 @@ def render(template: str, values: dict, language: str) -> tuple[str, str]:
         if key in values:
             values[key] = date.fromisoformat(values[key]).strftime("%d/%m/%Y")
     if "state_code" in values:
-        values["state"] = STATES.get(language, {}).get(values["state_code"], values["state"])
+        code = values["state_code"]
+        if values["state"] == STANDARD_STATES.get(code):
+            values["state"] = STATES.get(language, {}).get(code, values["state"])
     title, message = (text.format(**values) for text in TEMPLATES[template][language])
     # A line break in a title would make an invalid e-mail subject.
     return " ".join(title.split()), message

@@ -5,13 +5,16 @@ import { useEffect, useState } from "react";
 import { ResourceManager, type ColumnDef, type FieldDef } from "@/components/ResourceManager";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 
-const TABS = ["ministries", "sectors", "municipalities", "funding-sources"] as const;
+const TABS = ["ministries", "sectors", "municipalities", "funding-sources", "appraisal-criteria"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function ReferenceDataPage() {
   const { t } = useI18n();
   const [active, setActive] = useState<Tab>("ministries");
+  const [version, setVersion] = useState(0);
+  const [error, setError] = useState("");
   const [sectors, setSectors] = useState<{ value: number; label: string }[]>([]);
 
   useEffect(() => {
@@ -19,6 +22,17 @@ export default function ReferenceDataPage() {
       .then((d) => setSectors(d.results.map((s) => ({ value: s.id, label: s.name }))))
       .catch(() => {}); // the sector stays empty in the form; the list itself reports the failure
   }, [active]);
+
+  /** Only for an empty list; the server refuses otherwise. */
+  async function propose() {
+    setError("");
+    try {
+      await apiFetch("/api/portal/appraisal-criteria/propose/", { method: "POST" });
+      setVersion(version + 1);
+    } catch (e) {
+      setError(errorText(e, t("c.saveFailed")));
+    }
+  }
 
   const sourceTypes = { government: t("Government"), donor: t("Development partner") };
   const code = (example: string): FieldDef => ({
@@ -74,6 +88,23 @@ export default function ReferenceDataPage() {
         },
       ],
     },
+    "appraisal-criteria": {
+      title: t("Appraisal criteria"),
+      subtitle: t("What reviewers score in a project proposal, from 0 to 5. A weight counts in proportion to the others; scores already given keep theirs."),
+      columns: [
+        { key: "order", label: t("Order") },
+        { key: "name", label: t("c.name") },
+        { key: "weight", label: t("Weight"), amount: true },
+        { key: "is_active", label: t("c.status"), bool: true },
+      ],
+      fields: [
+        name,
+        { name: "description", label: t("What to look at"), type: "text" },
+        { name: "weight", label: `${t("Weight")} (1–100)`, type: "number", numericValue: true, required: true },
+        { name: "order", label: t("Order"), type: "number", numericValue: true, required: true },
+        { name: "is_active", label: t("c.active"), type: "checkbox" },
+      ],
+    },
   };
 
   return (
@@ -94,7 +125,15 @@ export default function ReferenceDataPage() {
           </li>
         ))}
       </ul>
-      <ResourceManager key={active} endpoint={`/api/portal/${active}/`} {...lists[active]} />
+      {active === "appraisal-criteria" && (
+        <div className="mb-3">
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={propose}>
+            {t("Start with the nine criteria of the specification")}
+          </button>
+          {error && <div className="alert alert-danger py-2 mt-2 mb-0" role="alert">{error}</div>}
+        </div>
+      )}
+      <ResourceManager key={`${active}-${version}`} endpoint={`/api/portal/${active}/`} {...lists[active]} />
     </div>
   );
 }

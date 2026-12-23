@@ -8,6 +8,8 @@ from apps.common.models import TimeStampedModel
 from .managers import UserManager
 from .secret_field import EncryptedCharField
 
+DONOR = "donor_viewer"
+
 
 class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     """Email-authenticated user with ministry/region data-scoping (spec §7)."""
@@ -38,10 +40,18 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     )
     region = models.ForeignKey(
         "organization.Municipality",
-        on_delete=models.SET_NULL,
+        # Losing it would silently widen the account to the whole country.
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="users",
+    )
+    # What a development partner (donor_viewer) may read: see rbac/scoping.py.
+    funding_sources = models.ManyToManyField(
+        "budget.FundingSource",
+        blank=True,
+        related_name="donor_accounts",
+        help_text="Development partners read only what these sources fund.",
     )
     roles = models.ManyToManyField("rbac.Role", blank=True, related_name="users")
 
@@ -100,8 +110,34 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
             return True
         cache = self.__dict__.setdefault("_role_cache", {})
         if "national" not in cache:
-            cache["national"] = self.roles.filter(national_scope=True).exists()
+            # Never through donor_viewer, which reads what it funds.
+            cache["national"] = (
+                self.roles.filter(national_scope=True).exclude(code=DONOR).exists()
+            )
         return cache["national"]
+
+    @property
+    def is_donor(self) -> bool:
+        return DONOR in self.role_codes
+
+    @property
+    def scope_ministry_id(self) -> int | None:
+        """The ministry this account reads: only a ministry role opens it."""
+        ministry_roles = self.role_codes - {DONOR, "public_user"}
+        return self.ministry_id if ministry_roles or self.is_superuser else None
+
+    def reads_as_donor(self, ministry_id) -> bool:
+        """Whether a record of this ministry is open to the user only because
+        they fund it: internal remarks, scores and change histories stay hidden."""
+        return self.is_donor and not self.has_national_scope and ministry_id != self.scope_ministry_id
+
+    @property
+    def limited_region(self):
+        """The municipality this account is limited to, or None. System
+        administrators are never limited."""
+        if self.region_id is None or self.is_superuser or "system_admin" in self.role_codes:
+            return None
+        return self.region
 
 
 class MFARecoveryCode(models.Model):

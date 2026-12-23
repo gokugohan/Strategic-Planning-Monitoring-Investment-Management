@@ -47,6 +47,8 @@ export interface ProgressUpdate {
 
 export interface GoalOverview {
   goal: Goal;
+  /** False for a partner who reads the goal through what it funds. */
+  monitoring_visible: boolean;
   can_edit: boolean;
   can_monitor: boolean;
   chain: {

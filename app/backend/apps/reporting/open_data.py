@@ -4,7 +4,12 @@ the indicators national planning staff have published, and their values.
 What is published: the indicator's definition, baseline and target, and its
 recorded values, including breakdowns. Values of a reporting period that is
 still open (not yet locked) are held back, so only checked figures go out.
-Nothing about who entered a value, or how, is published."""
+Numbers of people in small groups are hidden (see small_groups.py). Nothing about
+who entered a value, or how, is published.
+
+Approved projects are listed after somebody published them (see
+proposals/publication.py): code, title, public summary, ministry, municipality
+and date of publication, nothing else."""
 
 from collections import Counter, defaultdict
 
@@ -20,11 +25,14 @@ from apps.datacollection.models import IndicatorValue, ReportingPeriod, ReviewSt
 from apps.indicators.constants import DISAGGREGATION_DIMENSIONS
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
-from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.indicators.progress import achievement, latest_total, period_label, target_for
+from apps.indicators.units import counts_people
 from apps.planning.models import Framework
+from apps.proposals.publication import published_projects
 
 from .exporters import export_report
 from .reports import ReportDef
+from .small_groups import is_small, split, threshold
 
 INDICATOR_COLUMNS = [
     ("code", "Code"),
@@ -42,6 +50,7 @@ INDICATOR_COLUMNS = [
     ("baseline_year", "Baseline year"),
     ("target", "Target"),
     ("target_year", "Target year"),
+    ("yearly_targets", "Yearly targets"),
 ]
 VALUE_COLUMNS = [
     ("indicator_code", "Indicator code"),
@@ -51,6 +60,7 @@ VALUE_COLUMNS = [
     ("category", "Category"),
     ("category_label", "Category label"),
     ("value", "Value"),
+    ("hidden", "Hidden (small group)"),
 ]
 
 
@@ -58,6 +68,7 @@ def published_indicators():
     return (
         Indicator.objects.filter(is_public=True, status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector", "goal", "program")
+        .prefetch_related("targets")
         .order_by("code")
     )
 
@@ -79,7 +90,13 @@ def published_values(indicators):
     )
 
 
-def _indicator_row(ind):
+def _baseline(ind, limit):
+    """The baseline, unless it is a small number of people itself."""
+    small = counts_people(ind) and is_small(ind.baseline_value, limit)
+    return None if small else ind.baseline_value
+
+
+def _indicator_row(ind, limit):
     return {
         "code": ind.code,
         "name": ind.name,
@@ -92,17 +109,24 @@ def _indicator_row(ind):
         "framework": ind.goal.get_framework_display() if ind.goal_id else None,
         "goal": ind.goal.title if ind.goal_id else None,
         "programme": ind.program.title if ind.program_id else None,
-        "baseline": ind.baseline_value,
+        "baseline": _baseline(ind, limit),
         "baseline_year": ind.baseline_year,
         "target": ind.target_value,
         "target_year": ind.target_year,
+        "yearly_targets": "; ".join(f"{t.year}: {t.value.normalize():f}" for t in ind.targets.all()),
     }
 
 
-def _value_rows(values):
+def _value_rows(values, limit):
+    by_indicator = defaultdict(list)
+    for v in values:
+        by_indicator[v.indicator_id].append(v)
+    hidden = {
+        v.pk for own in by_indicator.values() for v in split(own[0].indicator, own, limit)[1]
+    }
     labels = {}
     rows = []
-    for v in values:
+    for v in (v for own in by_indicator.values() for v in own):
         if v.dimension and v.dimension not in labels:
             labels[v.dimension] = dict(category_choices(v.dimension) or [])
         rows.append(
@@ -113,7 +137,8 @@ def _value_rows(values):
                 "dimension": v.dimension or "total",
                 "category": v.category,
                 "category_label": labels.get(v.dimension, {}).get(v.category, v.category),
-                "value": v.value,
+                "value": None if v.pk in hidden else v.value,
+                "hidden": "yes" if v.pk in hidden else "",
             }
         )
     return rows
@@ -136,8 +161,23 @@ INDICATORS = ReportDef(
 VALUES = ReportDef(
     key="open-data-values",
     name="Open data: indicator values",
-    description="Values of published indicators for locked reporting periods.",
+    description="Values of published indicators for locked reporting periods, without small groups.",
     columns=VALUE_COLUMNS,
+    builder=lambda user, filters: [],
+)
+
+PROJECTS = ReportDef(
+    key="open-data-projects",
+    name="Open data: projects",
+    description="Approved investment projects that have been published.",
+    columns=[
+        ("code", "Code"),
+        ("title", "Title"),
+        ("summary", "Summary"),
+        ("ministry", "Responsible ministry"),
+        ("municipality", "Municipality"),
+        ("published_on", "Published on"),
+    ],
     builder=lambda user, filters: [],
 )
 
@@ -163,7 +203,9 @@ def catalogue(request):
                     "columns": [{"key": k, "label": label} for k, label in d.columns],
                     "downloads": {fmt: f"{base}{path}?fmt={fmt}" for fmt in ("csv", "json")},
                 }
-                for d, path in ((INDICATORS, "indicators/"), (VALUES, "values/"))
+                for d, path in (
+                    (INDICATORS, "indicators/"), (VALUES, "values/"), (PROJECTS, "projects/"),
+                )
             ],
             "indicators": [{"code": i.code, "name": i.name, "unit": i.unit} for i in indicators],
         }
@@ -175,7 +217,8 @@ def catalogue(request):
 @permission_classes([AllowAny])
 def indicators(request):
     fmt = _fmt(request)
-    rows = [_indicator_row(i) for i in published_indicators()]
+    limit = threshold()
+    rows = [_indicator_row(i, limit) for i in published_indicators()]
     return export_report(INDICATORS, rows, fmt)
 
 
@@ -189,7 +232,27 @@ def values(request):
     code = request.query_params.get("indicator")
     if code:
         inds = inds.filter(code=code)
-    return export_report(VALUES, _value_rows(published_values(inds)), fmt)
+    return export_report(VALUES, _value_rows(published_values(inds), threshold()), fmt)
+
+
+@extend_schema(responses={200: bytes})
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def projects(request):
+    """The published projects. The fields are named one by one, so that nothing
+    added to the project later becomes public by itself."""
+    rows = [
+        {
+            "code": p.project.code,
+            "title": p.project.title,
+            "summary": p.summary,
+            "ministry": p.project.ministry.name,
+            "municipality": p.project.municipality.name if p.project.municipality else None,
+            "published_on": timezone.localdate(p.published_at).isoformat(),
+        }
+        for p in published_projects()
+    ]
+    return export_report(PROJECTS, rows, _fmt(request))
 
 
 # ---------------------------------------------------------------------------
@@ -197,9 +260,9 @@ def values(request):
 # ---------------------------------------------------------------------------
 STATUS_METHOD = (
     "Achievement is the share of the way from baseline to target reached by the "
-    "latest published value. It is compared with the share of time elapsed from "
-    "the baseline year to the target year at that value's year: within 10 points "
-    "of that pace or ahead is on track, within 25 points is at risk, further "
+    "latest published value; the target is that of the value's year, or the next one. "
+    "It is compared with the share of time elapsed from the baseline year to the target "
+    "year at that value's year: within 10 points of that pace or ahead is on track, within 25 points is at risk, further "
     "behind is off track. 100% or more is achieved."
 )
 
@@ -217,10 +280,11 @@ def _totals(ind, values):
 
 
 def _pace(ind, year):
-    """Percent of the baseline-to-target time elapsed at ``year``."""
-    if not (ind.baseline_year and ind.target_year and ind.target_year > ind.baseline_year):
+    """Percent of the time from the baseline to the target of ``year`` elapsed."""
+    target_year = target_for(ind, year).year
+    if not (ind.baseline_year and target_year and target_year > ind.baseline_year):
         return None
-    share = (year - ind.baseline_year) / (ind.target_year - ind.baseline_year) * 100
+    share = (year - ind.baseline_year) / (target_year - ind.baseline_year) * 100
     return round(min(max(share, 0), 100), 1)
 
 
@@ -238,23 +302,34 @@ def _status(latest, achievement, expected):
     return "off_track"
 
 
-def _public_row(ind, values):
+def _public_row(ind, values, limit):
+    """``values`` without the hidden ones, so nothing here can reveal them."""
+    recorded = values
+    values = split(ind, recorded, limit)[0]
     totals = _totals(ind, values)
     latest = latest_total(ind, values)
-    achievement = progress_pct(ind, latest.value if latest else None)
+    baseline = _baseline(ind, limit)
+    # With the target and the latest value it would give the baseline away.
+    baseline_hidden = baseline is None and ind.baseline_value is not None
+    reached = None if baseline_hidden else achievement(ind, latest)
+    target = target_for(ind, latest and latest.period_year)
     expected = _pace(ind, latest.period_year) if latest else None
-    row = _indicator_row(ind)
+    row = _indicator_row(ind, limit)
     row.update(
         {
             "sector_id": ind.ministry.sector_id,
             "framework_code": ind.goal.framework if ind.goal_id else None,
-            "baseline": _number(ind.baseline_value),
-            "target": _number(ind.target_value),
+            "baseline": _number(baseline),
+            "target": _number(target.value),
+            "target_year": target.year,
+            "final_target": _number(ind.target_value),
+            "final_target_year": ind.target_year,
             "latest": _number(latest.value) if latest else None,
             "latest_period": period_label(latest) if latest else None,
-            "achievement": achievement,
+            "totals_hidden": len(totals) < len(_totals(ind, recorded)),
+            "achievement": reached,
             "expected": expected,
-            "status": _status(latest, achievement, expected),
+            "status": _status(latest, reached, expected),
             "series": [
                 {
                     "period": period_label(v),
@@ -288,7 +363,8 @@ def dashboard(request):
     """Everything the public dashboard shows, in one small response."""
     inds = list(published_indicators())
     values = _grouped_values(inds)
-    rows = [_public_row(i, values[i.pk]) for i in inds]
+    limit = threshold()
+    rows = [_public_row(i, values[i.pk], limit) for i in inds]
     frameworks = Counter(r["framework_code"] for r in rows if r["framework_code"])
     sectors = {}
     for r in rows:
@@ -301,6 +377,7 @@ def dashboard(request):
         {
             "generated": timezone.now().isoformat(timespec="seconds"),
             "method": STATUS_METHOD,
+            "small_group_threshold": limit,
             "frameworks": [
                 {"code": c, "label": label, "count": frameworks[c]}
                 for c, label in Framework.choices
@@ -326,6 +403,8 @@ def indicator_detail(request, code):
     if ind is None:
         raise NotFound("No published indicator has this code.")
     values = _grouped_values([ind])[ind.pk]
+    limit = threshold()
+    hidden = {v.pk for v in split(ind, values, limit)[1]}
     dimension_labels = dict(DISAGGREGATION_DIMENSIONS)
     breakdowns = []
     for dimension in sorted({v.dimension for v in values if v.dimension}):
@@ -340,11 +419,21 @@ def indicator_detail(request, code):
                 "label": dimension_labels.get(dimension, dimension),
                 "period": period_label(latest[0]),
                 "rows": [
-                    {"category": _label(labels, v.category), "value": _number(v.value)}
+                    {
+                        "category": _label(labels, v.category),
+                        "value": None if v.pk in hidden else _number(v.value),
+                    }
                     for v in latest
                 ],
             }
         )
-    row = _public_row(ind, values)
-    row.update({"formula": ind.formula, "method": STATUS_METHOD, "breakdowns": breakdowns})
+    row = _public_row(ind, values, limit)
+    row.update(
+        {
+            "formula": ind.formula,
+            "method": STATUS_METHOD,
+            "breakdowns": breakdowns,
+            "small_group_threshold": limit,
+        }
+    )
     return Response(row)

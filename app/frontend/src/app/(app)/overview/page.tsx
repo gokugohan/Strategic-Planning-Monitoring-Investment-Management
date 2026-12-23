@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import ExportButtons from "@/components/export/ExportButtons";
+import { YearSelect } from "@/components/YearSelect";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { pct } from "@/lib/programmes";
 import { money } from "@/lib/projects";
 import { workflowName } from "@/lib/proposalText";
+import { useYear, withYear } from "@/lib/year";
 
 interface Summary {
   counts: { strategic_goals: number; indicators: number; proposals: number; allocations: number };
   goals_by_framework: { framework: string; count: number }[];
   proposals_by_state: { state: string; label: string; count: number }[];
-  budget: { allocated: string; spent: string; execution_rate: number | null };
+  budget: { allocated: string; committed: string; spent: string; execution_rate: number | null };
   actions: { key: string; label: string; count: number; href: string }[];
 }
 interface Goal {
@@ -26,6 +29,7 @@ interface Goal {
   ministry: string | null;
   indicator_count: number;
   with_data: number;
+  achievement: number | null;
 }
 
 const FRAMEWORKS = ["sdp", "mtp", "sdg", "asean"];
@@ -58,7 +62,7 @@ function Bars({ rows }: { rows: { key: string; label: string; count: number }[] 
   );
 }
 
-function FrameworkTab({ framework }: { framework: string }) {
+function FrameworkTab({ framework, year }: { framework: string; year: number | null }) {
   const { t } = useI18n();
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -67,13 +71,13 @@ function FrameworkTab({ framework }: { framework: string }) {
     let current = true;
     setGoals(null);
     setFailed(false);
-    apiFetch<{ goals: Goal[] }>(`/api/dashboard/goals/?framework=${framework}`)
+    apiFetch<{ goals: Goal[] }>(withYear(`/api/dashboard/goals/?framework=${framework}`, year))
       .then((d) => current && setGoals(d.goals))
       .catch(() => current && setFailed(true));
     return () => {
       current = false;
     };
-  }, [framework]);
+  }, [framework, year]);
 
   if (failed) return <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>;
   if (!goals) return <p className="text-secondary">{t("c.loading")}</p>;
@@ -100,8 +104,9 @@ function FrameworkTab({ framework }: { framework: string }) {
                 <th>{t("c.goal")}</th>
                 <th>{t("c.ministry")}</th>
                 <th>{t("c.targetYear")}</th>
-                <th>{t("c.status")}</th>
+                <th>{t(year ? "Current status" : "c.status")}</th>
                 <th>{t("Indicators with data")}</th>
+                <th>{t("Average achievement")}</th>
               </tr>
             </thead>
             <tbody>
@@ -121,6 +126,7 @@ function FrameworkTab({ framework }: { framework: string }) {
                     </span>
                   </td>
                   <td>{t("c.of", { a: g.with_data, b: g.indicator_count })}</td>
+                  <td>{pct(g.achievement)}</td>
                 </tr>
               ))}
             </tbody>
@@ -138,37 +144,61 @@ export default function DashboardPage() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState("summary");
+  const [year, setYear] = useYear();
 
   useEffect(() => {
-    apiFetch<Summary>("/api/dashboard/summary/")
-      .then(setSummary)
-      .catch(() => setFailed(true));
-  }, []);
+    let current = true;
+    setFailed(false);
+    apiFetch<Summary>(withYear("/api/dashboard/summary/", year))
+      .then((d) => current && setSummary(d))
+      .catch(() => {
+        if (!current) return;
+        setSummary(null);
+        setFailed(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [year]);
 
   if (!user) return null;
 
+  // Has no history: say so beside figures of a chosen year.
+  const now = (label: string) => (year ? `${t(label)} (${t("today")})` : t(label));
   const tiles: [label: string, value: number, href: string, icon: string][] = summary
     ? [
-        ["Strategic goals", summary.counts.strategic_goals, "/planning/strategy", "bi-bullseye"],
-        ["c.indicators", summary.counts.indicators, "/planning/indicators", "bi-graph-up"],
-        ["Proposals", summary.counts.proposals, "/appraisal/proposals", "bi-file-earmark-text"],
-        ["Budget allocations", summary.counts.allocations, "/budget", "bi-cash-coin"],
+        [now("Strategic goals"), summary.counts.strategic_goals, "/planning/strategy", "bi-bullseye"],
+        [now("c.indicators"), summary.counts.indicators, "/planning/indicators", "bi-graph-up"],
+        [t("Proposals"), summary.counts.proposals, "/appraisal/proposals", "bi-file-earmark-text"],
+        [t("Budget allocations"), summary.counts.allocations, "/budget", "bi-cash-coin"],
       ]
     : [];
+  const noBudget = Boolean(year) && summary?.counts.allocations === 0;
   const rate = summary?.budget.execution_rate ?? 0;
 
-  const title = user.has_national_scope ? t("National overview") : t("Ministry overview");
+  const partner = user.role_codes.includes("donor_viewer") && !user.ministry;
+  const title = t(user.has_national_scope ? "National overview" : partner ? "Funded portfolio" : "Ministry overview");
   return (
     <div ref={pageRef}>
       <div className="d-flex flex-wrap align-items-start justify-content-between mb-3 gap-2">
         <div>
           <h1 className="h3 mb-1">{title}</h1>
           <p className="text-secondary mb-0">
-            {user.has_national_scope ? t("c.allMinistries") : user.ministry_name ?? "—"}
+            {user.has_national_scope ? t("c.allMinistries") : (partner ? user.funding_source_names.join(", ") : user.ministry_name) || "—"}
           </p>
         </div>
-        <ExportButtons target={pageRef} title={title} />
+        <ExportButtons target={pageRef} title={year ? `${title} ${year}` : title} />
       </div>
+
+      <YearSelect
+        year={year}
+        onChange={setYear}
+        note={t(
+          tab === "summary"
+            ? "A year shows the proposals first submitted in it (drafts: created) and the budget of that fiscal year. Goals, indicators, statuses and tasks are always today's."
+            : "A year shows the results at its end, against the targets of that year. The status of a goal is today's.",
+        )}
+      />
 
       <ul className="nav nav-pills gap-1 mb-4">
         {["summary", ...FRAMEWORKS].map((name) => (
@@ -187,7 +217,7 @@ export default function DashboardPage() {
 
       {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
       {!summary && !failed && <p className="text-secondary">{t("c.loading")}</p>}
-      {tab !== "summary" && <FrameworkTab framework={tab} />}
+      {tab !== "summary" && <FrameworkTab framework={tab} year={year} />}
 
       {tab === "summary" && summary && (
         <>
@@ -198,7 +228,7 @@ export default function DashboardPage() {
                   <div className="card-body">
                     <div className="text-secondary small">
                       <i className={`bi ${icon} me-2`} aria-hidden />
-                      {t(label)}
+                      {label}
                     </div>
                     <div className="h2 mb-0 text-body">{value.toLocaleString("en-GB")}</div>
                   </div>
@@ -210,7 +240,7 @@ export default function DashboardPage() {
           {summary.actions.length > 0 && (
             <div className="card mb-4">
               <div className="card-body pb-2">
-                <h2 className="h5 mb-0">{t("Needs action")}</h2>
+                <h2 className="h5 mb-0">{now("Needs action")}</h2>
               </div>
               <div className="list-group list-group-flush">
                 {summary.actions.map((a) => (
@@ -231,8 +261,8 @@ export default function DashboardPage() {
             <div className="col-12 col-xl-4">
               <div className="card h-100">
                 <div className="card-body">
-                  <h2 className="h5 mb-3">{t("Budget execution")}</h2>
-                  <div className="h2 mb-2">{summary.budget.execution_rate ?? "—"}%</div>
+                  <h2 className="h5 mb-3">{t("Budget execution")}{year ? ` ${year}` : ""}</h2>
+                  <div className="h2 mb-2">{pct(summary.budget.execution_rate)}</div>
                   <div
                     className="progress mb-3"
                     role="progressbar"
@@ -245,9 +275,11 @@ export default function DashboardPage() {
                   </div>
                   <dl className="row mb-0">
                     <dt className="col-6 fw-normal text-secondary">{t("Allocated")}</dt>
-                    <dd className="col-6 text-end">{money(summary.budget.allocated)}</dd>
+                    <dd className="col-6 text-end">{noBudget ? t("c.noData") : money(summary.budget.allocated)}</dd>
+                    <dt className="col-6 fw-normal text-secondary">{t("Committed, not yet paid")}</dt>
+                    <dd className="col-6 text-end">{noBudget ? t("c.noData") : money(summary.budget.committed)}</dd>
                     <dt className="col-6 fw-normal text-secondary">{t("c.spent")}</dt>
-                    <dd className="col-6 text-end mb-0">{money(summary.budget.spent)}</dd>
+                    <dd className="col-6 text-end mb-0">{noBudget ? t("c.noData") : money(summary.budget.spent)}</dd>
                   </dl>
                 </div>
               </div>
@@ -255,7 +287,7 @@ export default function DashboardPage() {
             <div className="col-12 col-md-6 col-xl-4">
               <div className="card h-100">
                 <div className="card-body">
-                  <h2 className="h5 mb-3">{t("Goals by framework")}</h2>
+                  <h2 className="h5 mb-3">{now("Goals by framework")}</h2>
                   <Bars
                     rows={summary.goals_by_framework.map((g) => ({
                       key: g.framework,
@@ -269,7 +301,7 @@ export default function DashboardPage() {
             <div className="col-12 col-md-6 col-xl-4">
               <div className="card h-100">
                 <div className="card-body">
-                  <h2 className="h5 mb-3">{t("Proposals by status")}</h2>
+                  <h2 className="h5 mb-3">{t(year ? "Proposals by current status" : "Proposals by status")}</h2>
                   <Bars
                     rows={summary.proposals_by_state.map((p) => ({
                       key: p.state,
