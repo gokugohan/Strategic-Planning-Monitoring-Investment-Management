@@ -72,7 +72,7 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     def role_codes(self) -> frozenset:
         cache = self.__dict__.setdefault("_role_cache", {})
         if "codes" not in cache:
-            cache["codes"] = frozenset(self.roles.values_list("code", flat=True))
+            cache["codes"] = frozenset(role.code for role in self.roles.all())
         return cache["codes"]
 
     @property

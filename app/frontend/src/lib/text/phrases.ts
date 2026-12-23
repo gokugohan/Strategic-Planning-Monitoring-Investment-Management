@@ -1295,4 +1295,96 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
     "Os seus valores de indicadores devolvidos para correção",
     "Ita-nia valór indikadór ne'ebé fila atu hadi'a",
   ],
+  "Approved project proposal": [
+    "Proposta de projeto aprovada",
+    "Proposta projetu ne'ebé aprova ona",
+  ],
+  "Allocations": [
+    "Alocações",
+    "Alokasaun sira",
+  ],
+  "Ministry ceilings": [
+    "Tetos dos ministérios",
+    "Limite ministériu sira nian",
+  ],
+  "The most a ministry can be allocated in a year. Allocations above it are refused.": [
+    "O máximo que um ministério pode receber num ano. Alocações acima deste valor são recusadas.",
+    "Osan boot liu ne'ebé ministériu ida bele simu iha tinan ida. Alokasaun ne'ebé liu limite la simu.",
+  ],
+  "Ceiling (USD)": [
+    "Teto (USD)",
+    "Limite (USD)",
+  ],
+  "Allocated (USD)": [
+    "Alocado (USD)",
+    "Aloka ona (USD)",
+  ],
+  "Something went wrong. Please try again.": [
+    "Ocorreu um erro. Tente novamente.",
+    "Iha problema. Favór koko fali.",
+  ],
+  "This ministry already has a ceiling for this year.": [
+    "Este ministério já tem um teto para este ano.",
+    "Ministériu ne'e iha ona limite ba tinan ne'e.",
+  ],
+  "Spending cannot be dated in the future.": [
+    "A despesa não pode ter data futura.",
+    "Gastu la bele iha data futuru.",
+  ],
+  "The date is before the fiscal year of the allocation.": [
+    "A data é anterior ao ano fiscal da alocação.",
+    "Data ne'e antes tinan fiskál alokasaun nian.",
+  ],
+  "This is more than what remains of the allocation.": [
+    "O valor é superior ao que resta da alocação.",
+    "Valór ne'e liu osan ne'ebé hela iha alokasaun.",
+  ],
+  "This belongs to another ministry.": [
+    "Isto pertence a outro ministério.",
+    "Ne'e pertense ba ministériu seluk.",
+  ],
+  "Only approved proposals can receive a budget.": [
+    "Só as propostas aprovadas podem receber orçamento.",
+    "Proposta ne'ebé aprova ona de'it mak bele simu orsamentu.",
+  ],
+  "More than this has already been spent.": [
+    "Já foi gasto mais do que este valor.",
+    "Gasta ona liu valór ne'e.",
+  ],
+  "This would exceed the ministry's budget ceiling for the year.": [
+    "Ultrapassaria o teto orçamental do ministério para o ano.",
+    "Ne'e sei liu limite orsamentu ministériu nian ba tinan ne'e.",
+  ],
+  "A value already exists for this indicator, period and disaggregation.": [
+    "Já existe um valor para este indicador, período e desagregação.",
+    "Iha ona valór ba indikadór, períodu no dezagregasaun ne'e.",
+  ],
+  "This indicator is reported annually; leave the quarter empty.": [
+    "Este indicador é anual; deixe o trimestre vazio.",
+    "Indikadór ne'e tinan-tinan; husik trimestre mamuk.",
+  ],
+  "Some of these values were changed or reviewed meanwhile, or are not yours to review. Reload the list.": [
+    "Alguns destes valores foram entretanto alterados ou revistos, ou não lhe cabe revê-los. Recarregue a lista.",
+    "Valór balun muda ona ka simu ona revizaun, ka la'ós ita mak halo revizaun. Karrega fali lista.",
+  ],
+  "The amount cannot be negative.": [
+    "O valor não pode ser negativo.",
+    "Valór la bele negativu.",
+  ],
+  "The amount must be more than zero.": [
+    "O valor tem de ser superior a zero.",
+    "Valór tenke boot liu zero.",
+  ],
+  "Enter a year with four digits.": [
+    "Introduza um ano com quatro algarismos.",
+    "Hatama tinan ho dijitu haat.",
+  ],
+  "Your role does not allow this action.": [
+    "A sua função não permite esta ação.",
+    "Ita-nia papél la permite asaun ne'e.",
+  ],
+  "You can only manage data of your own ministry.": [
+    "Só pode gerir dados do seu ministério.",
+    "Ita bele jere de'it dadus ita-nia ministériu nian.",
+  ],
 };

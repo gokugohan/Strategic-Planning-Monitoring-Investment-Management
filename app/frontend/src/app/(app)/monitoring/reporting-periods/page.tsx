@@ -11,10 +11,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { ProgressBar } from "@/components/projects/ProjectBits";
-import { ApiError, apiFetch, type Paginated } from "@/lib/api";
+import { apiFetch, type Paginated } from "@/lib/api";
 import { useCan } from "@/lib/permissions";
 import { day, todayIso } from "@/lib/projects";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 
 interface Period {
   id: number;
@@ -42,17 +43,6 @@ interface Row {
 }
 
 type Panel = { ministry: number; kind: "missing" | "due" | "grant" } | null;
-
-function errorText(err: unknown): string {
-  if (err instanceof ApiError && err.data && typeof err.data === "object") {
-    const text = Object.values(err.data as Record<string, unknown>)
-      .flat()
-      .filter((m) => typeof m === "string")
-      .join(" ");
-    if (text) return text;
-  }
-  return "Something went wrong. Please try again.";
-}
 
 export default function ReportingPeriodsPage() {
   const { t } = useI18n();
@@ -92,7 +82,7 @@ export default function ReportingPeriodsPage() {
   useEffect(() => {
     loadPeriods()
       .then((list) => setSelected(list[0]?.id ?? null))
-      .catch((e) => setError(errorText(e)))
+      .catch((e) => setError(errorText(e, t("Something went wrong. Please try again."))))
       .finally(() => setLoading(false));
   }, [loadPeriods]);
 
@@ -102,7 +92,7 @@ export default function ReportingPeriodsPage() {
     setRows(null);
     loadRows(selected)
       .then((r) => current && setRows(r))
-      .catch((e) => current && setError(errorText(e)));
+      .catch((e) => current && setError(errorText(e, t("Something went wrong. Please try again."))));
     return () => {
       current = false;
     };
@@ -144,7 +134,7 @@ export default function ReportingPeriodsPage() {
       setRows(await loadRows(selected));
       setNotice(message);
     } catch (e) {
-      setError(errorText(e));
+      setError(errorText(e, t("Something went wrong. Please try again.")));
     } finally {
       setBusy(false);
     }
@@ -169,7 +159,7 @@ export default function ReportingPeriodsPage() {
       setSelected(p.id);
       setNotice(t("{label} opened. The data providers of the reporting ministries have been notified.", { label: p.label }));
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, t("Something went wrong. Please try again.")));
     } finally {
       setBusy(false);
     }

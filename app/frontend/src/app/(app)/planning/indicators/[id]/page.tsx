@@ -24,6 +24,7 @@ import ExportButtons from "@/components/export/ExportButtons";
 import { ApiError, apiFetch, downloadFile, type Paginated } from "@/lib/api";
 import { useCan, type Scope } from "@/lib/permissions";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 
 interface Indicator {
   id: number;
@@ -125,15 +126,6 @@ function num(s: string | null | undefined): string {
 
 function when(iso: string) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
-
-function errorText(err: unknown, fallback: string): string {
-  if (err instanceof ApiError && err.data && typeof err.data === "object") {
-    const parts = Object.values(err.data as Record<string, unknown>).flat();
-    const text = parts.filter((p) => typeof p === "string").join(" ");
-    if (text) return text;
-  }
-  return fallback;
 }
 
 function mayAct(scope: Scope, recordMinistry: number | undefined, own: number | null) {

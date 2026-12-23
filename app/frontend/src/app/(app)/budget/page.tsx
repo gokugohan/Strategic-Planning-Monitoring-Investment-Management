@@ -4,10 +4,12 @@ import { Fragment, useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
 import { Pager } from "@/components/Pager";
 import { ProgrammeField } from "@/components/ProgrammeField";
+import { ResourceManager } from "@/components/ResourceManager";
 
 interface Ministry {
   id: number;
@@ -18,6 +20,15 @@ interface FundingSource {
   id: number;
   name: string;
   source_type: string;
+}
+
+interface Proposal {
+  id: number;
+  code: string;
+  title: string;
+  ministry: number;
+  estimated_cost: string | null;
+  is_approved: boolean;
 }
 
 interface Allocation {
@@ -68,10 +79,14 @@ export default function BudgetPage() {
   // Form State
   const [title, setTitle] = useState("");
   const [ministry, setMinistry] = useState<number | "">("");
-  const [fiscalYear, setFiscalYear] = useState("2026");
+  const [fiscalYear, setFiscalYear] = useState(String(new Date().getFullYear()));
   const [amount, setAmount] = useState("");
   const [source, setSource] = useState<number | "">("");
   const [programme, setProgramme] = useState<number | "">("");
+
+  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [proposal, setProposal] = useState<number | "">("");
+  const [tab, setTab] = useState<"allocations" | "ceilings">("allocations");
 
   const [expAmount, setExpAmount] = useState("");
   const [expDate, setExpDate] = useState("");
@@ -127,6 +142,22 @@ export default function BudgetPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, debouncedSearch, filterMinistry, pageSize]);
 
+  // Only approved proposals can receive a budget.
+  useEffect(() => {
+    if (!showForm) return;
+    apiFetch<Paginated<Proposal>>("/api/project-proposals/?page_size=1000")
+      .then((d) => setProposals(d.results.filter((p) => p.is_approved)))
+      .catch(() => setProposals([]));
+  }, [showForm]);
+
+  function chooseProposal(id: number | "") {
+    setProposal(id);
+    const chosen = proposals.find((p) => p.id === id);
+    if (!chosen) return;
+    setTitle((now) => now || chosen.title);
+    setAmount((now) => now || String(Number(chosen.estimated_cost ?? "") || ""));
+  }
+
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -145,6 +176,7 @@ export default function BudgetPage() {
           amount,
           funding_source: source,
           program: programme === "" ? null : programme,
+          proposal: proposal === "" ? null : proposal,
         }),
       });
       setTitle("");
@@ -152,11 +184,12 @@ export default function BudgetPage() {
       setAmount("");
       setSource("");
       setProgramme("");
+      setProposal("");
       setShowForm(false);
       const newLastPage = Math.ceil((totalCount + 1) / actualPageSize);
       setPage(newLastPage);
-    } catch {
-      setError(t("Failed to create allocation."));
+    } catch (err) {
+      setError(errorText(err, t("Failed to create allocation.")));
     } finally {
       setSaving(false);
     }
@@ -181,8 +214,8 @@ export default function BudgetPage() {
       setExpDesc("");
       setExpenseFor(null);
       await loadAllocations(page);
-    } catch {
-      setError(t("Failed to record expense."));
+    } catch (err) {
+      setError(errorText(err, t("Failed to record expense.")));
     } finally {
       setSaving(false);
     }
@@ -192,16 +225,62 @@ export default function BudgetPage() {
     <div>
       <div className="d-flex align-items-center justify-content-between mb-4">
         <h1 className="h3 fw-semibold mb-0">{t("budget.title")}</h1>
-        {canCreate && (
+        {canCreate && tab === "allocations" && (
           <button onClick={toggleForm} className="btn btn-primary">
             {showForm ? t("common.cancel") : t("budget.new")}
           </button>
         )}
       </div>
 
-      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
 
-      {showForm && (
+      <ul className="nav nav-pills gap-1 mb-3">
+        {(["allocations", "ceilings"] as const).map((key) => (
+          <li key={key} className="nav-item">
+            <button
+              type="button"
+              className={`nav-link ${tab === key ? "active" : ""}`}
+              aria-current={tab === key ? "page" : undefined}
+              onClick={() => {
+                setTab(key);
+                setError("");
+              }}
+            >
+              {key === "allocations" ? t("Allocations") : t("Ministry ceilings")}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {tab === "ceilings" && (
+        <ResourceManager
+          title={t("Ministry ceilings")}
+          subtitle={t("The most a ministry can be allocated in a year. Allocations above it are refused.")}
+          endpoint="/api/budget-ceilings/"
+          readOnly={!can("budget_config", "edit")}
+          nameOf={(row) => `${row.ministry_name} ${row.fiscal_year}`}
+          columns={[
+            { key: "ministry_name", label: t("Ministry") },
+            { key: "fiscal_year", label: t("budget.field.fiscalYear") },
+            { key: "amount", label: t("Ceiling (USD)"), amount: true },
+            { key: "allocated", label: t("Allocated (USD)"), amount: true },
+          ]}
+          fields={[
+            {
+              name: "ministry",
+              label: t("Ministry"),
+              type: "select",
+              required: true,
+              numericValue: true,
+              options: ministries.map((m) => ({ value: m.id, label: m.name })),
+            },
+            { name: "fiscal_year", label: t("budget.field.fiscalYear"), type: "number", required: true },
+            { name: "amount", label: t("Ceiling (USD)"), type: "number", required: true },
+          ]}
+        />
+      )}
+
+      {tab === "allocations" && showForm && (
         <form onSubmit={onCreate} className="card mb-4">
           <div className="card-body">
             <div className="row g-3">
@@ -218,7 +297,10 @@ export default function BudgetPage() {
                 <label htmlFor="src-ministry" className="form-label">{t("budget.field.ministry")}</label>
                 <select id="src-ministry"
                   value={ministry}
-                  onChange={(e) => setMinistry(e.target.value ? Number(e.target.value) : "")}
+                  onChange={(e) => {
+                    setMinistry(e.target.value ? Number(e.target.value) : "");
+                    setProposal("");
+                  }}
                   className="form-select"
                   required
                 >
@@ -268,6 +350,24 @@ export default function BudgetPage() {
                 </select>
               </div>
               <div className="col-12">
+                <label htmlFor="budget-proposal" className="form-label">{t("Approved project proposal")}</label>
+                <select
+                  id="budget-proposal"
+                  className="form-select"
+                  value={proposal}
+                  onChange={(e) => chooseProposal(e.target.value ? Number(e.target.value) : "")}
+                >
+                  <option value="">{t("Not linked")}</option>
+                  {proposals
+                    .filter((p) => p.ministry === ministry)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code}: {p.title}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="col-12">
                 <ProgrammeField id="budget-programme" value={programme} onChange={setProgramme} />
               </div>
 
@@ -281,7 +381,7 @@ export default function BudgetPage() {
         </form>
       )}
 
-      <div className="card">
+      {tab === "allocations" && <div className="card">
         <div className="card-body pb-0 border-bottom">
           <DataTableHeader
             pageSize={pageSize}
@@ -433,7 +533,7 @@ export default function BudgetPage() {
             </div>
           </>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.common.fields import ZERO_OR_MORE
 from apps.rbac.matrix import EDIT, MINISTRY, write_rule
 from apps.workflow.engine import role_transitions, submitted_instance_ids, with_author
 
@@ -57,7 +58,11 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
-        extra_kwargs = {"ministry": {"required": False}}
+        extra_kwargs = {
+            "ministry": {"required": False},
+            "estimated_cost": ZERO_OR_MORE,
+            "priority_score": {"max_value": 100},
+        }
 
     def get_current_state_code(self, obj):
         inst = obj.instance

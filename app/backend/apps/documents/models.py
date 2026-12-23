@@ -57,7 +57,8 @@ class Document(SoftDeleteModel):
 
     @property
     def latest_version(self):
-        return self.versions.order_by("-version").first()
+        # From the prefetched versions in lists, without a query per document.
+        return max(self.versions.all(), key=lambda v: v.version, default=None)
 
 
 class DocumentVersion(SoftDeleteModel):
