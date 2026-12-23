@@ -325,7 +325,9 @@ export default function PlanningPage() {
                   {goals.map((g) => (
                     <tr key={g.id}>
                       <td>
-                        <span className="fw-medium">{g.title}</span>
+                        <Link href={`/dashboard/planning/goals/${g.id}`} className="fw-medium">
+                          {g.title}
+                        </Link>
                         {g.code && <span className="ms-2 text-secondary small">{g.code}</span>}
                       </td>
                       <td className="text-secondary">{g.framework_display}</td>

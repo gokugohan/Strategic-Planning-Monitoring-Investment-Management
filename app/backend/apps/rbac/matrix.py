@@ -37,6 +37,12 @@ WRITE_RULES: dict[str, dict[str, Rule]] = {
     # Strategic goals, outcomes, objectives
     "planning": {**_ADMINS, "sector_planner": Rule("CE", MINISTRY)},
     "program": {**_ADMINS, "sector_planner": Rule("CE", MINISTRY)},
+    # Milestones and progress updates of goals, kept by the line ministry
+    "goal_monitoring": {
+        **_ADMINS,
+        "sector_planner": Rule("CED", MINISTRY),
+        "me_officer": Rule("CE", MINISTRY),
+    },
     # Indicator definitions (baseline, target, formula, disaggregation)
     "indicator": {**_ADMINS, "me_officer": Rule("CE", MINISTRY)},
     # Indicator values (data entry, import, offline sync)
