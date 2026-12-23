@@ -1,8 +1,8 @@
 // SPIMIS service worker — caches the app shell for offline use.
 // API calls (/api/*) and non-GET requests are never cached so data stays fresh
 // and mutations always hit the network (the offline queue lives in localStorage).
-const CACHE = "spimis-shell-v1";
-const SHELL = ["/", "/dashboard/collect", "/manifest.webmanifest", "/icon.svg"];
+const CACHE = "spimis-shell-v2";
+const SHELL = ["/", "/monitoring/collect", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -37,7 +37,7 @@ self.addEventListener("fetch", (event) => {
         return response;
       })
       .catch(() =>
-        caches.match(request).then((cached) => cached || caches.match("/dashboard/collect")),
+        caches.match(request).then((cached) => cached || caches.match("/monitoring/collect")),
       ),
   );
 });

@@ -2,7 +2,7 @@
   "name": "SPIMIS Data Collection",
   "short_name": "SPIMIS",
   "description": "Offline-capable indicator data collection for SPIMIS",
-  "start_url": "/dashboard/collect",
+  "start_url": "/monitoring/collect",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f7f8fa",
