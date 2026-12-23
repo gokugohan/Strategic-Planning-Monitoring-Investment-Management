@@ -5,7 +5,11 @@ What is published: the indicator's definition, baseline and target, and its
 recorded values, including breakdowns. Values of a reporting period that is
 still open (not yet locked) are held back, so only checked figures go out.
 Numbers of people in small groups are hidden (see small_groups.py). Nothing about
-who entered a value, or how, is published."""
+who entered a value, or how, is published.
+
+Approved projects are listed after somebody published them (see
+proposals/publication.py): code, title, public summary, ministry, municipality
+and date of publication, nothing else."""
 
 from collections import Counter, defaultdict
 
@@ -24,6 +28,7 @@ from apps.indicators.models import Frequency, Indicator, IndicatorStatus
 from apps.indicators.progress import achievement, latest_total, period_label, target_for
 from apps.indicators.units import counts_people
 from apps.planning.models import Framework
+from apps.proposals.publication import published_projects
 
 from .exporters import export_report
 from .reports import ReportDef
@@ -161,6 +166,21 @@ VALUES = ReportDef(
     builder=lambda user, filters: [],
 )
 
+PROJECTS = ReportDef(
+    key="open-data-projects",
+    name="Open data: projects",
+    description="Approved investment projects that have been published.",
+    columns=[
+        ("code", "Code"),
+        ("title", "Title"),
+        ("summary", "Summary"),
+        ("ministry", "Responsible ministry"),
+        ("municipality", "Municipality"),
+        ("published_on", "Published on"),
+    ],
+    builder=lambda user, filters: [],
+)
+
 
 @extend_schema(responses={200: dict})
 @api_view(["GET"])
@@ -183,7 +203,9 @@ def catalogue(request):
                     "columns": [{"key": k, "label": label} for k, label in d.columns],
                     "downloads": {fmt: f"{base}{path}?fmt={fmt}" for fmt in ("csv", "json")},
                 }
-                for d, path in ((INDICATORS, "indicators/"), (VALUES, "values/"))
+                for d, path in (
+                    (INDICATORS, "indicators/"), (VALUES, "values/"), (PROJECTS, "projects/"),
+                )
             ],
             "indicators": [{"code": i.code, "name": i.name, "unit": i.unit} for i in indicators],
         }
@@ -211,6 +233,26 @@ def values(request):
     if code:
         inds = inds.filter(code=code)
     return export_report(VALUES, _value_rows(published_values(inds), threshold()), fmt)
+
+
+@extend_schema(responses={200: bytes})
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def projects(request):
+    """The published projects. The fields are named one by one, so that nothing
+    added to the project later becomes public by itself."""
+    rows = [
+        {
+            "code": p.project.code,
+            "title": p.project.title,
+            "summary": p.summary,
+            "ministry": p.project.ministry.name,
+            "municipality": p.project.municipality.name if p.project.municipality else None,
+            "published_on": timezone.localdate(p.published_at).isoformat(),
+        }
+        for p in published_projects()
+    ]
+    return export_report(PROJECTS, rows, _fmt(request))
 
 
 # ---------------------------------------------------------------------------

@@ -52,6 +52,9 @@ values, and auditors and partners can never change data.
 
 Whoever wrote or submitted something never approves it, whatever roles they have.
 
+Approved projects are not public until a second person publishes them. The permission
+**Publishing projects** belongs to national planners and administrators.
+
 The final approval of a proposal always needs an account with the Approver role: not even a
 superuser can give it. Make sure at least one such account is active, and that it does not also
 write proposals, or proposals will wait at the last step.

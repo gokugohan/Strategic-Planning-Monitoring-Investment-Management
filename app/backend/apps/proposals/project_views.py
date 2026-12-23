@@ -39,7 +39,7 @@ def approved_projects(user):
     return scope_queryset_to_user(
         ProjectProposal.objects.filter(workflow__current_state__is_approved=True)
         .distinct()
-        .select_related("ministry", "program", "municipality")
+        .select_related("ministry", "program", "municipality", "publication")
         .prefetch_related(
             "workflow",
             "workflow__current_state",

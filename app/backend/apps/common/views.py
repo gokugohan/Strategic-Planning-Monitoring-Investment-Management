@@ -16,6 +16,7 @@ from apps.datacollection.review import values_to_review
 from apps.indicators.models import Indicator
 from apps.planning.models import Framework, StrategicGoal
 from apps.proposals.models import ProjectProposal
+from apps.proposals.publication import texts_to_publish
 from apps.rbac.permissions import scope_queryset_to_user
 from apps.reporting.reports import REPORTS
 from apps.workflow.engine import review_state_ids
@@ -153,6 +154,13 @@ def dashboard_summary(request):
             "label": "Indicators with no actuals recorded",
             "count": missing_actuals,
             "href": "/monitoring/progress",
+            "level": "info",
+        },
+        {
+            "key": "publication",
+            "label": "Project texts waiting to be published",
+            "count": texts_to_publish(user),
+            "href": "/implementation/projects",
             "level": "info",
         },
         {

@@ -19,6 +19,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { PublicationCard } from "@/components/projects/PublicationCard";
 import { ProgressBar, ScheduleBadge, StageStepper } from "@/components/projects/ProjectBits";
 import { ApiError, apiFetch, apiUpload, type Paginated } from "@/lib/api";
 import { useCan, type Scope } from "@/lib/permissions";
@@ -52,7 +53,7 @@ const ms = (iso: string) => new Date(`${iso}T00:00:00`).getTime();
 export default function ProjectDetailPage() {
   const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
-  const { scope, ownMinistry } = useCan();
+  const { scope, ownMinistry, asPartner } = useCan();
 
   const [project, setProject] = useState<Project | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
@@ -294,6 +295,8 @@ export default function ProjectDetailPage() {
       />
 
       <EvidenceCard project={project} docs={docs} canUpload={canUpload} onChanged={refresh} />
+
+      {!asPartner(project.ministry) && <PublicationCard projectId={project.id} />}
     </div>
   );
 }
