@@ -36,7 +36,7 @@ jobs:
         -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_USER=test
         -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test spimis-backend:test
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: docker build --target dev -t spimis-backend:test app/backend
       - name: Code style
         run: $RUN ruff check .
@@ -62,7 +62,7 @@ jobs:
       run:
         working-directory: app/frontend
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -100,7 +100,7 @@ jobs:
       run:
         working-directory: app/frontend
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 24
