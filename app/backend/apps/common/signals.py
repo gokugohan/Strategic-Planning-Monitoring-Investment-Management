@@ -87,6 +87,7 @@ AUDITED_MODELS: set[str] = {
     'proposals.ProgressReport',
     # budget
     'budget.BudgetAllocation',
+    'budget.Commitment',
     'budget.Expenditure',
     'budget.BudgetCeiling',
     'budget.FundingSource',

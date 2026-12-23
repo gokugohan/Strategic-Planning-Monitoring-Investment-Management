@@ -1,8 +1,7 @@
 from collections import Counter
-from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Count, Exists, IntegerField, OuterRef, Subquery, Sum
+from django.db.models import Count, Exists, IntegerField, OuterRef, Subquery
 from django.db.models.functions import Coalesce, Length
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import api_view, permission_classes
@@ -10,7 +9,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from apps.budget.models import BudgetAllocation, Expenditure
+from apps.budget.models import BudgetAllocation
+from apps.budget.totals import totals_of
 from apps.datacollection.models import IndicatorValue, ReviewStatus
 from apps.datacollection.review import values_to_review
 from apps.indicators.models import Indicator
@@ -82,12 +82,11 @@ def dashboard_summary(request):
         {"state": code, "label": labels[code], "count": n} for code, n in counter.most_common()
     ]
 
-    allocated = allocations.aggregate(s=Sum("amount"))["s"] or Decimal("0")
-    spent = Expenditure.objects.filter(allocation__in=allocations).aggregate(s=Sum("amount"))[
-        "s"
-    ] or Decimal("0")
+    money = totals_of(allocations)
+    allocated, spent = money["allocated"], money["spent"]
     budget = {
         "allocated": str(allocated),
+        "committed": str(money["committed"]),
         "spent": str(spent),
         "execution_rate": round(float(spent / allocated * 100), 1) if allocated else None,
     }

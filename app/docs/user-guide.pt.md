@@ -46,6 +46,12 @@ não o vê. Depois de uma nova submissão, pontue de novo.
 financiamento e o valor. O total não pode ultrapassar o teto do ministério. Registe cada
 pagamento em **Registar despesa**; não pode exceder o que resta.
 
+Em **Compromissos** registe o dinheiro reservado mas ainda não pago: *Reservado* quando é
+guardado para um fim, *Contratado* depois de assinado o contrato ou a encomenda. Ao registar o
+pagamento, escolha o compromisso em **Pago a partir do compromisso**, para que o montante não
+seja contado duas vezes. Se o contrato terminar abaixo do valor, reduza o compromisso ao que
+foi pago; o resto volta a ficar disponível.
+
 ## Projetos
 
 As propostas aprovadas aparecem em **Projetos**. Introduza as datas e os marcos e depois

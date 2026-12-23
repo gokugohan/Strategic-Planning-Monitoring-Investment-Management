@@ -49,6 +49,12 @@ submete fali, fó pontu fali.
 finansiamentu no montante. Totál la bele liu limite ministériu nian. Rejista pagamentu
 ida-idak iha **Rejista despeza**; la bele liu osan ne'ebé hela.
 
+Iha **Kompromisu sira** rejista osan ne'ebé rezerva ona maibé seidauk selu: *Rezervadu*
+bainhira rai ba objetivu ida, *Iha kontratu* bainhira asina ona kontratu ka enkomenda. Bainhira
+rejista pagamentu, hili kompromisu iha **Selu husi kompromisu**, atu montante la konta dala
+rua. Se kontratu remata ho osan menus, hamenus kompromisu ba montante ne'ebé selu ona; restu
+sei disponivel fali.
+
 ## Projetu
 
 Proposta ne'ebé aprova ona mosu iha **Projetu**. Hatama data no marku sira, depois relata

@@ -6,9 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 
-from django.db.models import Q, Sum
-
 from apps.budget.models import BudgetAllocation
+from apps.budget.totals import with_totals
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
 from apps.indicators.progress import (
@@ -186,19 +185,24 @@ def _budget_execution(user, filters):
         scope_queryset_to_user(BudgetAllocation.objects.all(), user).select_related("ministry"),
         filters,
         {"ministry": "ministry_id", "sector": "ministry__sector_id", "year": "fiscal_year"},
-    ).annotate(spent_total=Sum("expenditures__amount", filter=Q(expenditures__is_deleted=False)))
-    groups = defaultdict(lambda: {"allocated": Decimal(0), "spent": Decimal(0), "name": ""})
-    for alloc in allocations:
+    )
+    groups = defaultdict(
+        lambda: {"allocated": Decimal(0), "committed": Decimal(0), "spent": Decimal(0), "name": ""}
+    )
+    for alloc in with_totals(allocations):
         group = groups[alloc.ministry_id, alloc.fiscal_year]
         group["allocated"] += alloc.amount
-        group["spent"] += alloc.spent_total or 0
+        group["committed"] += alloc.committed_total
+        group["spent"] += alloc.spent_total
         group["name"] = alloc.ministry.name
     rows = [
         {
             "ministry": g["name"],
             "fiscal_year": year,
             "allocated": g["allocated"],
+            "committed": g["committed"],
             "spent": g["spent"],
+            "available": g["allocated"] - g["committed"] - g["spent"],
             "execution_rate": (
                 round(float(g["spent"] / g["allocated"] * 100), 1) if g["allocated"] else None
             ),
@@ -288,12 +292,14 @@ REPORTS: dict[str, ReportDef] = {
         ReportDef(
             key="budget-execution",
             name="Budget Execution",
-            description="Allocated vs spent vs execution rate by ministry and fiscal year.",
+            description="Allocated, committed, spent and execution rate by ministry and fiscal year.",
             columns=[
                 ("ministry", "Ministry"),
                 ("fiscal_year", "Fiscal Year"),
                 ("allocated", "Allocated"),
+                ("committed", "Committed"),
                 ("spent", "Spent"),
+                ("available", "Available"),
                 ("execution_rate", "Execution %"),
             ],
             builder=_budget_execution,

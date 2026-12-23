@@ -3,7 +3,7 @@
 from django.db.models import DecimalField, OuterRef, Prefetch, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
-from apps.budget.models import BudgetAllocation, Expenditure
+from apps.budget.models import BudgetAllocation, Commitment, Expenditure
 from apps.common.history import HistoryMixin
 from apps.rbac.permissions import ScopedModelViewSet, scope_queryset_to_user
 
@@ -33,6 +33,9 @@ def approved_projects(user):
     expenditures = Expenditure.objects.filter(
         allocation__proposal=OuterRef("pk"), allocation__in=visible
     )
+    commitments = Commitment.objects.filter(
+        allocation__proposal=OuterRef("pk"), allocation__in=visible
+    )
     return scope_queryset_to_user(
         ProjectProposal.objects.filter(workflow__current_state__is_approved=True)
         .distinct()
@@ -45,6 +48,8 @@ def approved_projects(user):
         .annotate(
             allocated_total=_total(allocations, "proposal"),
             spent_total=_total(expenditures, "allocation__proposal"),
+            committed_total=_total(commitments, "allocation__proposal")
+            - _total(expenditures.filter(commitment__isnull=False), "allocation__proposal"),
         ),
         user,
     )

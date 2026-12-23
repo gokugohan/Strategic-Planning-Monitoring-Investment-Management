@@ -33,6 +33,7 @@ export interface Project {
   longitude: string | null;
   estimated_cost: string | null;
   allocated: string;
+  committed: string;
   spent: string;
   financial_progress: number | null;
   stage: StageCode | "";

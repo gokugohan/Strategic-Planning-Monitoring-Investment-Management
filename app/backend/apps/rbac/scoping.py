@@ -145,7 +145,7 @@ def _limited(qs, user):
 def in_region(record, region) -> bool:
     """Whether ``record`` is tied to ``region``, so that an account limited to
     this municipality may change it. Anything without a place is not."""
-    from apps.budget.models import BudgetAllocation, Expenditure
+    from apps.budget.models import BudgetAllocation, Commitment, Expenditure
     from apps.datacollection.models import IndicatorValue
     from apps.documents.models import Document
     from apps.proposals.models import ProgressReport, ProjectMilestone, ProjectProposal
@@ -154,7 +154,7 @@ def in_region(record, region) -> bool:
         return record.municipality_id == region.pk
     if isinstance(record, BudgetAllocation):
         return record.proposal is not None and in_region(record.proposal, region)
-    if isinstance(record, Expenditure):
+    if isinstance(record, Commitment | Expenditure):
         return in_region(record.allocation, region)
     if isinstance(record, ProjectMilestone | ProgressReport):
         return in_region(record.project, region)

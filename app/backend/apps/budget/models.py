@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.common.managers import AllObjectsManager, SoftDeleteManager
@@ -100,11 +101,65 @@ class BudgetAllocation(SoftDeleteModel):
         return f"{self.title} (FY{self.fiscal_year})"
 
 
+class Commitment(SoftDeleteModel):
+    """Part of an allocation set aside before it is paid (SRS BUD-003): first
+    reserved, then owed under a signed contract or order. Payments refer to it."""
+
+    class Stage(models.TextChoices):
+        COMMITMENT = "commitment", "Commitment"
+        OBLIGATION = "obligation", "Obligation"
+
+    allocation = models.ForeignKey(
+        BudgetAllocation, on_delete=models.CASCADE, related_name="commitments"
+    )
+    stage = models.CharField(max_length=16, choices=Stage.choices, default=Stage.COMMITMENT)
+    date = models.DateField()
+    amount = models.DecimalField(max_digits=18, decimal_places=2)
+    description = models.CharField(max_length=512)
+    reference = models.CharField(
+        max_length=128, blank=True, help_text="Number of the contract or purchase order."
+    )
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="commitments_recorded",
+    )
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
+    class Meta:
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return f"{self.description}: {self.amount}"
+
+    def restore(self):
+        _refuse_over_limit(self.allocation, self.amount)
+        super().restore()
+
+
+def _refuse_over_limit(allocation, amount):
+    """A record taken out of the recycle bin obeys the same limit as a new one."""
+    from .totals import available
+
+    line = BudgetAllocation.all_objects.select_for_update().get(pk=allocation.pk)
+    if line.is_deleted:
+        raise ValidationError("Restore the allocation first.")
+    if amount > available(line):
+        raise ValidationError("This is more than what remains of the allocation.")
+
+
 class Expenditure(SoftDeleteModel):
     """Actual spending recorded against an allocation (execution tracking)."""
 
     allocation = models.ForeignKey(
         BudgetAllocation, on_delete=models.CASCADE, related_name="expenditures"
+    )
+    commitment = models.ForeignKey(
+        Commitment, on_delete=models.PROTECT, null=True, blank=True, related_name="payments"
     )
     date = models.DateField()
     amount = models.DecimalField(max_digits=18, decimal_places=2)
@@ -125,3 +180,14 @@ class Expenditure(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.amount} on {self.date}"
+
+    def restore(self):
+        from .totals import paid
+
+        if self.commitment is None:
+            _refuse_over_limit(self.allocation, self.amount)
+        elif self.commitment.is_deleted:
+            raise ValidationError("Restore the commitment first.")
+        elif self.amount > self.commitment.amount - paid(self.commitment):
+            raise ValidationError("This is more than what remains of the commitment.")
+        super().restore()
