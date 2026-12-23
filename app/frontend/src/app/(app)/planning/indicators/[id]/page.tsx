@@ -61,6 +61,8 @@ interface Value {
   value: string;
   source: string;
   created_at: string;
+  status: "pending" | "approved" | "returned";
+  review_comment: string;
 }
 
 interface HistoryEntry {
@@ -102,6 +104,7 @@ const FIELD_LABEL: Record<string, string> = {
   disaggregations: "Disaggregations",
   status: "Status",
   version: "Version",
+  review_comment: "Comment",
 };
 
 function period(v: { period_year: number; period_quarter: number | null }) {
@@ -284,11 +287,11 @@ export default function IndicatorDetailPage() {
   const plotted = useMemo(
     () =>
       values.filter(
-        (v) => v.dimension === "" && !(indicator?.frequency === "annual" && v.period_quarter),
+        (v) => v.dimension === "" && v.status === "approved" && !(indicator?.frequency === "annual" && v.period_quarter),
       ),
     [values, indicator],
   );
-  const notPlotted = values.filter((v) => v.dimension === "").length - plotted.length;
+  const notPlotted = values.filter((v) => v.dimension === "" && v.status === "approved").length - plotted.length;
   const series = useMemo(
     () =>
       [...plotted]
@@ -327,13 +330,17 @@ export default function IndicatorDetailPage() {
     setBusy(true);
     setFormError("");
     try {
-      await apiFetch(`/api/indicator-values/${v.id}/`, {
+      const updated = await apiFetch<Value>(`/api/indicator-values/${v.id}/`, {
         method: "PATCH",
         body: JSON.stringify({ value: newValue, reason }),
       });
       await load();
       setPanel(null);
-      setNotice(t("Value for {a} updated. The previous value is kept in its history.", { a: period(v) }));
+      setNotice(
+        updated.status === "pending"
+          ? t("Value for {a} corrected and sent for review. The previous value is kept in its history.", { a: period(v) })
+          : t("Value for {a} updated. The previous value is kept in its history.", { a: period(v) }),
+      );
     } catch (err) {
       setFormError(errorText(err, t("Could not save the change.")));
     } finally {
@@ -590,6 +597,11 @@ export default function IndicatorDetailPage() {
                               {issue}
                             </span>
                           ))}
+                          {v.status !== "approved" && (
+                            <span className="d-block small fw-normal text-warning-emphasis">
+                              {v.status === "pending" ? t("Waiting for review") : t("Returned: {comment}", { comment: v.review_comment })}
+                            </span>
+                          )}
                         </td>
                         <td className="text-secondary text-capitalize">{v.source}</td>
                         <td className="text-secondary small text-nowrap">{when(v.created_at)}</td>

@@ -12,6 +12,7 @@ export interface SystemSettings {
   favicon: string | null;
   support_email: string | null;
   maintenance_mode: boolean;
+  review_indicator_data: boolean;
 }
 
 const DEFAULTS: SystemSettings = {
@@ -23,6 +24,7 @@ const DEFAULTS: SystemSettings = {
   favicon: null,
   support_email: null,
   maintenance_mode: false,
+  review_indicator_data: true,
 };
 
 interface SettingsContextType {

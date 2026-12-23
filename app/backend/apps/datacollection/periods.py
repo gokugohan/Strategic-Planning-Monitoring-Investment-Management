@@ -9,7 +9,7 @@ from rest_framework.exceptions import PermissionDenied
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
 from apps.rbac.matrix import NATIONAL, write_rule
 
-from .models import EditGrant, IndicatorValue, ReportingPeriod
+from .models import EditGrant, IndicatorValue, ReportingPeriod, ReviewStatus
 
 
 def has_active_grant(period, ministry_id) -> bool:
@@ -64,7 +64,8 @@ def _pct(part, whole):
 def period_status(period, ministry_id=None) -> list[dict]:
     """One row per ministry that has indicators due in the period.
 
-    An indicator is submitted when its total (non-disaggregated) value exists,
+    An indicator is submitted when its total (non-disaggregated) value exists
+    and was not returned by a reviewer,
     and on time when that value was entered on or before the due date.
     """
     scope = Q() if ministry_id is None else Q(ministry_id=ministry_id)
@@ -77,7 +78,9 @@ def period_status(period, ministry_id=None) -> list[dict]:
             period_year=period.year,
             period_quarter=period.quarter,
             dimension="",
-        ).values_list("indicator_id", "created_at")
+        )
+        .exclude(status=ReviewStatus.RETURNED)
+        .values_list("indicator_id", "created_at")
     )
     rules = {r.ministry_id: r for r in period.rules.all()}
     today = timezone.localdate()

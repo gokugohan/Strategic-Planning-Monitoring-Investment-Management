@@ -24,17 +24,18 @@ from apps.rbac.permissions import (
 
 from .collection import TooManyRows, build_template_xlsx, parse_upload, to_int
 from .cross_cutting import cross_cutting_dashboard
-from .models import IndicatorValue
+from .models import IndicatorValue, ReviewStatus
 from .periods import assert_period_open
+from .review import ValueReviewMixin
 from .serializers import IndicatorValueSerializer
 
 
-class IndicatorValueViewSet(HistoryMixin, ScopedModelViewSet):
+class IndicatorValueViewSet(ValueReviewMixin, HistoryMixin, ScopedModelViewSet):
     ministry_scope_field = "indicator__ministry"
     matrix_resource = "indicator_value"
     queryset = IndicatorValue.objects.select_related("indicator", "indicator__ministry").all()
     serializer_class = IndicatorValueSerializer
-    filterset_fields = ["indicator", "period_year", "period_quarter", "dimension"]
+    filterset_fields = ["indicator", "period_year", "period_quarter", "dimension", "status"]
     ordering_fields = ["period_year", "period_quarter"]
 
     def perform_create(self, serializer):
@@ -53,7 +54,7 @@ class IndicatorValueViewSet(HistoryMixin, ScopedModelViewSet):
         serializer.instance._change_reason = change_reason(
             self.request, required=True, message="Say why this recorded value is being changed."
         )
-        self.scoped_save(serializer)
+        self.scoped_save(serializer, submitted_by=self.request.user)
 
     def _assert_open(self, action, value):
         assert_period_open(
@@ -80,7 +81,8 @@ def me_progress(request):
 
     rows = []
     for ind in indicators:
-        latest = latest_total(ind, ind.values.all())
+        values = ind.values.all()
+        latest = latest_total(ind, values)
         rows.append(
             {
                 "id": ind.id,
@@ -96,6 +98,8 @@ def me_progress(request):
                 "latest_period": period_label(latest) if latest else None,
                 "progress_pct": progress_pct(ind, latest.value if latest else None),
                 "disaggregations": ind.disaggregations or [],
+                "in_review": sum(v.status == ReviewStatus.PENDING for v in values),
+                "returned": sum(v.status == ReviewStatus.RETURNED for v in values),
             }
         )
     rows.sort(key=lambda r: r["code"])

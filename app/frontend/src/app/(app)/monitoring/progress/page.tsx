@@ -5,7 +5,8 @@ import { Fragment, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { num } from "@/lib/programmes";
+import { useCan } from "@/lib/permissions";
+import { errorText, num } from "@/lib/programmes";
 import { CategoryField, useDimensions } from "@/components/CategoryField";
 
 interface ProgressRow {
@@ -19,18 +20,22 @@ interface ProgressRow {
   latest_period: string | null;
   progress_pct: number | null;
   disaggregations: string[];
+  in_review: number;
+  returned: number;
 }
 
 export default function MEPage() {
   const { t } = useI18n();
+  const { can } = useCan();
   const dimensions = useDimensions();
   const [rows, setRows] = useState<ProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [recordFor, setRecordFor] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
 
-  const [year, setYear] = useState("2025");
+  const [year, setYear] = useState(String(new Date().getFullYear()));
   const [quarter, setQuarter] = useState("");
   const [dimension, setDimension] = useState("");
   const [category, setCategory] = useState("");
@@ -60,8 +65,9 @@ export default function MEPage() {
     e.preventDefault();
     setSaving(true);
     setError("");
+    setNotice("");
     try {
-      await apiFetch("/api/indicator-values/", {
+      const saved = await apiFetch<{ status: string }>("/api/indicator-values/", {
         method: "POST",
         body: JSON.stringify({
           indicator: indicatorId,
@@ -73,9 +79,14 @@ export default function MEPage() {
         }),
       });
       setRecordFor(null);
+      setNotice(
+        saved.status === "pending"
+          ? t("Recorded and sent for review. It counts here once it is approved.")
+          : t("c.saved"),
+      );
       await load();
-    } catch {
-      setError(t("Failed to record value (duplicate period or invalid disaggregation?)."));
+    } catch (err) {
+      setError(errorText(err, t("The value could not be recorded.")));
     } finally {
       setSaving(false);
     }
@@ -84,7 +95,8 @@ export default function MEPage() {
   return (
     <div>
       <h1 className="h3 fw-semibold mb-4">{t("me.title")}</h1>
-      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
+      {notice && <div className="alert alert-success py-2 small" role="status">{notice}</div>}
 
       <div className="card">
         {loading ? (
@@ -113,6 +125,12 @@ export default function MEPage() {
                         <span className="d-block text-secondary small">
                           {r.code} ({r.unit})
                         </span>
+                        {r.in_review > 0 && (
+                          <span className="badge badge-soft-secondary me-1">{t("Waiting for review: {n}", { n: r.in_review })}</span>
+                        )}
+                        {r.returned > 0 && (
+                          <span className="badge bg-danger">{t("Returned: {n}", { n: r.returned })}</span>
+                        )}
                       </td>
                       <td className="text-secondary">{num(r.baseline_value)}</td>
                       <td className="text-secondary">{num(r.target_value)}</td>
@@ -132,12 +150,11 @@ export default function MEPage() {
                         </div>
                       </td>
                       <td>
-                        <button
-                          className="btn btn-sm btn-outline-primary"
-                          onClick={() => openForm(r.id)}
-                        >
-                          {t("me.record")}
-                        </button>
+                        {can("indicator_value", "create") && (
+                          <button className="btn btn-sm btn-outline-primary" onClick={() => openForm(r.id)}>
+                            {t("me.record")}
+                          </button>
+                        )}
                       </td>
                     </tr>
                     {recordFor === r.id && (
