@@ -9,7 +9,7 @@ import type { Locale } from "./i18n";
 
 const en = {
   "nav.dashboard": "Dashboard",
-  "nav.programmes": "Government Programmes",
+  "nav.programmes": "Government programmes",
   "nav.sectors": "Sectors",
   "nav.inclusion": "Inclusion & Parity",
   "nav.planning": "Strategic Planning",
@@ -94,7 +94,6 @@ const en = {
   "proposals.error.action": "The action could not be completed. Please try again.",
   "hub.title": "Reviewer Hub",
   "hub.subtitle": "Review, validate, and action project proposals through the approval workflow.",
-  "hub.badge": "MPIE Reviewer",
   "hub.pending": "Awaiting Review",
   "hub.approved": "Approved",
   "hub.rejected": "Rejected",
@@ -205,7 +204,6 @@ const pt: Record<Key, string> = {
   "proposals.error.action": "Não foi possível concluir a ação. Tente novamente.",
   "hub.title": "Área de Análise",
   "hub.subtitle": "Analise, valide e decida as propostas de projeto no processo de aprovação.",
-  "hub.badge": "Revisor MPIE",
   "hub.pending": "A aguardar análise",
   "hub.approved": "Aprovadas",
   "hub.rejected": "Rejeitadas",
@@ -314,7 +312,6 @@ const tet: Record<Key, string> = {
   "proposals.error.action": "Asaun la konsege remata. Favór koko fali.",
   "hub.title": "Fatin Análize",
   "hub.subtitle": "Haree, valida no foti desizaun kona-ba proposta projetu iha prosesu aprovasaun.",
-  "hub.badge": "Revizór MPIE",
   "hub.pending": "Hein análize",
   "hub.approved": "Aprova ona",
   "hub.rejected": "Rejeita ona",

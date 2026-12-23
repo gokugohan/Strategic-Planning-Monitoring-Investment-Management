@@ -23,6 +23,7 @@ import {
 import ExportButtons from "@/components/export/ExportButtons";
 import { ApiError, apiFetch, downloadFile, type Paginated } from "@/lib/api";
 import { useCan, type Scope } from "@/lib/permissions";
+import { useI18n } from "@/lib/i18n";
 
 interface Indicator {
   id: number;
@@ -137,8 +138,9 @@ function mayAct(scope: Scope, recordMinistry: number | undefined, own: number | 
 }
 
 function HistoryList({ entries }: { entries: HistoryEntry[] | null }) {
-  if (entries === null) return <div className="text-secondary small">Loading history…</div>;
-  if (entries.length === 0) return <div className="text-secondary small">No history recorded.</div>;
+  const { t } = useI18n();
+  if (entries === null) return <div className="text-secondary small">{t("Loading history…")}</div>;
+  if (entries.length === 0) return <div className="text-secondary small">{t("No history recorded.")}</div>;
   return (
     <ol className="list-unstyled mb-0 small">
       {entries.map((h) => {
@@ -146,23 +148,23 @@ function HistoryList({ entries }: { entries: HistoryEntry[] | null }) {
         return (
           <li key={h.id} className="mb-2 pb-2 border-bottom">
             <div>
-              <span className="fw-semibold">{ACTION_LABEL[h.action] ?? h.action}</span>
+              <span className="fw-semibold">{t(ACTION_LABEL[h.action] ?? h.action)}</span>
               <span className="text-secondary">
                 {" "}
-                by {h.actor_name ?? "system"} · {when(h.created_at)}
+                {h.actor_name ?? "—"} · {when(h.created_at)}
               </span>
             </div>
             {h.action === "update" &&
               changed.map(([f, c]) => (
                 <div key={f}>
-                  {FIELD_LABEL[f]}: <span className="text-decoration-line-through text-secondary">{num(c.from)}</span>{" "}
+                  {t(FIELD_LABEL[f])}: <span className="text-decoration-line-through text-secondary">{num(c.from)}</span>{" "}
                   → <span className="fw-medium">{num(c.to)}</span>
                 </div>
               ))}
             {h.reason && (
               <div className="text-secondary">
                 <i className="bi bi-chat-left-text me-1" aria-hidden="true" />
-                Reason: {h.reason}
+                {t("Reason:")} {h.reason}
               </div>
             )}
           </li>
@@ -173,6 +175,7 @@ function HistoryList({ entries }: { entries: HistoryEntry[] | null }) {
 }
 
 export default function IndicatorDetailPage() {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const { scope, ownMinistry } = useCan();
 
@@ -215,8 +218,8 @@ export default function IndicatorDetailPage() {
       .catch((err) =>
         setLoadError(
           err instanceof ApiError && err.status === 404
-            ? "This indicator does not exist or is outside your ministry."
-            : "Failed to load the indicator.",
+            ? t("This indicator does not exist or is outside your ministry.")
+            : t("Failed to load the indicator."),
         ),
       )
       .finally(() => setLoading(false));
@@ -240,7 +243,7 @@ export default function IndicatorDetailPage() {
       });
       setIndicator(next);
     } catch (err) {
-      setTopError(errorText(err, "Could not change the open data setting."));
+      setTopError(errorText(err, t("Could not change the open data setting.")));
     }
   }
 
@@ -251,7 +254,7 @@ export default function IndicatorDetailPage() {
     try {
       await downloadFile(`/api/reports/indicator-sheets/?indicator=${indicator.id}`, `indicator-sheet-${indicator.code}.pdf`);
     } catch {
-      setTopError("Could not prepare the indicator sheet.");
+      setTopError(t("Could not prepare the indicator sheet."));
     } finally {
       setSheetBusy(false);
     }
@@ -264,13 +267,13 @@ export default function IndicatorDetailPage() {
       if (!indicator) return [];
       const issues: string[] = [];
       if (indicator.frequency === "annual" && v.period_quarter)
-        issues.push("Quarterly value on an annual indicator");
+        issues.push(t("Quarterly value on an annual indicator"));
       const n = Number(v.value);
       if (
         (indicator.valid_min !== null && n < Number(indicator.valid_min)) ||
         (indicator.valid_max !== null && n > Number(indicator.valid_max))
       )
-        issues.push("Outside the valid range");
+        issues.push(t("Outside the valid range"));
       return issues;
     },
     [indicator],
@@ -330,9 +333,9 @@ export default function IndicatorDetailPage() {
       });
       await load();
       setPanel(null);
-      setNotice(`Value for ${period(v)} updated. The previous value is kept in its history.`);
+      setNotice(t("Value for {a} updated. The previous value is kept in its history.", { a: period(v) }));
     } catch (err) {
-      setFormError(errorText(err, "Could not save the change."));
+      setFormError(errorText(err, t("Could not save the change.")));
     } finally {
       setBusy(false);
     }
@@ -348,9 +351,9 @@ export default function IndicatorDetailPage() {
       });
       await load();
       setPanel(null);
-      setNotice(`Value for ${period(v)} deleted. It stays in the audit log with your reason.`);
+      setNotice(t("Value for {a} deleted. It stays in the audit log with your reason.", { a: period(v) }));
     } catch (err) {
-      setFormError(errorText(err, "Could not delete the value."));
+      setFormError(errorText(err, t("Could not delete the value.")));
     } finally {
       setBusy(false);
     }
@@ -367,14 +370,14 @@ export default function IndicatorDetailPage() {
     }
   }
 
-  if (loading) return <div className="text-secondary">Loading…</div>;
+  if (loading) return <div className="text-secondary">{t("Loading…")}</div>;
   if (loadError || !indicator)
     return (
       <div>
         <Link href="/planning/indicators" className="small">
-          ← Indicators
+          {t("← Indicators")}
         </Link>
-        <div className="alert alert-danger mt-3">{loadError || "Not found."}</div>
+        <div className="alert alert-danger mt-3">{loadError || t("Not found.")}</div>
       </div>
     );
 
@@ -388,22 +391,22 @@ export default function IndicatorDetailPage() {
   return (
     <div>
       <Link href="/planning/indicators" className="small">
-        ← Indicators
+        {t("← Indicators")}
       </Link>
 
       <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mt-2 mb-3">
         <div>
           <h1 className="h4 mb-1">{indicator.name}</h1>
           <div className="text-secondary small">
-            {indicator.code} · {indicator.ministry_name} · {indicator.status_display}
+            {indicator.code} · {indicator.ministry_name} · {t(indicator.status_display)}
           </div>
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">
-          <span className="badge bg-body-secondary text-body border" title="Increases when the definition, baseline or target changes">
-            Definition version {indicator.version}
+          <span className="badge bg-body-secondary text-body border" title={t("Increases when the definition, baseline or target changes")}>
+            {t("Definition version")} {indicator.version}
           </span>
           {canPublish ? (
-            <div className="form-check form-switch mb-0 small" title="Anyone can download published indicators and their checked values, without logging in">
+            <div className="form-check form-switch mb-0 small" title={t("Anyone can download published indicators and their checked values, without logging in")}>
               <input
                 className="form-check-input"
                 type="checkbox"
@@ -413,24 +416,24 @@ export default function IndicatorDetailPage() {
                 onChange={togglePublic}
               />
               <label className="form-check-label" htmlFor="is-public">
-                Open data
+                {t("Open data")}
               </label>
             </div>
           ) : (
             indicator.is_public && (
               <span className="badge bg-body-secondary text-body border">
                 <i className="bi bi-globe2 me-1" aria-hidden="true" />
-                Open data
+                {t("Open data")}
               </span>
             )
           )}
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={downloadSheet} disabled={sheetBusy}>
             {sheetBusy ? (
-              <span className="spinner-border spinner-border-sm me-1" role="status" aria-label="Preparing" />
+              <span className="spinner-border spinner-border-sm me-1" role="status" aria-label={t("Preparing")} />
             ) : (
               <i className="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
             )}
-            Indicator sheet
+            {t("Indicator sheet")}
           </button>
         </div>
       </div>
@@ -445,41 +448,41 @@ export default function IndicatorDetailPage() {
           <div className="card h-100">
             <div className="card-body">
               <dl className="row small mb-0">
-                <dt className="col-5 fw-normal text-secondary">Unit</dt>
+                <dt className="col-5 fw-normal text-secondary">{t("Unit")}</dt>
                 <dd className="col-7">{indicator.unit}</dd>
-                <dt className="col-5 fw-normal text-secondary">Baseline</dt>
+                <dt className="col-5 fw-normal text-secondary">{t("Baseline")}</dt>
                 <dd className="col-7">
                   {num(indicator.baseline_value)}
                   {indicator.baseline_year ? ` (${indicator.baseline_year})` : ""}
                 </dd>
-                <dt className="col-5 fw-normal text-secondary">Target</dt>
+                <dt className="col-5 fw-normal text-secondary">{t("Target")}</dt>
                 <dd className="col-7">
                   {num(indicator.target_value)}
                   {indicator.target_year ? ` (${indicator.target_year})` : ""}
                 </dd>
-                <dt className="col-5 fw-normal text-secondary">Latest</dt>
+                <dt className="col-5 fw-normal text-secondary">{t("Latest")}</dt>
                 <dd className="col-7">
-                  {latest ? `${num(String(latest.value))} (${latest.period})` : "No values yet"}
+                  {latest ? `${num(String(latest.value))} (${latest.period})` : t("No values yet")}
                 </dd>
-                <dt className="col-5 fw-normal text-secondary">Valid range</dt>
+                <dt className="col-5 fw-normal text-secondary">{t("Valid range")}</dt>
                 <dd className="col-7">
                   {indicator.valid_min === null && indicator.valid_max === null
-                    ? "Not set"
-                    : `${num(indicator.valid_min)} to ${num(indicator.valid_max)}`}
+                    ? t("Not set")
+                    : `${num(indicator.valid_min)} – ${num(indicator.valid_max)}`}
                 </dd>
-                <dt className="col-5 fw-normal text-secondary">Direction</dt>
-                <dd className="col-7">{indicator.direction_display}</dd>
-                <dt className="col-5 fw-normal text-secondary">Frequency</dt>
-                <dd className="col-7">{indicator.frequency_display}</dd>
+                <dt className="col-5 fw-normal text-secondary">{t("Direction")}</dt>
+                <dd className="col-7">{t(indicator.direction_display)}</dd>
+                <dt className="col-5 fw-normal text-secondary">{t("Frequency")}</dt>
+                <dd className="col-7">{t(indicator.frequency_display)}</dd>
                 {(indicator.goal_title || indicator.program_title) && (
                   <>
-                    <dt className="col-5 fw-normal text-secondary">Linked to</dt>
+                    <dt className="col-5 fw-normal text-secondary">{t("Linked to")}</dt>
                     <dd className="col-7">{indicator.goal_title ?? indicator.program_title}</dd>
                   </>
                 )}
                 {indicator.formula && (
                   <>
-                    <dt className="col-5 fw-normal text-secondary">Formula</dt>
+                    <dt className="col-5 fw-normal text-secondary">{t("Formula")}</dt>
                     <dd className="col-7">{indicator.formula}</dd>
                   </>
                 )}
@@ -494,18 +497,18 @@ export default function IndicatorDetailPage() {
             <div className="card-body">
               <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                 <h2 className="h6 mb-0">
-                  Actual values over time
+                  {t("Actual values over time")}
                   <span className="visually-hidden"> — </span>
                   <span className="d-none exporting-only"> · {indicator.code} {indicator.name}</span>
                 </h2>
                 {series.length > 0 && (
-                  <ExportButtons target={chartRef} title={`${indicator.code} trend`} formats={["png", "jpg"]} label="Chart" />
+                  <ExportButtons target={chartRef} title={t("{code} trend", { code: indicator.code })} formats={["png", "jpg"]} label={t("Chart")} />
                 )}
               </div>
               {series.length === 0 ? (
-                <div className="text-secondary small">No total values recorded yet.</div>
+                <div className="text-secondary small">{t("No total values recorded yet.")}</div>
               ) : (
-                <figure className="mb-0" aria-label={`Trend of ${indicator.name}; the values are listed in the table below.`}>
+                <figure className="mb-0" aria-label={t("Trend of {name}; the values are listed in the table below.", { name: indicator.name })}>
                   <ResponsiveContainer width="100%" height={240}>
                     <LineChart data={series} margin={{ top: 16, right: 16, left: 0, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke="var(--bs-border-color-translucent)" />
@@ -519,14 +522,14 @@ export default function IndicatorDetailPage() {
                       <YAxis tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={false} width={48} domain={["auto", "auto"]} />
                       <Tooltip
                         labelFormatter={(_, payload) => payload?.[0]?.payload?.period ?? ""}
-                        formatter={(v) => [`${num(String(v))} ${indicator.unit}`, "Actual"]}
+                        formatter={(v) => [`${num(String(v))} ${indicator.unit}`, t("Actual")]}
                         contentStyle={{ background: "var(--bs-body-bg)", borderColor: "var(--bs-border-color)", fontSize: 12 }}
                       />
                       {baseline !== null && (
-                        <ReferenceLine y={baseline} ifOverflow="extendDomain" stroke="var(--bs-secondary-color)" strokeDasharray="2 4" label={{ value: `Baseline ${num(indicator.baseline_value)}`, position: baselineAbove ? "insideTopRight" : "insideBottomRight", fontSize: 11, fill: "var(--bs-secondary-color)" }} />
+                        <ReferenceLine y={baseline} ifOverflow="extendDomain" stroke="var(--bs-secondary-color)" strokeDasharray="2 4" label={{ value: t("Baseline {a}", { a: num(indicator.baseline_value) }), position: baselineAbove ? "insideTopRight" : "insideBottomRight", fontSize: 11, fill: "var(--bs-secondary-color)" }} />
                       )}
                       {target !== null && (
-                        <ReferenceLine y={target} ifOverflow="extendDomain" stroke="var(--bs-emphasis-color)" strokeDasharray="6 4" label={{ value: `Target ${num(indicator.target_value)}`, position: baselineAbove ? "insideBottomRight" : "insideTopRight", fontSize: 11, fill: "var(--bs-emphasis-color)" }} />
+                        <ReferenceLine y={target} ifOverflow="extendDomain" stroke="var(--bs-emphasis-color)" strokeDasharray="6 4" label={{ value: t("Target {a}", { a: num(indicator.target_value) }), position: baselineAbove ? "insideBottomRight" : "insideTopRight", fontSize: 11, fill: "var(--bs-emphasis-color)" }} />
                       )}
                       <Line type="linear" dataKey="value" stroke="var(--bs-primary)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "var(--bs-body-bg)" }} activeDot={{ r: 5 }} isAnimationActive={false} />
                     </LineChart>
@@ -536,9 +539,7 @@ export default function IndicatorDetailPage() {
               {notPlotted > 0 && (
                 <p className="small text-secondary mt-2 mb-0">
                   <i className="bi bi-info-circle me-1" aria-hidden="true" />
-                  {notPlotted} quarterly {notPlotted === 1 ? "value is" : "values are"} not plotted
-                  because this indicator is reported annually. {notPlotted === 1 ? "It is" : "They are"} flagged in
-                  the table below.
+                  {t("Quarterly values not in the chart, because this indicator is reported once a year: {n}. The table marks them.", { n: notPlotted })}
                 </p>
               )}
             </div>
@@ -554,22 +555,22 @@ export default function IndicatorDetailPage() {
 
       <div className="card mb-3">
         <div className="card-header bg-transparent">
-          <h2 className="h6 mb-0">Recorded values</h2>
+          <h2 className="h6 mb-0">{t("Recorded values")}</h2>
         </div>
         {values.length === 0 ? (
-          <div className="card-body text-secondary small">No values recorded for this indicator.</div>
+          <div className="card-body text-secondary small">{t("No values recorded for this indicator.")}</div>
         ) : (
           <div className="table-responsive">
             <table className="table align-middle mb-0">
               <thead>
                 <tr>
-                  <th scope="col">Period</th>
-                  <th scope="col">Disaggregation</th>
-                  <th scope="col" className="text-end">Value ({indicator.unit})</th>
-                  <th scope="col">Source</th>
-                  <th scope="col">Recorded</th>
+                  <th scope="col">{t("Period")}</th>
+                  <th scope="col">{t("Disaggregation")}</th>
+                  <th scope="col" className="text-end">{t("c.value")} ({indicator.unit})</th>
+                  <th scope="col">{t("Source")}</th>
+                  <th scope="col">{t("Recorded")}</th>
                   <th scope="col" className="text-end">
-                    <span className="visually-hidden">Actions</span>
+                    <span className="visually-hidden">{t("Actions")}</span>
                   </th>
                 </tr>
               </thead>
@@ -580,7 +581,7 @@ export default function IndicatorDetailPage() {
                     <Fragment key={v.id}>
                       <tr>
                         <td className="text-nowrap">{period(v)}</td>
-                        <td className="text-secondary">{v.dimension ? `${v.dimension}: ${v.category}` : "Total"}</td>
+                        <td className="text-secondary">{v.dimension ? `${v.dimension}: ${v.category}` : t("Total")}</td>
                         <td className="text-end fw-medium">
                           {num(v.value)}
                           {issuesOf(v).map((issue) => (
@@ -594,16 +595,16 @@ export default function IndicatorDetailPage() {
                         <td className="text-secondary small text-nowrap">{when(v.created_at)}</td>
                         <td className="text-end text-nowrap">
                           <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "history"} onClick={() => openPanel({ id: v.id, kind: "history" })}>
-                            History
+                            {t("History")}
                           </button>
                           {canEdit && (
                             <button type="button" className="btn btn-sm btn-link" aria-expanded={open === "edit"} onClick={() => openPanel({ id: v.id, kind: "edit" }, v)}>
-                              Correct
+                              {t("Correct")}
                             </button>
                           )}
                           {canDelete && (
                             <button type="button" className="btn btn-sm btn-link text-danger" aria-expanded={open === "delete"} onClick={() => openPanel({ id: v.id, kind: "delete" })}>
-                              Delete
+                              {t("Delete")}
                             </button>
                           )}
                         </td>
@@ -616,22 +617,22 @@ export default function IndicatorDetailPage() {
                               <form className="row g-2 align-items-end" onSubmit={(e) => saveEdit(e, v)}>
                                 <div className="col-sm-3">
                                   <label className="form-label small mb-1" htmlFor={`val-${v.id}`}>
-                                    Corrected value
+                                    {t("Corrected value")}
                                   </label>
                                   <input id={`val-${v.id}`} type="number" step="any" required className="form-control form-control-sm" value={newValue} onChange={(e) => setNewValue(e.target.value)} />
                                 </div>
                                 <div className="col-sm-6">
                                   <label className="form-label small mb-1" htmlFor={`why-${v.id}`}>
-                                    Reason for the correction
+                                    {t("Reason for the correction")}
                                   </label>
-                                  <input id={`why-${v.id}`} required maxLength={500} className="form-control form-control-sm" placeholder="e.g. Corrected after district re-count" value={reason} onChange={(e) => setReason(e.target.value)} />
+                                  <input id={`why-${v.id}`} required maxLength={500} className="form-control form-control-sm" placeholder={t("e.g. Corrected after district re-count")} value={reason} onChange={(e) => setReason(e.target.value)} />
                                 </div>
                                 <div className="col-sm-3 d-flex gap-2">
                                   <button type="submit" className="btn btn-sm btn-primary" disabled={busy}>
-                                    Save
+                                    {t("Save")}
                                   </button>
                                   <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPanel(null)}>
-                                    Cancel
+                                    {t("Cancel")}
                                   </button>
                                 </div>
                                 {formError && <div className="col-12 text-danger small" role="alert">{formError}</div>}
@@ -641,16 +642,16 @@ export default function IndicatorDetailPage() {
                               <form className="row g-2 align-items-end" onSubmit={(e) => confirmDelete(e, v)}>
                                 <div className="col-sm-9">
                                   <label className="form-label small mb-1" htmlFor={`del-${v.id}`}>
-                                    Why delete the {period(v)} value of {num(v.value)}?
+                                    {t("Why delete the value {value} of {period}?", { value: num(v.value), period: period(v) })}
                                   </label>
-                                  <input id={`del-${v.id}`} required maxLength={500} className="form-control form-control-sm" placeholder="e.g. Entered twice" value={reason} onChange={(e) => setReason(e.target.value)} />
+                                  <input id={`del-${v.id}`} required maxLength={500} className="form-control form-control-sm" placeholder={t("e.g. Entered twice")} value={reason} onChange={(e) => setReason(e.target.value)} />
                                 </div>
                                 <div className="col-sm-3 d-flex gap-2">
                                   <button type="submit" className="btn btn-sm btn-danger" disabled={busy}>
-                                    Delete value
+                                    {t("Delete value")}
                                   </button>
                                   <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPanel(null)}>
-                                    Cancel
+                                    {t("Cancel")}
                                   </button>
                                 </div>
                                 {formError && <div className="col-12 text-danger small" role="alert">{formError}</div>}
@@ -670,9 +671,9 @@ export default function IndicatorDetailPage() {
 
       <div className="card">
         <div className="card-header bg-transparent d-flex justify-content-between align-items-center">
-          <h2 className="h6 mb-0">Definition history</h2>
+          <h2 className="h6 mb-0">{t("Definition history")}</h2>
           <button type="button" className="btn btn-sm btn-link" aria-expanded={showDefinitionHistory} onClick={toggleDefinitionHistory}>
-            {showDefinitionHistory ? "Hide" : "Show"}
+            {showDefinitionHistory ? t("Hide") : t("Show")}
           </button>
         </div>
         {showDefinitionHistory && (

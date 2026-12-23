@@ -139,10 +139,6 @@ export default function ReviewerHubPage() {
             {t("hub.subtitle")}
           </p>
         </div>
-        <span className="badge bg-primary p-2 fs-6">
-          <i className="bi bi-shield-check me-1" />
-          {t("hub.badge")}
-        </span>
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
@@ -172,7 +168,7 @@ export default function ReviewerHubPage() {
                 </div>
                 <div>
                   <div className="fw-bold fs-3 lh-1">{counts[s.key]}</div>
-                  <div className="text-secondary small">{s.label}</div>
+                  <div className="text-secondary small">{t(s.label)}</div>
                 </div>
               </div>
             </button>
@@ -381,7 +377,7 @@ export default function ReviewerHubPage() {
                               </span>
                             </div>
                             <div className="text-secondary">
-                              {t("hub.by", { who: log.actor_email ?? "—" })} &bull; {formatDate(log.created_at)}
+                              {t("hub.by", { who: log.actor_email ?? "—" })} · {formatDate(log.created_at)}
                             </div>
                             {log.comment && (
                               <div className="mt-1 p-2 bg-light rounded fst-italic">&ldquo;{log.comment}&rdquo;</div>

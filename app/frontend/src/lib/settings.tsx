@@ -54,16 +54,13 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, []);
 
-
-
   if (!settings) {
-    // Show a sleek loading state to prevent flash of wrong content
+    // Shown before the language is known, so it has no visible words.
     return (
-      <div className="min-vh-100 d-flex flex-column align-items-center justify-content-center" style={{ backgroundColor: "#0f172a" }}>
-        <div className="spinner-border text-light mb-3" role="status" style={{ width: "3rem", height: "3rem", borderWidth: "0.25em" }}>
-          <span className="visually-hidden">Loading...</span>
+      <div className="min-vh-100 d-flex align-items-center justify-content-center bg-body">
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Loading / A carregar / Karrega hela</span>
         </div>
-        <p className="text-white-50 fw-light">Starting system...</p>
       </div>
     );
   }

@@ -3,9 +3,11 @@
 import { useState } from "react";
 
 import { downloadFile } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 /** The programme report PDF (results chain, budget, indicator sheets) for a year. */
 export function ProgrammeReportButton({ id, year }: { id: number; year: number }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -27,14 +29,14 @@ export function ProgrammeReportButton({ id, year }: { id: number; year: number }
       className={`btn btn-sm ${failed ? "btn-outline-danger" : "btn-outline-secondary"}`}
       onClick={run}
       disabled={busy}
-      title={failed ? "The report could not be made. Try again." : `Programme report for ${year}, with its indicator sheets`}
+      title={failed ? t("The report could not be made. Try again.") : t("Programme report for {year}, with its indicator sheets", { year })}
     >
       {busy ? (
-        <span className="spinner-border spinner-border-sm me-1" role="status" aria-label="Preparing" />
+        <span className="spinner-border spinner-border-sm me-1" role="status" aria-label={t("Preparing")} />
       ) : (
         <i className="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
       )}
-      {failed ? "Retry report" : "Report"}
+      {failed ? t("Retry report") : t("Report")}
     </button>
   );
 }
