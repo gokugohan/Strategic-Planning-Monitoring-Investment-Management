@@ -47,9 +47,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user || offline) return;
-    apiFetch<{ unread: number }>("/api/notifications/unread_count/")
-      .then((d) => setUnread(d.unread))
-      .catch(() => setUnread(0));
+    const count = () =>
+      apiFetch<{ unread: number }>("/api/notifications/unread_count/")
+        .then((d) => setUnread(d.unread))
+        .catch(() => setUnread(0));
+    count();
+    window.addEventListener("spimis:notifications", count);
+    return () => window.removeEventListener("spimis:notifications", count);
   }, [user, offline, pathname]);
 
   const userId = user?.id;
