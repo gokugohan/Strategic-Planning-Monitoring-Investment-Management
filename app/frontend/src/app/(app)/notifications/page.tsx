@@ -101,7 +101,7 @@ export default function NotificationsPage() {
                   {n.url.startsWith("/") && (
                     <Link
                       href={n.url}
-                      className="btn btn-sm btn-outline-primary mt-2"
+                      className="btn btn-sm btn-outline-primary mt-2 touch-target"
                       aria-label={`${t("notifications.open")}: ${n.title}`}
                       onClick={() => {
                         if (!n.is_read) markRead(n.id).catch(() => {});
@@ -113,7 +113,7 @@ export default function NotificationsPage() {
                 </div>
                 {!n.is_read && (
                   <button
-                    className="btn btn-sm btn-link text-decoration-none"
+                    className="btn btn-sm btn-link text-decoration-none touch-target"
                     onClick={() => markRead(n.id)}
                     title={t("notifications.markRead")}
                     aria-label={t("notifications.markRead")}
