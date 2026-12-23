@@ -36,7 +36,12 @@ def extension(name: str) -> str:
     return os.path.splitext(name or "")[1].lower().lstrip(".")
 
 
-def _content_matches(upload, ext: str) -> bool:
+# A small ZIP can unpack to something that fills the memory of the server.
+_MAX_MEMBERS = 10_000
+_MAX_EXPANSION = 20  # times the size limit of the upload
+
+
+def _content_matches(upload, ext: str, max_unpacked: int) -> bool:
     upload.seek(0)
     head = upload.read(1024)
     if ext == "pdf":
@@ -48,9 +53,12 @@ def _content_matches(upload, ext: str) -> bool:
     if _SIGNATURES.get(ext) is _ZIP:
         upload.seek(0)
         try:
-            names = zipfile.ZipFile(upload).namelist()
+            members = zipfile.ZipFile(upload).infolist()
         except zipfile.BadZipFile:
             return False
+        if len(members) > _MAX_MEMBERS or sum(m.file_size for m in members) > max_unpacked:
+            raise serializers.ValidationError("The unpacked content of this file is too large.")
+        names = [m.filename for m in members]
         if any(extension(n) in _PROGRAMS or n.endswith("vbaProject.bin") for n in names):
             raise serializers.ValidationError("Files that contain programs or macros are not allowed.")
         member = _MEMBER.get(ext)
@@ -92,7 +100,7 @@ def check_upload(upload, allowed, max_mb: int):
     if ext not in allowed:
         listed = ", ".join(sorted(allowed))
         raise serializers.ValidationError(f"File type '.{ext}' is not allowed. Allowed: {listed}.")
-    if not _content_matches(upload, ext):
+    if not _content_matches(upload, ext, max_mb * 1024 * 1024 * _MAX_EXPANSION):
         raise serializers.ValidationError(f"The content of this file is not a valid .{ext} file.")
     scan_for_viruses(upload)
     upload.seek(0)

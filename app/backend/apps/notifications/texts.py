@@ -125,6 +125,143 @@ TEMPLATES = {
             "Favór haree fali no hadi'a: {items}.\n\nKomentáriu hosi avaliadór: {comment}",
         ),
     },
+    # Changes to the protection of an account (accounts/notices.py).
+    "security_password_changed": {
+        "en": (
+            "Your password was changed",
+            "The password of your SPIMIS account was changed on {time}."
+            " If this was not you, tell your administrator at once.",
+        ),
+        "pt": (
+            "A sua palavra-passe foi alterada",
+            "A palavra-passe da sua conta SPIMIS foi alterada em {time}."
+            " Se não foi você, avise já o seu administrador.",
+        ),
+        "tet": (
+            "Ita-nia liafuan-pasee troka ona",
+            "Liafuan-pasee ba ita-nia konta SPIMIS troka ona iha {time}."
+            " Se la'ós ita mak halo, hateten kedas ba administradór.",
+        ),
+    },
+    "security_password_reset": {
+        "en": (
+            "An administrator set a new password",
+            "An administrator set a new password for your SPIMIS account on {time}."
+            " If this was not you, tell your administrator at once.",
+        ),
+        "pt": (
+            "Um administrador definiu uma nova palavra-passe",
+            "Um administrador definiu uma nova palavra-passe para a sua conta SPIMIS em {time}."
+            " Se não foi você, avise já o seu administrador.",
+        ),
+        "tet": (
+            "Administradór tau liafuan-pasee foun",
+            "Administradór tau liafuan-pasee foun ba ita-nia konta SPIMIS iha {time}."
+            " Se la'ós ita mak halo, hateten kedas ba administradór.",
+        ),
+    },
+    "security_mfa_on": {
+        "en": (
+            "Two-factor authentication was turned on",
+            "Two-factor authentication was turned on for your SPIMIS account on {time}."
+            " If this was not you, tell your administrator at once.",
+        ),
+        "pt": (
+            "A autenticação de dois fatores foi ligada",
+            "A autenticação de dois fatores da sua conta SPIMIS foi ligada em {time}."
+            " Se não foi você, avise já o seu administrador.",
+        ),
+        "tet": (
+            "Autentikasaun ho fatór rua ativu ona",
+            "Autentikasaun ho fatór rua ba ita-nia konta SPIMIS ativu ona iha {time}."
+            " Se la'ós ita mak halo, hateten kedas ba administradór.",
+        ),
+    },
+    "security_mfa_off": {
+        "en": (
+            "Two-factor authentication was turned off",
+            "Two-factor authentication was turned off for your SPIMIS account on {time}."
+            " If this was not you, tell your administrator at once.",
+        ),
+        "pt": (
+            "A autenticação de dois fatores foi desligada",
+            "A autenticação de dois fatores da sua conta SPIMIS foi desligada em {time}."
+            " Se não foi você, avise já o seu administrador.",
+        ),
+        "tet": (
+            "Autentikasaun ho fatór rua la ativu ona",
+            "Autentikasaun ho fatór rua ba ita-nia konta SPIMIS la ativu ona iha {time}."
+            " Se la'ós ita mak halo, hateten kedas ba administradór.",
+        ),
+    },
+    "security_mfa_reset": {
+        "en": (
+            "An administrator removed your two-factor authentication",
+            "An administrator removed the two-factor authentication of your SPIMIS account on {time}."
+            " If this was not you, tell your administrator at once.",
+        ),
+        "pt": (
+            "Um administrador retirou a sua autenticação de dois fatores",
+            "Um administrador retirou a autenticação de dois fatores da sua conta SPIMIS em {time}."
+            " Se não foi você, avise já o seu administrador.",
+        ),
+        "tet": (
+            "Administradór hasai ita-nia autentikasaun ho fatór rua",
+            "Administradór hasai autentikasaun ho fatór rua hosi ita-nia konta SPIMIS iha {time}."
+            " Se la'ós ita mak halo, hateten kedas ba administradór.",
+        ),
+    },
+    "security_recovery_codes": {
+        "en": (
+            "New recovery codes were made",
+            "New recovery codes were made for your SPIMIS account on {time}. The former ones no longer work."
+            " If this was not you, tell your administrator at once.",
+        ),
+        "pt": (
+            "Foram criados novos códigos de recuperação",
+            "Foram criados novos códigos de recuperação para a sua conta SPIMIS em {time}. Os anteriores já não funcionam."
+            " Se não foi você, avise já o seu administrador.",
+        ),
+        "tet": (
+            "Kódigu rekuperasaun foun kria ona",
+            "Kódigu rekuperasaun foun ba ita-nia konta SPIMIS kria ona iha {time}. Kódigu tuan la serve ona."
+            " Se la'ós ita mak halo, hateten kedas ba administradór.",
+        ),
+    },
+    "security_recovery_code_used": {
+        "en": (
+            "A recovery code was used",
+            "A recovery code of your SPIMIS account was used on {time}."
+            " If this was not you, tell your administrator at once.",
+        ),
+        "pt": (
+            "Foi usado um código de recuperação",
+            "Foi usado um código de recuperação da sua conta SPIMIS em {time}."
+            " Se não foi você, avise já o seu administrador.",
+        ),
+        "tet": (
+            "Kódigu rekuperasaun ida uza ona",
+            "Kódigu rekuperasaun ida hosi ita-nia konta SPIMIS uza ona iha {time}."
+            " Se la'ós ita mak halo, hateten kedas ba administradór.",
+        ),
+    },
+    "security_locked": {
+        "en": (
+            "Your account was locked for a short time",
+            "Too many wrong passwords or codes were entered for your SPIMIS account on {time}, so it was locked for some minutes."
+            " If this was not you, tell your administrator at once.",
+        ),
+        "pt": (
+            "A sua conta foi bloqueada por algum tempo",
+            "Foram introduzidos demasiados códigos ou palavras-passe errados na sua conta SPIMIS em {time}, por isso ficou bloqueada durante alguns minutos."
+            " Se não foi você, avise já o seu administrador.",
+        ),
+        "tet": (
+            "Ita-nia konta blokeiu ba tempu badak",
+            "Ema hatama liafuan-pasee ka kódigu sala dala barak ba ita-nia konta SPIMIS iha {time}, tanba ne'e konta blokeiu ba minutu balu."
+            " Se la'ós ita mak halo, hateten kedas ba administradór.",
+        ),
+    },
     "backup_failed": {
         "en": ("Backup failed", "Backup {name} failed: {detail}"),
         "pt": ("A cópia de segurança falhou", "A cópia de segurança {name} falhou: {detail}"),

@@ -20,6 +20,12 @@ covered by [operations.md](operations.md).
   and spending of that municipality, the documents attached to them, and its indicator
   values. A project without a municipality is not shown. National plans and figures can
   be read but not changed. System administrators are never limited.
+- **Two-factor sign-in.** Administrators, approvers, national planners and auditors must use
+  it. If you give one of these roles to somebody who has not set it up, they are signed out
+  and set it up at the next sign-in.
+- **Notices.** People get a notification and an e-mail when their password, two-factor sign-in
+  or recovery codes change, and when their account is locked. Take a report of "this was not
+  me" seriously: set a new password at once and look at the audit log.
 - **Leaving.** Untick *May sign in*; do not delete the account. It ends every session at
   once and keeps the person's name in the records.
 - **Lost phone.** Use *Reset two-step sign-in*. The person sets it up again at the next

@@ -18,6 +18,10 @@ partilhados.
 Escolha português, inglês ou tétum no topo da página. As notificações, os e-mails e os
 relatórios exportados seguem essa língua.
 
+Ao fim de 2 horas sem utilização, ou de 12 horas no total, tem de iniciar sessão de novo. As
+contas que apenas recolhem dados (fornecedor de dados, responsável de M&A) mantêm a sessão até
+7 dias, para poderem trabalhar sem ligação.
+
 ## Orientar-se
 
 O menu segue o trabalho: planeamento, aprovação, orçamento, implementação,

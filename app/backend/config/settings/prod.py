@@ -30,6 +30,9 @@ def _unsafe_settings() -> list[str]:
         problems.append("POSTGRES_PASSWORD is empty or a well-known value.")
     if S3_SECRET_KEY == "spimis-secret":  # noqa: F405
         problems.append("S3_SECRET_KEY is still the example value.")
+    host, sslmode = DATABASES["default"]["HOST"], DATABASES["default"]["OPTIONS"]["sslmode"]  # noqa: F405
+    if host not in ("db", "localhost", "127.0.0.1") and sslmode in ("disable", "allow", "prefer"):
+        problems.append("POSTGRES_SSLMODE must be 'require' or stricter for a separate database server.")
     if CORS_ALLOW_ALL_ORIGINS:  # noqa: F405
         problems.append("CORS_ALLOW_ALL_ORIGINS must be off.")
     return problems
