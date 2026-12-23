@@ -59,6 +59,11 @@ rest is available again.
 Approved proposals appear under **Projects**. Enter dates and milestones, then report
 progress with a percentage, a summary and any problems.
 
+**Public page.** On an approved project, write a short text for the public under **Public
+page**. A national planner who wrote neither the text nor the proposal then publishes it.
+Only the code, title, this text, the ministry and the municipality become public, never the
+costs or documents. If the text is changed, it has to be published again.
+
 ## Entering indicator values
 
 **M&E → Record value**, for one value. The value first waits for review and then

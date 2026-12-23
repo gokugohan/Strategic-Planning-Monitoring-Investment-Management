@@ -233,3 +233,31 @@ class ProposalAppraisal(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.proposal.code}: {self.total}"
+
+
+class ProjectPublication(SoftDeleteModel):
+    """What the public may read about one approved project (Spec §8.7
+    "Published"). Nothing is public until somebody else publishes the text."""
+
+    project = models.OneToOneField(
+        ProjectProposal, on_delete=models.CASCADE, related_name="publication"
+    )
+    summary = models.TextField(max_length=2000, help_text="Written for the public.")
+    prepared_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    prepared_at = models.DateTimeField()
+    # Empty while the text waits, or after it was withdrawn or changed.
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    objects = SoftDeleteManager()
+    all_objects = AllObjectsManager()
+
+    class Meta:
+        ordering = ["-published_at", "project"]
+
+    def __str__(self):
+        return f"{self.project.code}: publication"

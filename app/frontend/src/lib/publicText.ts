@@ -7,6 +7,12 @@
 import { useI18n, type Locale } from "@/lib/i18n";
 
 const en = {
+  projects: "Investment projects",
+  projectsText: "Projects the Government has approved and published.",
+  searchProjects: "Search projects",
+  noProjects: "No projects have been published yet.",
+  noProjectsMatch: "No projects match this search.",
+  publishedOn: "Published on",
   title: "Development results",
   subtitle: "Progress of Timor-Leste's national development indicators, from the official data of line ministries.",
   staffLogin: "Staff login",
@@ -62,6 +68,12 @@ const en = {
 type Key = keyof typeof en;
 
 const pt: Record<Key, string> = {
+  projects: "Projetos de investimento",
+  projectsText: "Projetos que o Governo aprovou e publicou.",
+  searchProjects: "Pesquisar projetos",
+  noProjects: "Ainda não foram publicados projetos.",
+  noProjectsMatch: "Nenhum projeto corresponde a esta pesquisa.",
+  publishedOn: "Publicado em",
   title: "Resultados do desenvolvimento",
   subtitle: "Progresso dos indicadores nacionais de desenvolvimento de Timor-Leste, com dados oficiais dos ministérios.",
   staffLogin: "Acesso de funcionários",
@@ -115,6 +127,12 @@ const pt: Record<Key, string> = {
 };
 
 const tet: Record<Key, string> = {
+  projects: "Projetu investimentu",
+  projectsText: "Projetu sira ne'ebé Governu aprova no publika ona.",
+  searchProjects: "Buka projetu",
+  noProjects: "Seidauk publika projetu ida.",
+  noProjectsMatch: "La iha projetu ne'ebé tuir buka ne'e.",
+  publishedOn: "Publika iha",
   title: "Rezultadu dezenvolvimentu",
   subtitle: "Progresu indikadór dezenvolvimentu nasionál Timor-Leste nian, ho dadus ofisiál husi ministériu sira.",
   staffLogin: "Asesu ba funsionáriu",

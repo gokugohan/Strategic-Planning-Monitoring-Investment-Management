@@ -11,6 +11,7 @@ urlpatterns = [
     # Public, no login: published indicators only (TOR open data formats).
     path("open-data/", open_data.catalogue, name="open-data"),
     path("open-data/indicators/", open_data.indicators, name="open-data-indicators"),
+    path("open-data/projects/", open_data.projects, name="open-data-projects"),
     path("open-data/values/", open_data.values, name="open-data-values"),
     path("open-data/dashboard/", open_data.dashboard, name="open-data-dashboard"),
     path(

@@ -62,6 +62,11 @@ sei disponivel fali.
 Proposta ne'ebé aprova ona mosu iha **Projetu**. Hatama data no marku sira, depois relata
 progresu ho persentajen, rezumu no problema sira.
 
+**Pájina públika.** Iha projetu ne'ebé aprova ona, hakerek testu badak ba públiku iha **Pájina
+públika**. Planeadór nasionál ida ne'ebé la hakerek testu ka proposta mak publika. Kódigu,
+títulu, testu ne'e, ministériu no munisípiu de'it mak sai públiku; kustu no dokumentu lae.
+Se testu muda, tenke publika fali.
+
 ## Hatama valór indikadór
 
 **M&A → Rejista valór**, ba valór ida. Valór hein uluk revizaun, depois konta iha painél
