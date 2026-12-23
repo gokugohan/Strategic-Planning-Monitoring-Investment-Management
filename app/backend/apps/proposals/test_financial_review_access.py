@@ -151,9 +151,8 @@ def test_it_follows_the_configured_steps(case, step, sees):
 
 def asked():
     return sorted(
-        Notification.objects.filter(template="proposal_financial_review").values_list(
-            "recipient__email", flat=True
-        )
+        Notification.objects.filter(template="proposal_review", values__state_code="financial_review"
+        ).values_list("recipient__email", flat=True)
     )
 
 
@@ -168,9 +167,9 @@ def test_officers_of_every_ministry_are_told_on_arrival(
     advance(step, case.pid, (case.reviewer, "technical_pass"))
     assert asked() == ["fin2@test.tl", "fin@test.tl"]
     note = Notification.objects.get(
-        recipient=case.finance, template="proposal_financial_review"
+        recipient=case.finance, template="proposal_review"
     )
-    assert "análise financeira" in note.title and "MPIE" in note.message
+    assert "Análise financeira" in note.message and "MPIE" in note.message
     assert note.url == "/appraisal/reviews"
     mailed = [m.to for m in mailoutbox if m.subject == note.title]
     assert mailed == [["fin@test.tl"]]
