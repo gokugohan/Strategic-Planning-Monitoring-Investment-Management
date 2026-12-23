@@ -33,21 +33,38 @@ TEMPLATES = {
             "Proposta “{title}” agora iha estadu: {state}.\n\nKomentáriu hosi avaliadór: {comment}",
         ),
     },
-    "proposal_financial_review": {
+    "proposal_review": {
         "en": (
-            "Proposal {code}: your financial review is needed",
-            "Proposal “{title}” ({ministry}) is waiting for the financial review."
+            "Proposal {code}: your review is needed",
+            "Proposal “{title}” ({ministry}) is waiting for your review. Status: {state}."
             " Open the Reviewer Hub to review it.",
         ),
         "pt": (
-            "Proposta {code}: é necessária a sua análise financeira",
-            "A proposta “{title}” ({ministry}) aguarda a análise financeira."
+            "Proposta {code}: é necessária a sua análise",
+            "A proposta “{title}” ({ministry}) aguarda a sua análise. Estado: {state}."
             " Abra a Área de Análise para a analisar.",
         ),
         "tet": (
-            "Proposta {code}: presiza ita-nia análize finanseira",
-            "Proposta “{title}” ({ministry}) hein hela análize finanseira."
+            "Proposta {code}: presiza ita-nia análize",
+            "Proposta “{title}” ({ministry}) hein hela ita-nia análize. Estadu: {state}."
             " Loke Fatin Análize atu halo análize.",
+        ),
+    },
+    "proposal_final_approval": {
+        "en": (
+            "Proposal {code}: your final approval is needed",
+            "Proposal “{title}” ({ministry}) passed its reviews and is waiting for your decision."
+            " Open the Reviewer Hub to decide.",
+        ),
+        "pt": (
+            "Proposta {code}: é necessária a sua aprovação final",
+            "A proposta “{title}” ({ministry}) passou as análises e aguarda a sua decisão."
+            " Abra a Área de Análise para decidir.",
+        ),
+        "tet": (
+            "Proposta {code}: presiza ita-nia aprovasaun finál",
+            "Proposta “{title}” ({ministry}) liu ona análize sira no hein hela ita-nia desizaun."
+            " Loke Fatin Análize atu foti desizaun.",
         ),
     },
     "proposal_reminder": {
