@@ -13,6 +13,8 @@ export interface SystemSettings {
   support_email: string | null;
   maintenance_mode: boolean;
   review_indicator_data: boolean;
+  /** Public data hides numbers of people below this. */
+  small_group_threshold: number;
 }
 
 const DEFAULTS: SystemSettings = {
@@ -25,6 +27,7 @@ const DEFAULTS: SystemSettings = {
   support_email: null,
   maintenance_mode: false,
   review_indicator_data: true,
+  small_group_threshold: 5,
 };
 
 interface SettingsContextType {

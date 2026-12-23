@@ -42,6 +42,7 @@ export default function PortalSettingsPage() {
       for (const { name } of TEXTS) body.append(name, form[name] ?? "");
       body.append("maintenance_mode", form.maintenance_mode ? "True" : "False");
       body.append("review_indicator_data", form.review_indicator_data ? "True" : "False");
+      body.append("small_group_threshold", String(form.small_group_threshold));
       for (const [name, file] of Object.entries(images)) {
         if (file !== undefined) body.append(name, file ?? "");
       }
@@ -128,6 +129,24 @@ export default function PortalSettingsPage() {
             />
             <label className="form-check-label" htmlFor="review">{t("Review indicator values")}</label>
             <div id="review-help" className="form-text">{t("New and corrected values count only after a second person has approved them.")}</div>
+          </div>
+          <div className="mb-3">
+            <label className="form-label" htmlFor="small-groups">{t("Smallest group in public data")}</label>
+            <input
+              id="small-groups"
+              type="number"
+              className="form-control"
+              style={{ maxWidth: 120 }}
+              min={3}
+              max={100}
+              required
+              aria-describedby="small-groups-help"
+              value={form.small_group_threshold || ""}
+              onChange={(e) => setForm({ ...form, small_group_threshold: Number(e.target.value) })}
+            />
+            <div id="small-groups-help" className="form-text">
+              {t("Public pages and open data hide numbers of people below this, and as many other groups as needed so that the hidden number cannot be calculated.")}
+            </div>
           </div>
           <div className="form-check form-switch">
             <input

@@ -99,6 +99,7 @@ export default function IndicatorsPage() {
   const [validMin, setValidMin] = useState("");
   const [validMax, setValidMax] = useState("");
   const [disaggregations, setDisaggregations] = useState<string[]>([]);
+  const [countsPeople, setCountsPeople] = useState(false);
 
   const actualPageSize = pageSize === "all" ? 1000 : pageSize;
 
@@ -186,6 +187,7 @@ export default function IndicatorsPage() {
           valid_min: validMin === "" ? null : validMin,
           valid_max: validMax === "" ? null : validMax,
           disaggregations,
+          counts_people: countsPeople,
         }),
       });
       setCode("");
@@ -201,6 +203,7 @@ export default function IndicatorsPage() {
       setProgramme("");
       setMinistry("");
       setDisaggregations([]);
+      setCountsPeople(false);
       setShowForm(false);
       const newLastPage = Math.ceil((totalCount + 1) / actualPageSize);
       setPage(newLastPage);
@@ -411,6 +414,22 @@ export default function IndicatorsPage() {
                       </label>
                     </div>
                   ))}
+                </div>
+              </div>
+              <div className="col-12">
+                <div className="form-check">
+                  <input
+                    id="counts-people"
+                    type="checkbox"
+                    className="form-check-input"
+                    aria-describedby="counts-people-help"
+                    checked={countsPeople}
+                    onChange={(e) => setCountsPeople(e.target.checked)}
+                  />
+                  <label className="form-check-label" htmlFor="counts-people">{t("The values are numbers of people")}</label>
+                  <div id="counts-people-help" className="form-text">
+                    {t("Small groups are then hidden in public data. Units such as “people” or “students” are recognised without this.")}
+                  </div>
                 </div>
               </div>
 

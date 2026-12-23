@@ -45,6 +45,9 @@ const en = {
   method:
     "Achievement is how far the latest figure has moved from the baseline toward the target. It is compared with how much of the time from the baseline year to the target year has passed: at that pace or within 10 points of it is on track, within 25 points is at risk, further behind is off track.",
   checked: "Only figures from reporting periods that have been checked and locked are shown.",
+  hidden: "Hidden",
+  totalsHidden: "The figures are too small to publish.",
+  hiddenNote: "Numbers of fewer than {n} people, and groups from which they could be calculated, are hidden to protect people.",
   noneMatch: "No indicators match these filters.",
   nonePublished: "No indicators have been published yet.",
   back: "All indicators",
@@ -96,6 +99,9 @@ const pt: Record<Key, string> = {
   method:
     "A realização mostra quanto o último valor avançou da linha de base em direção à meta. É comparada com a parte do tempo já decorrida entre o ano de base e o ano da meta: a esse ritmo ou a menos de 10 pontos está no bom caminho, a menos de 25 pontos está em risco, mais atrás está atrasado.",
   checked: "Só são mostrados números de períodos de relatório já verificados e fechados.",
+  hidden: "Oculto",
+  totalsHidden: "Os números são demasiado pequenos para publicar.",
+  hiddenNote: "Números inferiores a {n} pessoas, e grupos que permitiriam calculá-los, são ocultados para proteger as pessoas.",
   noneMatch: "Nenhum indicador corresponde a estes filtros.",
   nonePublished: "Ainda não foram publicados indicadores.",
   back: "Todos os indicadores",
@@ -145,6 +151,9 @@ const tet: Record<Key, string> = {
   method:
     "Realizasaun hatudu valór ikus la'o ona hira husi liña baze ba meta. Ida-ne'e kompara ho tempu ne'ebé liu ona husi tinan baze to'o tinan meta: tuir ritmu ne'e ka kuran pontu 10 mak iha dalan loos, kuran pontu 25 mak iha risku, kuran liu mak tarde ona.",
   checked: "Hatudu de'it númeru husi períodu relatóriu ne'ebé verifika no taka ona.",
+  hidden: "Subar",
+  totalsHidden: "Númeru sira ki'ik liu atu publika.",
+  hiddenNote: "Númeru ne'ebé menus husi ema {n}, no grupu ne'ebé bele uza atu kalkula, subar hela atu proteje ema.",
   noneMatch: "Laiha indikadór ne'ebé tuir filtru sira-ne'e.",
   nonePublished: "Seidauk publika indikadór ida.",
   back: "Indikadór hotu",
@@ -196,6 +205,8 @@ export interface PublicIndicator {
   target_year: number | null;
   latest: number | null;
   latest_period: string | null;
+  /** Some totals are too small to publish. */
+  totals_hidden: boolean;
   achievement: number | null;
   expected: number | null;
   status: Status;
@@ -204,6 +215,7 @@ export interface PublicIndicator {
 
 export interface PublicDashboard {
   generated: string;
+  small_group_threshold: number;
   frameworks: { code: string; label: string; count: number }[];
   sectors: { id: number; name: string; count: number }[];
   summary: { indicators: number; with_data: number; by_status: Partial<Record<Status, number>> };
@@ -212,7 +224,8 @@ export interface PublicDashboard {
 
 export interface PublicIndicatorDetail extends PublicIndicator {
   formula: string;
-  breakdowns: { dimension: string; label: string; period: string; rows: { category: string; value: number }[] }[];
+  small_group_threshold: number;
+  breakdowns: { dimension: string; label: string; period: string; rows: { category: string; value: number | null }[] }[];
 }
 
 export function fmt(value: number | null | undefined, locale: Locale) {

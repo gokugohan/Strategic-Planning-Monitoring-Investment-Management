@@ -28,6 +28,19 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
     "Junte o documento a um projeto do seu próprio município.",
     "Tau dokumentu ba projetu ida iha ita-nia munisípiu rasik.",
   ],
+  "Municipality": ["Município", "Munisípiu"],
+  "Sector": ["Setor", "Setór"],
+  "Smallest group in public data": ["Grupo mais pequeno nos dados públicos", "Grupu ki'ik liu iha dadus públiku"],
+  "Public pages and open data hide numbers of people below this, and as many other groups as needed so that the hidden number cannot be calculated.": [
+    "As páginas públicas e os dados abertos ocultam números de pessoas abaixo deste valor, e os outros grupos necessários para que o número oculto não possa ser calculado.",
+    "Pájina públiku no dadus nakloke subar númeru ema ne'ebé ki'ik liu ida-ne'e, no mós grupu seluk ne'ebé presiza atu ema labele kalkula númeru ne'ebé subar.",
+  ],
+  "The values are numbers of people": ["Os valores são números de pessoas", "Valór sira mak númeru ema nian"],
+  "Small groups are then hidden in public data. Units such as “people” or “students” are recognised without this.": [
+    "Os grupos pequenos são então ocultados nos dados públicos. Unidades como “pessoas” ou “alunos” são reconhecidas sem isto.",
+    "Grupu ki'ik sei subar iha dadus públiku. Unidade hanesan “ema” ka “estudante” sistema rekoñese rasik.",
+  ],
+  "Hide small groups": ["Ocultar grupos pequenos", "Subar grupu ki'ik"],
   "Funded portfolio": ["Carteira financiada", "Portfóliu ne'ebé finansia"],
   "Only {region}": ["Só {region}", "{region} de'it"],
   "No funding source: sees no partner data": [
@@ -214,10 +227,6 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
   "Could not add the milestone.": ["Não foi possível adicionar o marco.", "La konsege aumenta marku."],
   "Could not add the report.": ["Não foi possível adicionar o relatório.", "La konsege aumenta relatóriu."],
   "Could not change the link.": ["Não foi possível alterar a ligação.", "La konsege muda ligasaun."],
-  "Could not change the open data setting.": [
-    "Não foi possível alterar a publicação dos dados.",
-    "La konsege muda dadus abertu nian.",
-  ],
   "Could not delete the milestone.": ["Não foi possível eliminar o marco.", "La konsege hamoos marku."],
   "Could not delete the programme.": ["Não foi possível eliminar o programa.", "La konsege hamoos programa."],
   "Could not delete the progress update.": [
