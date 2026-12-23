@@ -270,7 +270,7 @@ export default function ReviewerHubPage() {
                   )}
                   {selected.estimated_cost && (
                     <span className="badge bg-white text-dark border">
-                      <i className="bi bi-cash me-1" />${Number(selected.estimated_cost).toLocaleString()}
+                      <i className="bi bi-cash me-1" />${Number(selected.estimated_cost).toLocaleString("en-US")}
                     </span>
                   )}
                 </div>

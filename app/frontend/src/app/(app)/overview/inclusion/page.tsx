@@ -167,7 +167,7 @@ export default function InclusionPage() {
           {data.dimensions.map((d) => (
             <section key={d.code} className="card mb-3">
               <div className="card-body">
-                <h2 className="h6 fw-semibold">{HEADINGS[d.code]}</h2>
+                <h2 className="h6 fw-semibold">{t(HEADINGS[d.code])}</h2>
                 {d.code === "municipality" ? (
                   <MunicipalityTable dimension={d} indicators={indicators} />
                 ) : (

@@ -45,7 +45,7 @@ interface Allocation {
 }
 
 function money(value: string | number): string {
-  return Number(value).toLocaleString();
+  return Number(value).toLocaleString("en-US");
 }
 
 export default function BudgetPage() {

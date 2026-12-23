@@ -121,11 +121,11 @@ function timePosition(v: { period_year: number; period_quarter: number | null })
 function num(s: string | null | undefined): string {
   if (s === null || s === undefined || s === "") return "—";
   const n = Number(s);
-  return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 4 }) : s;
+  return Number.isFinite(n) ? n.toLocaleString("en-US", { maximumFractionDigits: 4 }) : s;
 }
 
 function when(iso: string) {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return new Date(iso).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
 }
 
 function mayAct(scope: Scope, recordMinistry: number | undefined, own: number | null) {

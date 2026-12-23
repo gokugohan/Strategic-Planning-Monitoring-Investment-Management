@@ -15,6 +15,16 @@ from apps.reporting.words import WORDS, say, speak
 
 
 @pytest.mark.django_db
+def test_list_of_reports_is_in_the_language_of_the_account(api_client, planner_user):
+    planner_user.language = "pt"
+    planner_user.save()
+    api_client.force_authenticate(planner_user)
+    first = api_client.get("/api/reports/").json()[0]
+    assert first["name"] == "Progresso dos indicadores"
+    assert "Indicador" in first["columns"]
+
+
+@pytest.mark.django_db
 def test_every_fixed_text_has_its_words():
     needed = {
         *(text for r in REPORTS.values() for text in (r.name, r.description, *r.column_labels)),

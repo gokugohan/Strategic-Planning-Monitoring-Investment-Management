@@ -13,7 +13,7 @@ from .exporters import FORMATS, export_report, pdf_response
 from .filters import describe, parse_filters
 from .reports import REPORTS
 from .sheets import indicator_sheets_pdf, programme_pdf
-from .words import speak
+from .words import say, speak
 
 FILTER_LABELS = {
     "year": "Year: data up to this year (budget: this fiscal year)",
@@ -52,13 +52,14 @@ def _names(filters) -> dict:
 @permission_classes([IsAuthenticated, HasInternalAccess])
 def report_list(request):
     """List available reports, their filters and the formats they export to."""
+    speak(request.user.language)
     return Response(
         [
             {
                 "key": r.key,
-                "name": r.name,
-                "description": r.description,
-                "columns": r.column_labels,
+                "name": say(r.name),
+                "description": say(r.description),
+                "columns": [say(label) for label in r.column_labels],
                 "filters": list(r.filters),
                 "formats": FORMATS,
             }

@@ -173,7 +173,7 @@ export default function DataReviewPage() {
                       </td>
                       <td className="small text-secondary">
                         {r.submitted_by_name ?? "—"}
-                        <span className="d-block text-nowrap">{new Date(r.updated_at).toLocaleDateString("pt-PT")}</span>
+                        <span className="d-block text-nowrap">{new Date(r.updated_at).toLocaleDateString("en-GB")}</span>
                       </td>
                     </tr>
                   ))}
