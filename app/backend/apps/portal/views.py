@@ -2,8 +2,10 @@
 gated to system admins (Spec §8.1/§7.1). Public read endpoints live in their
 own apps; this app owns the write/management surface for admins."""
 
+from django.conf import settings
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from apps.accounts import mfa
 from apps.accounts.models import User
@@ -42,6 +44,13 @@ class UserAdminViewSet(AdminViewSet):
         """Remove a user's 2FA (lost device). They re-enrol at next login if
         2FA is mandatory for them. All their sessions are ended."""
         user = self.get_object()
+        if not settings.LOCAL_LOGIN_ENABLED:
+            # The lost device is registered in Keycloak; clearing our flag would
+            # only stop asking for it.
+            return Response(
+                {"detail": "Two-factor devices are managed in Keycloak: remove the user's OTP credential there."},
+                status=409,
+            )
         mfa.disable(user)
         revoke_all_refresh_tokens(user)
         return Response(self.get_serializer(user).data)
@@ -89,7 +98,6 @@ class WorkflowAdminViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework import permissions
 from .models import SystemSettings
 from .serializers import SystemSettingsSerializer
