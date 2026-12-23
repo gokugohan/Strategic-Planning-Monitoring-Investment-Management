@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { apiFetch, downloadFile } from "@/lib/api";
+import { ApiError, apiFetch, downloadFile, type User } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import {
   cacheIndicators,
   getCachedIndicators,
@@ -13,6 +14,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { CategoryField, useDimensions } from "@/components/CategoryField";
 import { useCan } from "@/lib/permissions";
+import { withLock } from "@/lib/withLock";
 
 interface SyncResult {
   client_uuid?: string;
@@ -20,25 +22,48 @@ interface SyncResult {
   errors?: Record<string, unknown>;
 }
 
+/** The server's reasons as plain sentences. */
+function reasons(errors: Record<string, unknown> | undefined): string {
+  return Object.values(errors ?? {})
+    .flat()
+    .map(String)
+    .join(" ");
+}
+
+type Note = { kind: "success" | "info" | "warning"; text: string };
+
 export default function CollectPage() {
   const { can } = useCan();
   const canEnter = can("indicator_value", "create");
   const { t } = useI18n();
   const dimensions = useDimensions();
-  const [online, setOnline] = useState(true);
+  const { user, offline } = useAuth();
+  const userId = user?.id;
+  const [connected, setConnected] = useState(true);
+  const online = connected && !offline;
   const [indicators, setIndicators] = useState<CachedIndicator[]>([]);
   const [items, setItems] = useState<QueuedRecord[]>([]);
   const [syncing, setSyncing] = useState(false);
-  const [message, setMessage] = useState("");
+  const [others, setOthers] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const [notes, setNotes] = useState<Note[]>([]);
 
   const [indicatorId, setIndicatorId] = useState<number | "">("");
-  const [year, setYear] = useState("2025");
+  const [year, setYear] = useState(() => String(new Date().getFullYear()));
   const [quarter, setQuarter] = useState("");
   const [dimension, setDimension] = useState("");
   const [category, setCategory] = useState("");
   const [value, setValue] = useState("");
 
-  const refresh = useCallback(async () => setItems(await queue.list()), []);
+  // Changing the language must not send again, so the effects read t from here.
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  const refresh = useCallback(async () => {
+    if (userId === undefined) return;
+    setItems(await queue.list(userId));
+    setOthers(await queue.countOthers(userId));
+  }, [userId]);
 
   const loadIndicators = useCallback(async () => {
     try {
@@ -58,79 +83,112 @@ export default function CollectPage() {
   }, []);
 
   const sync = useCallback(async () => {
-    const pending = await queue.list();
-    if (pending.length === 0) return;
-    setSyncing(true);
-    setMessage("");
-    try {
-      const payload = {
-        records: pending.map((r) => ({
-          client_uuid: r.client_uuid,
-          indicator: r.indicator,
-          period_year: r.period_year,
-          period_quarter: r.period_quarter,
-          dimension: r.dimension,
-          category: r.category,
-          value: r.value,
-        })),
-      };
-      const res = await apiFetch<{ results: SyncResult[] }>("/api/data-collection/sync/", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      for (const result of res.results) {
-        if (!result.client_uuid) continue;
-        if (result.status === "created" || result.status === "duplicate") {
-          await queue.remove(result.client_uuid);
-        } else {
-          await queue.update(result.client_uuid, {
-            status: "error",
-            error: JSON.stringify(result.errors),
-          });
+    if (userId === undefined) return;
+    const say = tRef.current;
+    // One tab at a time; the next one finds the queue already empty.
+    await withLock("spimis-sync", async () => {
+      const pending = await queue.list(userId);
+      if (pending.length === 0) return;
+      setSyncing(true);
+      setNotes([]);
+      try {
+        // Another tab may have signed in as someone else since this page opened.
+        const me = await apiFetch<User>("/api/auth/me/");
+        if (me.id !== userId) {
+          setNotes([{ kind: "warning", text: say("collect.otherAccount") }]);
+          return;
         }
+        const res = await apiFetch<{ results: SyncResult[] }>("/api/data-collection/sync/", {
+          method: "POST",
+          body: JSON.stringify({
+            records: pending.map((r) => ({
+              client_uuid: r.client_uuid,
+              indicator: r.indicator,
+              period_year: r.period_year,
+              period_quarter: r.period_quarter,
+              dimension: r.dimension,
+              category: r.category,
+              value: r.value,
+            })),
+          }),
+        });
+        let sent = 0;
+        let refused = 0;
+        for (const result of res.results) {
+          if (!result.client_uuid) continue;
+          if (result.status === "error") {
+            refused++;
+            await queue.update(result.client_uuid, {
+              status: "error",
+              error: reasons(result.errors),
+            });
+          } else {
+            sent++;
+            await queue.remove(result.client_uuid);
+          }
+        }
+        const done: Note[] = [];
+        if (sent) done.push({ kind: "success", text: say("collect.sent", { n: sent }) });
+        if (refused) done.push({ kind: "warning", text: say("collect.refused", { n: refused }) });
+        setNotes(done);
+      } catch (err) {
+        const key = !(err instanceof ApiError)
+          ? "collect.noConnection"
+          : err.status === 401
+            ? "collect.signInAgain"
+            : "collect.serverError";
+        setNotes([{ kind: "warning", text: say(key) }]);
+      } finally {
+        setSyncing(false);
+        await refresh();
       }
-      await refresh();
-      setMessage("Sync complete.");
-    } catch {
-      setMessage("Still offline — records remain queued.");
-    } finally {
-      setSyncing(false);
-    }
-  }, [refresh]);
+    });
+  }, [refresh, userId]);
 
   useEffect(() => {
-    setOnline(navigator.onLine);
-    refresh();
-    getCachedIndicators().then(setIndicators);
-    if (navigator.onLine) loadIndicators();
-
-    const goOnline = () => {
-      setOnline(true);
-      loadIndicators();
-      sync();
-    };
-    const goOffline = () => setOnline(false);
-    window.addEventListener("online", goOnline);
-    window.addEventListener("offline", goOffline);
+    const update = () => setConnected(navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
     return () => {
-      window.removeEventListener("online", goOnline);
-      window.removeEventListener("offline", goOffline);
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
     };
-  }, [loadIndicators, refresh, sync]);
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    getCachedIndicators()
+      .then((cached) => setIndicators((now) => (now.length ? now : cached)))
+      .finally(() => setLoaded(true));
+  }, [refresh]);
+
+  // On opening with a connection, and each time the connection returns.
+  useEffect(() => {
+    if (!online || !navigator.onLine) return;
+    loadIndicators();
+    sync();
+  }, [online, loadIndicators, sync]);
 
   async function onAdd(e: React.FormEvent) {
     e.preventDefault();
-    if (indicatorId === "") return;
+    if (indicatorId === "" || userId === undefined) return;
     const indicator = indicators.find((i) => i.id === indicatorId);
-    await queue.add({
-      indicator: indicatorId,
-      indicator_code: indicator?.code || String(indicatorId),
-      period_year: Number(year),
-      period_quarter: quarter ? Number(quarter) : null,
-      dimension,
-      category,
-      value,
-    });
+    try {
+      await queue.add(userId, {
+        indicator: indicatorId,
+        indicator_code: indicator?.code || String(indicatorId),
+        period_year: Number(year),
+        period_quarter: quarter ? Number(quarter) : null,
+        dimension,
+        category,
+        value,
+      });
+    } catch {
+      setNotes([{ kind: "warning", text: t("collect.saveFailed") }]);
+      return;
+    }
+    setNotes([]);
     setValue("");
     setQuarter("");
     setDimension("");
@@ -149,7 +207,19 @@ export default function CollectPage() {
         </span>
       </div>
 
-      {message && <div className="alert alert-info py-2 small">{message}</div>}
+      <div aria-live="polite">
+        {notes.map((n) => (
+          <div key={n.text} className={`alert alert-${n.kind} py-2 small`}>
+            {n.text}
+          </div>
+        ))}
+      </div>
+      {others > 0 && (
+        <div className="alert alert-info py-2 small">{t("collect.othersWaiting", { n: others })}</div>
+      )}
+      {canEnter && !online && loaded && indicators.length === 0 && (
+        <div className="alert alert-warning py-2 small">{t("collect.noIndicators")}</div>
+      )}
 
       {canEnter ? (
         <form onSubmit={onAdd} className="card mb-4">
@@ -209,7 +279,7 @@ export default function CollectPage() {
                   }}
                   className="form-select"
                 >
-                  <option value="">Total</option>
+                  <option value="">{t("collect.total")}</option>
                   {(selected?.disaggregations || []).map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -251,7 +321,7 @@ export default function CollectPage() {
       ) : (
         <div className="alert alert-secondary small">
           <i className="bi bi-info-circle me-2" />
-          Your role can view collected data but not enter values.
+          {t("collect.viewOnly")}
         </div>
       )}
 
@@ -266,11 +336,11 @@ export default function CollectPage() {
             disabled={!online}
             onClick={() =>
               downloadFile("/api/data-collection/template/", "indicator_values_template.xlsx").catch(
-                () => setMessage("The template could not be downloaded."),
+                () => setNotes([{ kind: "warning", text: t("collect.templateFailed") }]),
               )
             }
           >
-            <i className="bi bi-download me-1" /> Template
+            <i className="bi bi-download me-1" /> {t("collect.template")}
           </button>
           <button
             className="btn btn-outline-primary"
@@ -306,19 +376,22 @@ export default function CollectPage() {
                       {r.period_quarter ? ` Q${r.period_quarter}` : ""}
                     </td>
                     <td className="text-secondary">
-                      {r.dimension ? `${r.dimension}: ${r.category}` : "Total"}
+                      {r.dimension ? `${r.dimension}: ${r.category}` : t("collect.total")}
                     </td>
                     <td className="text-secondary">{r.value}</td>
                     <td>
                       {r.status === "error" ? (
-                        <span className="badge bg-danger" title={r.error}>
-                          error
-                        </span>
+                        <>
+                          <span className="badge bg-danger">{t("collect.error")}</span>
+                          <div className="small text-danger mt-1">{r.error}</div>
+                        </>
                       ) : (
-                        <span className="badge bg-warning text-dark">pending</span>
+                        <span className="badge bg-warning text-dark">{t("collect.pending")}</span>
                       )}
                       <button
+                        type="button"
                         className="btn btn-sm btn-link text-danger"
+                        aria-label={t("collect.remove")}
                         onClick={async () => {
                           await queue.remove(r.client_uuid);
                           await refresh();
