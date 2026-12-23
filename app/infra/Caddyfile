@@ -1,0 +1,31 @@
+# HTTPS in front of SPIMIS. The site and the API share one address.
+{
+	servers {
+		timeouts {
+			read_body 5m
+		}
+	}
+}
+
+{$SPIMIS_DOMAIN} {
+	tls {$SPIMIS_TLS}
+	encode zstd gzip
+	request_body {
+		max_size 30MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	@backend path /api/* /console/* /static/*
+	handle @backend {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+	log {
+		output stdout
+		format json
+	}
+}

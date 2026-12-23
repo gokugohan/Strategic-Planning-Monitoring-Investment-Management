@@ -18,6 +18,7 @@ import os
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
+from apps.organization.models import Ministry
 from apps.planning.management.commands.seed_demo import demo_seeding_allowed
 from apps.portal.models import SystemSettings
 
@@ -35,8 +36,12 @@ class Command(BaseCommand):
         # ------------------------------------------------------------------
         # 2. Organisation (ministries, municipalities)
         # ------------------------------------------------------------------
-        self.stdout.write("Step 2/4 — Seeding organisation structure...")
-        call_command("seed_org")
+        # Only into an empty system: administrators maintain it afterwards.
+        if Ministry._base_manager.exists():
+            self.stdout.write("Step 2/4 — Organisation structure exists; left as it is.")
+        else:
+            self.stdout.write("Step 2/4 — Seeding organisation structure...")
+            call_command("seed_org")
 
         # ------------------------------------------------------------------
         # 3. Users. Demo accounts (well-known password) only in development;
@@ -54,39 +59,16 @@ class Command(BaseCommand):
         # 4. SystemSettings singleton
         # ------------------------------------------------------------------
         self.stdout.write("Step 4/4 — Initialising system settings...")
-        settings = SystemSettings.load()
-        changed = False
-
-        institution = os.environ.get(
-            "SPIMIS_INSTITUTION",
-            "Ministério do Planeamento e Investimento Estratégico",
+        # Only the first time: afterwards the portal settings page decides.
+        names = {
+            "institution": os.environ.get("SPIMIS_INSTITUTION"),
+            "portal_name": os.environ.get("SPIMIS_PORTAL_NAME"),
+            "portal_short_name": os.environ.get("SPIMIS_PORTAL_SHORT_NAME"),
+        }
+        _, created = SystemSettings.objects.get_or_create(
+            pk=1, defaults={field: name for field, name in names.items() if name}
         )
-        if settings.institution != institution:
-            settings.institution = institution
-            changed = True
-
-        portal_name = os.environ.get(
-            "SPIMIS_PORTAL_NAME",
-            "Strategic Planning and Investment Management Information System",
-        )
-        if settings.portal_name != portal_name:
-            settings.portal_name = portal_name
-            changed = True
-
-        short_name = os.environ.get("SPIMIS_PORTAL_SHORT_NAME", "SPIMIS")
-        if settings.portal_short_name != short_name:
-            settings.portal_short_name = short_name
-            changed = True
-
-        if settings.maintenance_mode:
-            settings.maintenance_mode = False
-            changed = True
-
-        if changed:
-            settings.save()
-            self.stdout.write(self.style.SUCCESS("  System settings updated."))
-        else:
-            self.stdout.write("  System settings already up to date.")
+        self.stdout.write("  Created." if created else "  Exist; left as they are.")
 
         self.stdout.write(self.style.SUCCESS("\nDone — SPIMIS is ready."))
         if demo:
