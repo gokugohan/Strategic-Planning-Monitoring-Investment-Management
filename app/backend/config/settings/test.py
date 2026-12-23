@@ -28,5 +28,3 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 
 # Tests assert the secure defaults, whatever a developer's local .env says.
 MFA_REQUIRED_FOR_ADMINS = True
-OIDC_ENABLED = False
-LOCAL_LOGIN_ENABLED = True
