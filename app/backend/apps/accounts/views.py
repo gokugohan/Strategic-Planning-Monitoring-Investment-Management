@@ -41,6 +41,7 @@ from .serializers import (
     raise_if_locked,
     register_failure_or_lock,
 )
+from .throttles import SignInLimits
 
 
 def start_session(request, user, payload: dict | None = None, http_status=status.HTTP_200_OK):
@@ -61,7 +62,7 @@ def _invalid_code(request, user):
     return Response({"code": ["Invalid or already used code."]}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class PublicAuthView(APIView):
+class PublicAuthView(SignInLimits, APIView):
     """Login-flow endpoint: no session needed. Keeps 401 (not 403) for bad
     credentials, which DRF only sends when a WWW-Authenticate value exists."""
 
@@ -125,7 +126,7 @@ def _enrolment_user(request, mfa_token: str | None):
     return user, True
 
 
-class MFASetupView(APIView):
+class MFASetupView(SignInLimits, APIView):
     permission_classes = [AllowAny]  # logged-in user, or a valid setup token
 
     @extend_schema(request=MFAPendingSerializer)
@@ -144,7 +145,7 @@ class MFASetupView(APIView):
         return Response({"secret": secret, "otpauth_uri": mfa.provisioning_uri(user, secret)})
 
 
-class MFAEnableView(APIView):
+class MFAEnableView(SignInLimits, APIView):
     permission_classes = [AllowAny]  # logged-in user, or a valid setup token
 
     @extend_schema(request=MFAPendingCodeSerializer)
