@@ -1,4 +1,8 @@
-"""Role -> write-permission matrix (single source of truth).
+"""Role -> write-permission matrix.
+
+WRITE_RULES holds the defaults. System administrators can change a cell on the
+Roles & permissions page (role_permissions.py); changes are stored as
+RolePermission rows and win over the default. LOCKED_ROLES always keep theirs.
 
 Reading follows data scope (national-scope roles read every ministry, others
 only their own). WRITING is granted only by this table: national read scope
@@ -79,6 +83,52 @@ WRITE_RULES: dict[str, dict[str, Rule]] = {
     },
 }
 
+ACTIONS = CREATE + EDIT + DELETE
+
+# Never editable: administrators cannot lock themselves out, and oversight and
+# external roles stay read-only by definition.
+LOCKED_ROLES = {"system_admin", "auditor", "donor_viewer", "public_user"}
+
+# The national framework: records that belong to no single ministry.
+NATIONAL_ONLY = {"budget_config", "reporting_period"}
+
+# Resources whose endpoints know who created a record.
+OWN_ONLY_RESOURCES = {"proposal"}
+
+# Maker-checker: whoever reviews or approves these cannot also write them.
+CHECKER_ROLES = {"reviewer", "approver"}
+CHECKED_RESOURCES = {"proposal", "indicator_value"}
+
+
+def load_overrides(role_codes=None) -> dict[tuple[str, str], Rule]:
+    """Stored changes as {(role, resource): Rule}, for these roles or all."""
+    from .models import RolePermission
+
+    qs = RolePermission.objects.exclude(role__code__in=LOCKED_ROLES)
+    if role_codes is not None:
+        qs = qs.filter(role__code__in=role_codes)
+    return {
+        (role, resource): Rule(actions, scope, own_only)
+        for role, resource, actions, scope, own_only in qs.values_list(
+            "role__code", "resource", "actions", "scope", "own_only"
+        )
+    }
+
+
+def role_rule(role: str, resource: str, overrides: dict) -> Rule | None:
+    """The rule in force for one role, or None if it may not write."""
+    rule = overrides.get((role, resource)) or WRITE_RULES[resource].get(role)
+    return rule if rule and rule.actions else None
+
+
+def rules_in_force(resource: str) -> dict[str, Rule]:
+    """{role: rule} of every role that may write ``resource``."""
+    overrides = load_overrides()
+    roles = set(WRITE_RULES[resource]) | {role for role, res in overrides if res == resource}
+    found = {role: role_rule(role, resource, overrides) for role in roles}
+    return {role: rule for role, rule in found.items() if rule}
+
+
 # Roles that may read internal data. public_user only gets the public portal.
 EXTERNAL_ONLY_ROLES = {"public_user"}
 
@@ -92,7 +142,7 @@ def has_internal_access(user) -> bool:
 
 
 def permissions_for(user) -> dict:
-    """Per-resource write permissions for the UI (computed from WRITE_RULES).
+    """Per-resource write permissions for the UI (the rules in force).
 
     {"planning": {"create": "national"|"ministry"|None, "edit": ..., "delete": ...,
                   "own_only": bool}, ...}
@@ -116,8 +166,9 @@ def write_rule(user, resource: str, action: str) -> Rule | None:
         return None
     if user.is_superuser:
         return Rule("CED", NATIONAL)
-    rules = WRITE_RULES[resource]
-    granted = [rules[r] for r in user.role_codes if r in rules and action in rules[r].actions]
+    overrides = user.permission_overrides
+    rules = (role_rule(role, resource, overrides) for role in user.role_codes)
+    granted = [rule for rule in rules if rule and action in rule.actions]
     if not granted:
         return None
     # national beats ministry; unrestricted beats own-only

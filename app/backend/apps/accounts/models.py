@@ -57,6 +57,16 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
             cache["codes"] = frozenset(self.roles.values_list("code", flat=True))
         return cache["codes"]
 
+    @property
+    def permission_overrides(self) -> dict:
+        """Changes made on the Roles & permissions page to this user's roles."""
+        from apps.rbac.matrix import load_overrides
+
+        cache = self.__dict__.setdefault("_role_cache", {})
+        if "overrides" not in cache:
+            cache["overrides"] = load_overrides(self.role_codes)
+        return cache["overrides"]
+
     def clear_role_cache(self):
         self.__dict__.pop("_role_cache", None)
 

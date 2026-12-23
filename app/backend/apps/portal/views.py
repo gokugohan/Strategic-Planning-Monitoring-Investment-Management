@@ -37,6 +37,12 @@ class UserAdminViewSet(AdminViewSet):
     search_fields = ["email", "full_name"]
     ordering_fields = ["email", "created_at"]
 
+    def perform_update(self, serializer):
+        user = serializer.save()
+        if serializer.validated_data.get("password") or not user.is_active:
+            # The old password may be known to someone else: sign out every device.
+            revoke_all_refresh_tokens(user)
+
     @action(detail=True, methods=["post"], url_path="mfa-reset")
     def mfa_reset(self, request, pk=None):
         """Remove a user's 2FA (lost device). They re-enrol at next login if
