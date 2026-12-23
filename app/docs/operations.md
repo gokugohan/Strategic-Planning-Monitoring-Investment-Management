@@ -137,6 +137,11 @@ and the backup folder, run `dc up -d`, then do a real recovery.
 images are still on the server. If the update changed the database in a way the
 former version cannot read, also restore the backup of step 2.
 
+**Publishing a version** (developers). Raise the number in `CHANGELOG.md`, `README.md`,
+`app/frontend/package.json`, `app/backend/config/settings/base.py` and
+`app/infra/.env.prod.example`; `npm install` renews the lock file. The checks refuse different
+numbers. Then `git tag -a v1.2.3 -m "SPIMIS 1.2.3"` and `git push origin v1.2.3`.
+
 Install security updates of the operating system monthly, and rebuild with
 `dc build --pull` to renew the base images.
 

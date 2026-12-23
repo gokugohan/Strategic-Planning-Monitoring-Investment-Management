@@ -15,6 +15,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: The same version number everywhere
+        run: sh .github/check-version.sh
+
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 45
