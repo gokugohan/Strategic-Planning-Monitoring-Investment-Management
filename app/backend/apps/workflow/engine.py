@@ -1,4 +1,5 @@
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction as db_transaction
 
 from .models import (
     WorkflowDefinition,
@@ -74,9 +75,39 @@ def available_transitions(instance: WorkflowInstance, user) -> list[WorkflowTran
     return [t for t in transitions if t.maker_allowed]
 
 
+def _lock_state(instance: WorkflowInstance) -> None:
+    """Hold the workflow row until the transaction ends and read its real state,
+    so an edit and a submission (or two decisions) cannot cross each other."""
+    instance.refresh_from_db(
+        fields=["current_state"], from_queryset=WorkflowInstance.objects.select_for_update()
+    )
+
+
+def with_author(instance: WorkflowInstance | None) -> bool:
+    """Whether the record is still being written: its state offers the author's
+    own step (submit, resubmit). Otherwise it is in review or decided."""
+    return (
+        instance is None
+        or WorkflowTransition.objects.filter(
+            definition_id=instance.definition_id,
+            source_state_id=instance.current_state_id,
+            maker_allowed=True,
+        ).exists()
+    )
+
+
+def lock_for_edit(instance: WorkflowInstance | None) -> bool:
+    """``with_author`` on the locked row. Call inside a database transaction."""
+    if instance is not None:
+        _lock_state(instance)
+    return with_author(instance)
+
+
+@db_transaction.atomic
 def perform_transition(
     instance: WorkflowInstance, transition_code: str, user, comment: str = ""
 ) -> WorkflowInstance:
+    _lock_state(instance)
     try:
         transition = WorkflowTransition.objects.get(
             definition_id=instance.definition_id,
