@@ -5,6 +5,7 @@ import { Fragment, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { num } from "@/lib/programmes";
 import { CategoryField, useDimensions } from "@/components/CategoryField";
 
 interface ProgressRow {
@@ -18,13 +19,6 @@ interface ProgressRow {
   latest_period: string | null;
   progress_pct: number | null;
   disaggregations: string[];
-}
-
-function barClass(pct: number | null): string {
-  if (pct === null) return "bg-secondary";
-  if (pct >= 100) return "bg-success";
-  if (pct >= 50) return "bg-info";
-  return "bg-warning";
 }
 
 export default function MEPage() {
@@ -49,7 +43,7 @@ export default function MEPage() {
 
   useEffect(() => {
     load()
-      .catch(() => setError("Failed to load indicators."))
+      .catch(() => setError(t("Failed to load indicators.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -81,7 +75,7 @@ export default function MEPage() {
       setRecordFor(null);
       await load();
     } catch {
-      setError("Failed to record value (duplicate period or invalid disaggregation?).");
+      setError(t("Failed to record value (duplicate period or invalid disaggregation?)."));
     } finally {
       setSaving(false);
     }
@@ -120,20 +114,21 @@ export default function MEPage() {
                           {r.code} ({r.unit})
                         </span>
                       </td>
-                      <td className="text-secondary">{r.baseline_value ?? "—"}</td>
-                      <td className="text-secondary">{r.target_value ?? "—"}</td>
+                      <td className="text-secondary">{num(r.baseline_value)}</td>
+                      <td className="text-secondary">{num(r.target_value)}</td>
                       <td className="text-secondary">
-                        {r.latest_value ?? "—"}
+                        {num(r.latest_value)}
                         {r.latest_period ? ` (${r.latest_period})` : ""}
                       </td>
                       <td>
-                        <div className="progress" style={{ height: 18 }}>
-                          <div
-                            className={`progress-bar ${barClass(r.progress_pct)}`}
-                            style={{ width: `${Math.min(r.progress_pct ?? 0, 100)}%` }}
-                          >
-                            {r.progress_pct === null ? "—" : `${r.progress_pct}%`}
+                        <div className="d-flex align-items-center gap-2">
+                          <div className="progress flex-grow-1" style={{ height: 8 }} aria-hidden="true">
+                            <div
+                              className="progress-bar"
+                              style={{ width: `${Math.max(0, Math.min(r.progress_pct ?? 0, 100))}%` }}
+                            />
                           </div>
+                          <span className="small text-nowrap">{r.progress_pct === null ? "—" : `${r.progress_pct}%`}</span>
                         </div>
                       </td>
                       <td>
@@ -153,8 +148,8 @@ export default function MEPage() {
                             className="row g-2 align-items-end"
                           >
                             <div className="col-auto">
-                              <label className="form-label small mb-1">{t("me.field.year")}</label>
-                              <input
+                              <label htmlFor="src-year" className="form-label small mb-1">{t("me.field.year")}</label>
+                              <input id="src-year"
                                 type="number"
                                 required
                                 value={year}
@@ -164,8 +159,8 @@ export default function MEPage() {
                               />
                             </div>
                             <div className="col-auto">
-                              <label className="form-label small mb-1">{t("me.field.quarter")}</label>
-                              <select
+                              <label htmlFor="src-quarter" className="form-label small mb-1">{t("me.field.quarter")}</label>
+                              <select id="src-quarter"
                                 value={quarter}
                                 onChange={(e) => setQuarter(e.target.value)}
                                 className="form-select form-select-sm"
@@ -179,10 +174,10 @@ export default function MEPage() {
                               </select>
                             </div>
                             <div className="col-auto">
-                              <label className="form-label small mb-1">
+                              <label htmlFor="src-dimension" className="form-label small mb-1">
                                 {t("me.field.dimension")}
                               </label>
-                              <select
+                              <select id="src-dimension"
                                 value={dimension}
                                 onChange={(e) => {
                                   setDimension(e.target.value);
@@ -190,7 +185,7 @@ export default function MEPage() {
                                 }}
                                 className="form-select form-select-sm"
                               >
-                                <option value="">Total</option>
+                                <option value="">{t("Total")}</option>
                                 {r.disaggregations.map((d) => (
                                   <option key={d} value={d}>
                                     {d}
@@ -214,8 +209,8 @@ export default function MEPage() {
                               </div>
                             )}
                             <div className="col-auto">
-                              <label className="form-label small mb-1">{t("me.field.value")}</label>
-                              <input
+                              <label htmlFor="src-value" className="form-label small mb-1">{t("me.field.value")}</label>
+                              <input id="src-value"
                                 type="number"
                                 step="any"
                                 required

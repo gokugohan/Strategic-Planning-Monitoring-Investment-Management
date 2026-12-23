@@ -233,8 +233,8 @@ export default function CollectPage() {
           <div className="card-body">
             <div className="row g-3 align-items-end">
               <div className="col-12 col-md-4">
-                <label className="form-label">{t("collect.indicator")}</label>
-                <select
+                <label htmlFor="src-indicator" className="form-label">{t("collect.indicator")}</label>
+                <select id="src-indicator"
                   value={indicatorId}
                   onChange={(e) => {
                     setIndicatorId(e.target.value ? Number(e.target.value) : "");
@@ -253,8 +253,8 @@ export default function CollectPage() {
                 </select>
               </div>
               <div className="col-6 col-md-2">
-                <label className="form-label">{t("me.field.year")}</label>
-                <input
+                <label htmlFor="src-year" className="form-label">{t("me.field.year")}</label>
+                <input id="src-year"
                   type="number"
                   required
                   value={year}
@@ -263,8 +263,8 @@ export default function CollectPage() {
                 />
               </div>
               <div className="col-6 col-md-2">
-                <label className="form-label">{t("me.field.quarter")}</label>
-                <select
+                <label htmlFor="src-quarter" className="form-label">{t("me.field.quarter")}</label>
+                <select id="src-quarter"
                   value={quarter}
                   onChange={(e) => setQuarter(e.target.value)}
                   className="form-select"
@@ -277,8 +277,8 @@ export default function CollectPage() {
                 </select>
               </div>
               <div className="col-6 col-md-2">
-                <label className="form-label">{t("me.field.dimension")}</label>
-                <select
+                <label htmlFor="src-dimension" className="form-label">{t("me.field.dimension")}</label>
+                <select id="src-dimension"
                   value={dimension}
                   onChange={(e) => {
                     setDimension(e.target.value);
@@ -307,8 +307,8 @@ export default function CollectPage() {
                 </div>
               )}
               <div className="col-6 col-md-2">
-                <label className="form-label">{t("me.field.value")}</label>
-                <input
+                <label htmlFor="src-value" className="form-label">{t("me.field.value")}</label>
+                <input id="src-value"
                   type="number"
                   step="any"
                   required

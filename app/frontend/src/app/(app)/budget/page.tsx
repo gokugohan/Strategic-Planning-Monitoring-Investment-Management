@@ -6,6 +6,7 @@ import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { Pager } from "@/components/Pager";
 import { ProgrammeField } from "@/components/ProgrammeField";
 
 interface Ministry {
@@ -34,13 +35,6 @@ interface Allocation {
 
 function money(value: string | number): string {
   return Number(value).toLocaleString();
-}
-
-function execBarClass(rate: number | null): string {
-  if (rate === null) return "bg-secondary";
-  if (rate >= 90) return "bg-danger";
-  if (rate >= 60) return "bg-warning";
-  return "bg-success";
 }
 
 export default function BudgetPage() {
@@ -84,7 +78,6 @@ export default function BudgetPage() {
   const [expDesc, setExpDesc] = useState("");
 
   const actualPageSize = pageSize === "all" ? 1000 : pageSize;
-  const totalPages = Math.ceil(totalCount / actualPageSize);
 
   // Debounce search
   useEffect(() => {
@@ -126,7 +119,7 @@ export default function BudgetPage() {
       apiFetch<Paginated<FundingSource>>("/api/funding-sources/?page_size=100").then((d) =>
         setSources(d.results),
       ),
-    ]).catch(() => setError("Failed to load reference data."));
+    ]).catch(() => setError(t("Failed to load reference data.")));
   }, []);
 
   useEffect(() => {
@@ -138,7 +131,7 @@ export default function BudgetPage() {
     e.preventDefault();
     setError("");
     if (ministry === "" || source === "") {
-      setError("Ministry and funding source are required.");
+      setError(t("Ministry and funding source are required."));
       return;
     }
     setSaving(true);
@@ -163,7 +156,7 @@ export default function BudgetPage() {
       const newLastPage = Math.ceil((totalCount + 1) / actualPageSize);
       setPage(newLastPage);
     } catch {
-      setError("Failed to create allocation.");
+      setError(t("Failed to create allocation."));
     } finally {
       setSaving(false);
     }
@@ -189,26 +182,10 @@ export default function BudgetPage() {
       setExpenseFor(null);
       await loadAllocations(page);
     } catch {
-      setError("Failed to record expense.");
+      setError(t("Failed to record expense."));
     } finally {
       setSaving(false);
     }
-  }
-
-  function getPageNumbers(): (number | "...")[] {
-    const pages: (number | "...")[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (page > 3) pages.push("...");
-      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) {
-        pages.push(i);
-      }
-      if (page < totalPages - 2) pages.push("...");
-      pages.push(totalPages);
-    }
-    return pages;
   }
 
   return (
@@ -229,8 +206,8 @@ export default function BudgetPage() {
           <div className="card-body">
             <div className="row g-3">
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("budget.field.title")}</label>
-                <input
+                <label htmlFor="src-title" className="form-label">{t("budget.field.title")}</label>
+                <input id="src-title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -238,8 +215,8 @@ export default function BudgetPage() {
                 />
               </div>
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("budget.field.ministry")}</label>
-                <select
+                <label htmlFor="src-ministry" className="form-label">{t("budget.field.ministry")}</label>
+                <select id="src-ministry"
                   value={ministry}
                   onChange={(e) => setMinistry(e.target.value ? Number(e.target.value) : "")}
                   className="form-select"
@@ -255,8 +232,8 @@ export default function BudgetPage() {
               </div>
 
               <div className="col-6 col-md-3">
-                <label className="form-label">{t("budget.field.fiscalYear")}</label>
-                <input
+                <label htmlFor="src-fiscalyear" className="form-label">{t("budget.field.fiscalYear")}</label>
+                <input id="src-fiscalyear"
                   type="number"
                   value={fiscalYear}
                   onChange={(e) => setFiscalYear(e.target.value)}
@@ -264,8 +241,8 @@ export default function BudgetPage() {
                 />
               </div>
               <div className="col-6 col-md-4">
-                <label className="form-label">{t("budget.field.amount")}</label>
-                <input
+                <label htmlFor="src-amount" className="form-label">{t("budget.field.amount")}</label>
+                <input id="src-amount"
                   type="number"
                   step="any"
                   required
@@ -275,8 +252,8 @@ export default function BudgetPage() {
                 />
               </div>
               <div className="col-12 col-md-5">
-                <label className="form-label">{t("budget.field.source")}</label>
-                <select
+                <label htmlFor="src-source" className="form-label">{t("budget.field.source")}</label>
+                <select id="src-source"
                   value={source}
                   onChange={(e) => setSource(e.target.value ? Number(e.target.value) : "")}
                   className="form-select"
@@ -313,13 +290,13 @@ export default function BudgetPage() {
             onSearchChange={setSearchQuery}
           >
             <div className="d-flex align-items-center">
-              <span className="me-2 text-secondary small text-nowrap">Ministry:</span>
-              <select
+              <span className="me-2 text-secondary small text-nowrap">{t("Ministry:")}</span>
+              <select aria-label={t("Ministry")}
                 className="form-select form-select-sm"
                 value={filterMinistry}
                 onChange={(e) => setFilterMinistry(e.target.value ? Number(e.target.value) : "")}
               >
-                <option value="">All Ministries</option>
+                <option value="">{t("All Ministries")}</option>
                 {ministries.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -367,13 +344,14 @@ export default function BudgetPage() {
                         <td className="text-secondary">{a.funding_source_name}</td>
                         <td className="text-secondary">{money(a.amount)}</td>
                         <td>
-                          <div className="progress" style={{ height: 18 }}>
-                            <div
-                              className={`progress-bar ${execBarClass(a.execution_rate)}`}
-                              style={{ width: `${Math.min(a.execution_rate ?? 0, 100)}%` }}
-                            >
-                              {a.execution_rate ?? 0}%
+                          <div className="d-flex align-items-center gap-2">
+                            <div className="progress flex-grow-1" style={{ height: 8, minWidth: 60 }} aria-hidden="true">
+                              <div
+                                className={`progress-bar ${(a.execution_rate ?? 0) > 100 ? "bg-danger" : ""}`}
+                                style={{ width: `${Math.min(a.execution_rate ?? 0, 100)}%` }}
+                              />
                             </div>
+                            <span className="small text-nowrap">{a.execution_rate ?? 0}%</span>
                           </div>
                           <span className="text-secondary small">
                             {money(a.spent)} / {money(a.amount)}
@@ -398,10 +376,10 @@ export default function BudgetPage() {
                               className="row g-2 align-items-end"
                             >
                               <div className="col-auto">
-                                <label className="form-label small mb-1">
+                                <label htmlFor="src-amount-2" className="form-label small mb-1">
                                   {t("budget.expense.amount")}
                                 </label>
-                                <input
+                                <input id="src-amount-2"
                                   type="number"
                                   step="any"
                                   required
@@ -411,10 +389,10 @@ export default function BudgetPage() {
                                 />
                               </div>
                               <div className="col-auto">
-                                <label className="form-label small mb-1">
+                                <label htmlFor="src-date" className="form-label small mb-1">
                                   {t("budget.expense.date")}
                                 </label>
-                                <input
+                                <input id="src-date"
                                   type="date"
                                   value={expDate}
                                   onChange={(e) => setExpDate(e.target.value)}
@@ -422,10 +400,10 @@ export default function BudgetPage() {
                                 />
                               </div>
                               <div className="col">
-                                <label className="form-label small mb-1">
+                                <label htmlFor="src-description" className="form-label small mb-1">
                                   {t("budget.expense.description")}
                                 </label>
-                                <input
+                                <input id="src-description"
                                   value={expDesc}
                                   onChange={(e) => setExpDesc(e.target.value)}
                                   className="form-control form-control-sm"
@@ -450,61 +428,8 @@ export default function BudgetPage() {
               </table>
             </div>
             
-            <div className="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between py-3 px-4">
-              <small className="text-secondary mb-2 mb-md-0">
-                Showing{" "}
-                <strong>
-                  {totalCount === 0 ? 0 : (page - 1) * actualPageSize + 1}
-                  –
-                  {Math.min(page * actualPageSize, totalCount)}
-                </strong>{" "}
-                of <strong>{totalCount}</strong> results
-              </small>
-
-              {totalPages > 1 && (
-                <nav aria-label="Budget Allocations pagination">
-                  <ul className="pagination pagination-sm mb-0">
-                    <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
-                      <button
-                        className="page-link"
-                        onClick={() => setPage((p) => p - 1)}
-                        disabled={page === 1}
-                        aria-label="Previous"
-                      >
-                        <i className="bi bi-chevron-left" />
-                      </button>
-                    </li>
-
-                    {getPageNumbers().map((p, i) =>
-                      p === "..." ? (
-                        <li key={`ellipsis-${i}`} className="page-item disabled">
-                          <span className="page-link">…</span>
-                        </li>
-                      ) : (
-                        <li key={p} className={`page-item ${page === p ? "active" : ""}`}>
-                          <button
-                            className="page-link"
-                            onClick={() => setPage(p as number)}
-                          >
-                            {p}
-                          </button>
-                        </li>
-                      )
-                    )}
-
-                    <li className={`page-item ${page === totalPages ? "disabled" : ""}`}>
-                      <button
-                        className="page-link"
-                        onClick={() => setPage((p) => p + 1)}
-                        disabled={page === totalPages}
-                        aria-label="Next"
-                      >
-                        <i className="bi bi-chevron-right" />
-                      </button>
-                    </li>
-                  </ul>
-                </nav>
-              )}
+            <div className="card-footer">
+              <Pager page={page} pageSize={actualPageSize} total={totalCount} onPage={setPage} />
             </div>
           </>
         )}

@@ -2,15 +2,17 @@ import Link from "next/link";
 
 import { difference, type CrossDimension, type CrossIndicator } from "@/lib/crossCutting";
 import { num } from "@/lib/programmes";
+import { useI18n } from "@/lib/i18n";
 
 const COLOURS = ["var(--viz-series-1)", "var(--viz-series-2)"];
 
 export function IndicatorCell({ indicator: i }: { indicator: CrossIndicator }) {
+  const { t } = useI18n();
   return (
     <td style={{ minWidth: 200 }}>
       <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
       <div className="text-secondary">
-        {i.unit} · {i.direction_display}
+        {i.unit} · {t(i.direction_display)}
       </div>
     </td>
   );
@@ -18,10 +20,11 @@ export function IndicatorCell({ indicator: i }: { indicator: CrossIndicator }) {
 
 /** Indicators that should have this breakdown but have no data for it yet. */
 export function MissingData({ indicators }: { indicators: CrossIndicator[] }) {
+  const { t } = useI18n();
   if (indicators.length === 0) return null;
   return (
     <p className="small text-secondary mt-2 mb-0">
-      No data yet:{" "}
+      {t("No data yet:")}{" "}
       {indicators.map((i, n) => (
         <span key={i.id}>
           {n > 0 && ", "}
@@ -34,6 +37,7 @@ export function MissingData({ indicators }: { indicators: CrossIndicator[] }) {
 
 /** Two groups per indicator on one scale; the line between them is the gap. */
 export function PairTable({ dimension, indicators }: { dimension: CrossDimension; indicators: CrossIndicator[] }) {
+  const { t } = useI18n();
   const [first, second] = dimension.categories;
   const shown = indicators.filter((i) => i.breakdowns[dimension.code]);
   return (
@@ -43,8 +47,8 @@ export function PairTable({ dimension, indicators }: { dimension: CrossDimension
           <table className="table table-sm align-middle small mb-0">
             <thead>
               <tr>
-                <th scope="col">Indicator</th>
-                <th scope="col">Period</th>
+                <th scope="col">{t("Indicator")}</th>
+                <th scope="col">{t("Period")}</th>
                 {dimension.categories.map((c, n) => (
                   <th key={c.code} scope="col" className="text-end text-nowrap">
                     <span
@@ -52,11 +56,11 @@ export function PairTable({ dimension, indicators }: { dimension: CrossDimension
                       style={{ width: 9, height: 9, background: COLOURS[n] }}
                       aria-hidden="true"
                     />
-                    {c.label}
+                    {t(c.label)}
                   </th>
                 ))}
-                <th scope="col" style={{ minWidth: 160 }}>Comparison</th>
-                <th scope="col">Gap</th>
+                <th scope="col" style={{ minWidth: 160 }}>{t("Comparison")}</th>
+                <th scope="col">{t("Gap")}</th>
               </tr>
             </thead>
             <tbody>
@@ -75,7 +79,7 @@ export function PairTable({ dimension, indicators }: { dimension: CrossDimension
                     <IndicatorCell indicator={i} />
                     <td className="text-nowrap">{b.period}</td>
                     {values.map((v, n) => (
-                      <td key={n} className="text-end">{v === null ? "No data" : num(v)}</td>
+                      <td key={n} className="text-end">{v === null ? t("No data") : num(v)}</td>
                     ))}
                     <td>
                       {canDraw && (
@@ -118,13 +122,13 @@ export function PairTable({ dimension, indicators }: { dimension: CrossDimension
                     </td>
                     <td>
                       {b.gap === null ? (
-                        <span className="text-secondary">Needs both groups</span>
+                        <span className="text-secondary">{t("Needs both groups")}</span>
                       ) : Number(b.gap) === 0 ? (
-                        "Equal"
+                        t("Equal")
                       ) : (
                         <>
                           <span className="fw-medium">{difference(b.gap, i.unit)}</span>
-                          {behind && <div className="text-secondary">{behind} behind</div>}
+                          {behind && <div className="text-secondary">{behind} {t("behind")}</div>}
                         </>
                       )}
                     </td>
@@ -139,7 +143,7 @@ export function PairTable({ dimension, indicators }: { dimension: CrossDimension
         indicators={indicators.filter((i) => i.planned.includes(dimension.code) && !i.breakdowns[dimension.code])}
       />
       {shown.length === 0 && indicators.every((i) => !i.planned.includes(dimension.code)) && (
-        <p className="small text-secondary mb-0">No indicator is broken down this way.</p>
+        <p className="small text-secondary mb-0">{t("No indicator is broken down this way.")}</p>
       )}
     </>
   );

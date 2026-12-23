@@ -38,12 +38,13 @@ const FMT_ICON: Record<string, string> = {
 };
 
 function Ignored({ filters, supported }: { filters: Filters; supported: string[] }) {
+  const { t } = useI18n();
   const list = ignored(filters, supported);
   if (!list.length) return null;
   return (
     <p className="small text-secondary mb-2">
       <i className="bi bi-info-circle me-1" aria-hidden="true" />
-      Not filtered by {list.join(", ")}.
+      {t("Not filtered by")} {list.join(", ")}.
     </p>
   );
 }
@@ -67,7 +68,7 @@ export default function ReportsPage() {
   useEffect(() => {
     apiFetch<ReportDef[]>("/api/reports/")
       .then(setReports)
-      .catch(() => setError("Failed to load reports."))
+      .catch(() => setError(t("Failed to load reports.")))
       .finally(() => setLoading(false));
     apiFetch<Listed<Option>>("/api/sectors/?page_size=200").then((d) => setSectors(rows(d))).catch(() => {});
     apiFetch<Listed<Option>>("/api/ministries/?page_size=200").then((d) => setMinistries(rows(d))).catch(() => {});
@@ -84,7 +85,7 @@ export default function ReportsPage() {
     try {
       await downloadFile(path, filename);
     } catch {
-      setError("The download failed. Check the filters and try again.");
+      setError(t("The download failed. Check the filters and try again."));
     } finally {
       setBusy("");
     }
@@ -92,7 +93,7 @@ export default function ReportsPage() {
 
   function spin(id: string, icon: string) {
     return busy === id ? (
-      <span className="spinner-border spinner-border-sm me-1" role="status" aria-label="Preparing" />
+      <span className="spinner-border spinner-border-sm me-1" role="status" aria-label={t("Preparing")} />
     ) : (
       <i className={`bi ${icon} me-1`} aria-hidden="true" />
     );
@@ -102,22 +103,21 @@ export default function ReportsPage() {
     <div>
       <h1 className="h3 fw-semibold mb-1">{t("reports.title")}</h1>
       <p className="text-secondary small mb-3">
-        Downloads hold only the data you may see{national ? "" : " (your ministry)"}; each file states the filters used.
+        {t("Downloads hold only the data you may see. Each file states the filters used.")}
       </p>
 
       <FilterBar filters={filters} onChange={setFilters} sectors={sectors} ministries={ministries} national={national} />
 
       {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
 
-      <h2 className="h5 mb-3">Quarterly performance report</h2>
+      <h2 className="h5 mb-3">{t("Quarterly performance report")}</h2>
       <div className="row g-3 mb-4">
         <div className="col-lg-6">
           <div className="card h-100">
             <div className="card-body d-flex flex-column">
-              <h3 className="h6 mb-1">Indicator sheets</h3>
+              <h3 className="h6 mb-1">{t("Indicator sheets")}</h3>
               <p className="small text-secondary">
-                One page per indicator: definition, baseline, target, achievement, trend chart and breakdowns. For attaching to
-                the quarterly report.
+                {t("One page per indicator: definition, baseline, target, achievement, trend chart and breakdowns. For attaching to the quarterly report.")}
               </p>
               <Ignored filters={filters} supported={SHEET_FILTERS} />
               <div className="mt-auto">
@@ -128,7 +128,7 @@ export default function ReportsPage() {
                   onClick={() => download("sheets", `/api/reports/indicator-sheets/?${query(filters, SHEET_FILTERS)}`, "indicator-sheets.pdf")}
                 >
                   {spin("sheets", "bi-file-earmark-pdf")}
-                  Download PDF
+                  {t("Download PDF")}
                 </button>
               </div>
             </div>
@@ -137,13 +137,13 @@ export default function ReportsPage() {
         <div className="col-lg-6">
           <div className="card h-100">
             <div className="card-body d-flex flex-column">
-              <h3 className="h6 mb-1">Programme report</h3>
+              <h3 className="h6 mb-1">{t("Programme report")}</h3>
               <p className="small text-secondary">
-                A programme&apos;s results chain, five years of budget and execution, and the sheet of every linked indicator.
+                {t("A programme's results chain, five years of budget and execution, and the sheet of every linked indicator.")}
               </p>
               <Ignored filters={filters} supported={PROGRAMME_FILTERS} />
               <div className="mt-auto d-flex flex-wrap gap-2">
-                <label className="visually-hidden" htmlFor="programme-pick">Programme</label>
+                <label className="visually-hidden" htmlFor="programme-pick">{t("Programme")}</label>
                 <select
                   id="programme-pick"
                   className="form-select form-select-sm w-auto flex-grow-1"
@@ -151,7 +151,7 @@ export default function ReportsPage() {
                   value={programme}
                   onChange={(e) => setProgramme(e.target.value)}
                 >
-                  <option value="">Choose a programme…</option>
+                  <option value="">{t("Choose a programme…")}</option>
                   {sortedProgrammes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
                 <button
@@ -163,7 +163,7 @@ export default function ReportsPage() {
                   }
                 >
                   {spin("programme", "bi-file-earmark-pdf")}
-                  Download PDF
+                  {t("Download PDF")}
                 </button>
               </div>
             </div>
@@ -171,7 +171,7 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <h2 className="h5 mb-3">Datasets</h2>
+      <h2 className="h5 mb-3">{t("Datasets")}</h2>
       {loading ? (
         <p className="text-secondary small">{t("common.loading")}</p>
       ) : reports.length === 0 ? (
@@ -185,7 +185,7 @@ export default function ReportsPage() {
                   <h3 className="h6 mb-1">{r.name}</h3>
                   <p className="text-secondary small mb-2">{r.description}</p>
                   <p className="small text-secondary mb-2">
-                    <span className="fw-medium text-body">Columns:</span> {r.columns.join(", ")}
+                    <span className="fw-medium text-body">{t("Columns:")}</span> {r.columns.join(", ")}
                   </p>
                   <Ignored filters={filters} supported={r.filters} />
                   <div className="d-flex flex-wrap gap-2 mt-auto">
