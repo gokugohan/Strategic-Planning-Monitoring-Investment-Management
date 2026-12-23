@@ -26,8 +26,9 @@ from apps.proposals.appraisal import CriterionSerializer, propose_criteria
 from apps.proposals.models import AppraisalCriterion
 from apps.rbac.models import Role
 from apps.rbac.permissions import IsSystemAdmin
+from apps.workflow import design
 from apps.workflow.models import WorkflowDefinition
-from apps.workflow.serializers import WorkflowDefinitionSerializer
+from apps.workflow.serializers import WorkflowAdminSerializer
 
 from .models import SystemSettings
 from .serializers import AdminUserSerializer, RoleSerializer, SystemSettingsSerializer
@@ -123,9 +124,22 @@ class RoleAdminViewSet(viewsets.ReadOnlyModelViewSet):
 class WorkflowAdminViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsSystemAdmin]
     queryset = WorkflowDefinition.objects.prefetch_related("states", "transitions").all()
-    serializer_class = WorkflowDefinitionSerializer
+    serializer_class = WorkflowAdminSerializer
     filterset_fields = ["entity_type", "is_active"]
     search_fields = ["name", "code"]
+
+    @extend_schema(request=design.DesignInput, responses={200: dict})
+    @action(detail=True, methods=["put"])
+    def design(self, request, pk=None):
+        """Save the statuses and steps as a whole, or with ``check_only`` say
+        what is wrong with them."""
+        definition = self.get_object()
+        data = design.DesignInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        problems = design.save_design(definition.pk, data.validated_data)
+        if data.validated_data["check_only"]:
+            return Response({"problems": problems})
+        return Response(self.get_serializer(self.get_queryset().get(pk=definition.pk)).data)
 
 
 class SystemSettingsPublicView(APIView):
