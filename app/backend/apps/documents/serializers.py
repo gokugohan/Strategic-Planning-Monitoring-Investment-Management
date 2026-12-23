@@ -81,7 +81,7 @@ class DocumentSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
-    def get_entity_type(self, obj):
+    def get_entity_type(self, obj) -> str | None:
         if obj.content_type_id:
             return f"{obj.content_type.app_label}.{obj.content_type.model}"
         return None
@@ -89,15 +89,15 @@ class DocumentSerializer(serializers.ModelSerializer):
     def get_version_count(self, obj) -> int:
         return len(obj.versions.all())
 
-    def get_latest_version(self, obj):
+    def get_latest_version(self, obj) -> int | None:
         latest = obj.latest_version
         return latest.version if latest else None
 
-    def get_latest_filename(self, obj):
+    def get_latest_filename(self, obj) -> str | None:
         latest = obj.latest_version
         return latest.original_filename if latest else None
 
-    def get_download_url(self, obj):
+    def get_download_url(self, obj) -> str:
         request = self.context.get("request")
         path = f"/api/documents/{obj.id}/download/"
         return request.build_absolute_uri(path) if request else path

@@ -35,7 +35,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             data["title"], data["message"] = render(obj.template, obj.values, language)
         return data
 
-    def get_entity_type(self, obj):
+    def get_entity_type(self, obj) -> str | None:
         if obj.content_type_id:
             return f"{obj.content_type.app_label}.{obj.content_type.model}"
         return None

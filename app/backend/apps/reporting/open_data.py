@@ -317,7 +317,7 @@ def dashboard(request):
     )
 
 
-@extend_schema(responses={200: dict})
+@extend_schema(operation_id="open_data_indicator", responses={200: dict})
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def indicator_detail(request, code):

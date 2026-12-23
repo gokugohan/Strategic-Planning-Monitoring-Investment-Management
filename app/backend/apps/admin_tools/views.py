@@ -57,6 +57,7 @@ def system_health(request):
     })
 
 
+@extend_schema(responses={200: dict})
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, IsSystemAdmin])
 def seed_status(request):
@@ -64,6 +65,7 @@ def seed_status(request):
     return Response(_get_seed_status())
 
 
+@extend_schema(request=None, responses={200: dict})
 @api_view(["POST"])
 @permission_classes([IsAuthenticated, IsSystemAdmin])
 def seed_demo(request):
@@ -107,6 +109,7 @@ def seed_demo(request):
     )
 
 
+@extend_schema(request=None, responses={200: dict})
 @api_view(["POST"])
 @permission_classes([IsAuthenticated, IsSystemAdmin])
 def purge_demo(request):

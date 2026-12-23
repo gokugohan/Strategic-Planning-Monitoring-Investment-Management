@@ -158,13 +158,13 @@ class BudgetAllocationSerializer(serializers.ModelSerializer):
     def _spent(self, obj) -> Decimal:
         return sum((e.amount for e in obj.expenditures.all()), Decimal("0"))
 
-    def get_spent(self, obj):
+    def get_spent(self, obj) -> str:
         return str(self._spent(obj))
 
-    def get_remaining(self, obj):
+    def get_remaining(self, obj) -> str:
         return str(obj.amount - self._spent(obj))
 
-    def get_execution_rate(self, obj):
+    def get_execution_rate(self, obj) -> float | None:
         if not obj.amount:
             return None
         return round(float(self._spent(obj) / obj.amount * 100), 1)
