@@ -149,36 +149,6 @@ STATES = {
     },
 }
 
-# Column headings of the weekly report file, by column key.
-PROGRESS_COLUMNS = {
-    "pt": {
-        "code": "Código",
-        "name": "Indicador",
-        "ministry": "Ministério",
-        "unit": "Unidade",
-        "baseline": "Valor de base",
-        "baseline_year": "Ano de base",
-        "target": "Meta",
-        "target_year": "Ano da meta",
-        "latest": "Último valor",
-        "latest_period": "Último período",
-        "progress_pct": "Progresso %",
-    },
-    "tet": {
-        "code": "Kódigu",
-        "name": "Indikadór",
-        "ministry": "Ministériu",
-        "unit": "Unidade",
-        "baseline": "Valór baze",
-        "baseline_year": "Tinan baze",
-        "target": "Meta",
-        "target_year": "Tinan meta nian",
-        "latest": "Valór ikus",
-        "latest_period": "Períodu ikus",
-        "progress_pct": "Progresu %",
-    },
-}
-
 DATE_VALUES = ("due", "until", "since")
 
 
