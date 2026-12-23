@@ -1,4 +1,4 @@
-Django==5.2.20
+Django==6.1.4
 djangorestframework==3.18.2
 djangorestframework-simplejwt==5.5.1
 cryptography==51.0.1  # encrypts the two-factor secrets in the database
