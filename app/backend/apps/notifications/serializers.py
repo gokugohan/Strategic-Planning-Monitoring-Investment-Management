@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import Notification
+from .texts import LANGUAGES, TEMPLATES, render
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -22,6 +23,17 @@ class NotificationSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
+
+    def to_representation(self, obj):
+        """Show the text in ``?lang=``, else in the reader's own language."""
+        data = super().to_representation(obj)
+        request = self.context.get("request")
+        if request is not None and obj.template in TEMPLATES:
+            language = request.query_params.get("lang")
+            if language not in LANGUAGES:
+                language = request.user.language
+            data["title"], data["message"] = render(obj.template, obj.values, language)
+        return data
 
     def get_entity_type(self, obj):
         if obj.content_type_id:

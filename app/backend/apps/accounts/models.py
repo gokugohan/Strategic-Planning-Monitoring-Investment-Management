@@ -11,8 +11,21 @@ from .managers import UserManager
 class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     """Email-authenticated user with ministry/region data-scoping (spec §7)."""
 
+    class Language(models.TextChoices):
+        ENGLISH = "en", "English"
+        PORTUGUESE = "pt", "Português"
+        TETUM = "tet", "Tetun"
+
     email = models.EmailField(unique=True)
     full_name = models.CharField(max_length=255, blank=True)
+
+    language = models.CharField(
+        max_length=8,
+        choices=Language.choices,
+        blank=True,
+        default="",
+        help_text="Language of the portal, notifications and e-mails. Blank: not chosen yet.",
+    )
 
     # Data-level scoping: ministry-level roles are restricted to their ministry.
     ministry = models.ForeignKey(

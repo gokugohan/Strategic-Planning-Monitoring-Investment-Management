@@ -109,8 +109,8 @@ class ReportingPeriodViewSet(HistoryMixin, viewsets.ModelViewSet):
         ministries = expected_indicators(period).values_list("ministry_id", flat=True).distinct()
         notify(
             ministry_reporters(list(ministries)),
-            title=f"Data requested: {period.label}",
-            message=f"Please enter your indicators for {period.label} by {period.due_date}.",
+            template="period_opened",
+            values={"period": period.label, "due": period.due_date},
             category="deadline",
             url=PAGE_URL,
             related=period,
@@ -189,9 +189,12 @@ class ReportingPeriodViewSet(HistoryMixin, viewsets.ModelViewSet):
             EditGrant.objects.create(period=period, granted_by=request.user, **data)
         notify(
             ministry_reporters([data["ministry"].pk]),
-            title=f"Access granted: {period.label}",
-            message=f"You can change {period.label} data until {data['expires_on']}. "
-            f"Reason: {data['reason']}",
+            template="access_granted",
+            values={
+                "period": period.label,
+                "until": data["expires_on"],
+                "reason": data["reason"],
+            },
             level="success",
             category="deadline",
             url=PAGE_URL,
@@ -225,8 +228,13 @@ class ReportingPeriodViewSet(HistoryMixin, viewsets.ModelViewSet):
             raise ValidationError({"detail": "Your ministry can already edit this period."})
         notify(
             period_administrators(),
-            title=f"Access requested: {period.label}, {user.ministry.name}",
-            message=f"{user.full_name or user.email}: {reason}",
+            template="access_requested",
+            values={
+                "period": period.label,
+                "ministry": user.ministry.name,
+                "person": user.full_name or user.email,
+                "reason": reason,
+            },
             level="warning",
             category="deadline",
             url=PAGE_URL,
