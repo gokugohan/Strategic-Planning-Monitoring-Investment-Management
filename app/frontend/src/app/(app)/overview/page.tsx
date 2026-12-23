@@ -14,7 +14,7 @@ interface Summary {
   counts: { strategic_goals: number; indicators: number; proposals: number; allocations: number };
   goals_by_framework: { framework: string; count: number }[];
   proposals_by_state: { state: string; label: string; count: number }[];
-  budget: { allocated: string; spent: string; execution_rate: number | null };
+  budget: { allocated: string; committed: string; spent: string; execution_rate: number | null };
   actions: { key: string; label: string; count: number; href: string }[];
 }
 interface Goal {
@@ -247,6 +247,8 @@ export default function DashboardPage() {
                   <dl className="row mb-0">
                     <dt className="col-6 fw-normal text-secondary">{t("Allocated")}</dt>
                     <dd className="col-6 text-end">{money(summary.budget.allocated)}</dd>
+                    <dt className="col-6 fw-normal text-secondary">{t("Committed, not yet paid")}</dt>
+                    <dd className="col-6 text-end">{money(summary.budget.committed)}</dd>
                     <dt className="col-6 fw-normal text-secondary">{t("c.spent")}</dt>
                     <dd className="col-6 text-end mb-0">{money(summary.budget.spent)}</dd>
                   </dl>

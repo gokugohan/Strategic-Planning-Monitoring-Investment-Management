@@ -6,6 +6,7 @@ import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
+import { Commitments, useCommitments } from "@/components/Commitments";
 import { DataTableHeader } from "@/components/DataTableHeader";
 import { Pager } from "@/components/Pager";
 import { ProgrammeField } from "@/components/ProgrammeField";
@@ -40,6 +41,7 @@ interface Allocation {
   funding_source_name: string;
   proposal_code: string | null;
   spent: string;
+  committed: string;
   remaining: string;
   execution_rate: number | null;
 }
@@ -65,7 +67,14 @@ export default function BudgetPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [expenseFor, setExpenseFor] = useState<number | null>(null);
+  // The budget line that is open below its row, and what is shown there.
+  const [openLine, setOpenLine] = useState<{ id: number; view: "expense" | "commitments" } | null>(null);
+  const { commitments, reload: reloadCommitments } = useCommitments(openLine?.id ?? null);
+  const toggleLine = (id: number, view: "expense" | "commitments") => {
+    setError("");
+    setExpCommitment("");
+    setOpenLine((now) => (now?.id === id && now.view === view ? null : { id, view }));
+  };
 
   // Pagination & Filter state
   const [page, setPage] = useState(1);
@@ -91,6 +100,7 @@ export default function BudgetPage() {
   const [expAmount, setExpAmount] = useState("");
   const [expDate, setExpDate] = useState("");
   const [expDesc, setExpDesc] = useState("");
+  const [expCommitment, setExpCommitment] = useState("");
 
   const actualPageSize = pageSize === "all" ? 1000 : pageSize;
 
@@ -207,12 +217,13 @@ export default function BudgetPage() {
           amount: expAmount,
           date: expDate || new Date().toISOString().slice(0, 10),
           description: expDesc,
+          commitment: expCommitment ? Number(expCommitment) : null,
         }),
       });
       setExpAmount("");
       setExpDate("");
       setExpDesc("");
-      setExpenseFor(null);
+      setOpenLine(null);
       await loadAllocations(page);
     } catch (err) {
       setError(errorText(err, t("Failed to record expense.")));
@@ -450,27 +461,62 @@ export default function BudgetPage() {
                                 className={`progress-bar ${(a.execution_rate ?? 0) > 100 ? "bg-danger" : ""}`}
                                 style={{ width: `${Math.min(a.execution_rate ?? 0, 100)}%` }}
                               />
+                              <div
+                                className="progress-bar opacity-50"
+                                style={{ width: `${(Number(a.committed) / Number(a.amount)) * 100}%` }}
+                              />
                             </div>
                             <span className="small text-nowrap">{a.execution_rate ?? 0}%</span>
                           </div>
                           <span className="text-secondary small">
                             {money(a.spent)} / {money(a.amount)}
                           </span>
-                        </td>
-                        <td>
-                          {can("budget_entry", "create") && (
-                            <button
-                              className="btn btn-sm btn-outline-primary"
-                              onClick={() => setExpenseFor(expenseFor === a.id ? null : a.id)}
-                            >
-                              {t("budget.recordExpense")}
-                            </button>
+                          {Number(a.committed) > 0 && (
+                            <span className="d-block text-secondary small">
+                              {t("Committed: {amount}", { amount: money(a.committed) })}
+                            </span>
                           )}
                         </td>
+                        <td>
+                          <div className="d-flex flex-wrap gap-1">
+                            {canCreate && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-primary"
+                                aria-expanded={openLine?.id === a.id && openLine.view === "expense"}
+                                onClick={() => toggleLine(a.id, "expense")}
+                              >
+                                {t("budget.recordExpense")}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-secondary"
+                              aria-expanded={openLine?.id === a.id && openLine.view === "commitments"}
+                              onClick={() => toggleLine(a.id, "commitments")}
+                            >
+                              {t("Commitments")}
+                            </button>
+                          </div>
+                        </td>
                       </tr>
-                      {expenseFor === a.id && (
+                      {openLine?.id === a.id && openLine.view === "commitments" && (
                         <tr>
-                          <td colSpan={7} className="bg-light">
+                          <td colSpan={7} className="bg-body-tertiary">
+                            <Commitments
+                              allocation={a.id}
+                              commitments={commitments}
+                              canCreate={canCreate}
+                              canEdit={can("budget_entry", "edit")}
+                              canDelete={can("budget_entry", "delete")}
+                              onChanged={() => Promise.all([reloadCommitments(), loadAllocations(page)])}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                      {openLine?.id === a.id && openLine.view === "expense" && (
+                        <tr>
+                          <td colSpan={7} className="bg-body-tertiary">
                             <form
                               onSubmit={(e) => onRecordExpense(e, a.id)}
                               className="row g-2 align-items-end"
@@ -499,6 +545,28 @@ export default function BudgetPage() {
                                   className="form-control form-control-sm"
                                 />
                               </div>
+                              {commitments.some((c) => Number(c.open) > 0) && (
+                                <div className="col-auto">
+                                  <label htmlFor="src-commitment" className="form-label small mb-1">
+                                    {t("Paid from commitment")}
+                                  </label>
+                                  <select
+                                    id="src-commitment"
+                                    className="form-select form-select-sm"
+                                    value={expCommitment}
+                                    onChange={(e) => setExpCommitment(e.target.value)}
+                                  >
+                                    <option value="">{t("c.none")}</option>
+                                    {commitments
+                                      .filter((c) => Number(c.open) > 0)
+                                      .map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                          {c.reference || c.description} ({money(c.open)})
+                                        </option>
+                                      ))}
+                                  </select>
+                                </div>
+                              )}
                               <div className="col">
                                 <label htmlFor="src-description" className="form-label small mb-1">
                                   {t("budget.expense.description")}

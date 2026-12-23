@@ -46,6 +46,12 @@ is advice only, and the author does not see it. After a resubmission, score agai
 source and the amount. The total cannot exceed the ministry's ceiling. Use **Record
 expense** on an allocation for each payment; it cannot exceed what remains.
 
+Under **Commitments** record money that is set aside but not paid yet: *Reserved* when it is
+kept for a purpose, *Under contract* once a contract or order is signed. When you record a
+payment for it, choose the commitment in **Paid from commitment**, so that the amount is not
+counted twice. If a contract ends below its amount, lower the commitment to what was paid; the
+rest is available again.
+
 ## Projects
 
 Approved proposals appear under **Projects**. Enter dates and milestones, then report

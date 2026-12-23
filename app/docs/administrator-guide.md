@@ -39,7 +39,7 @@ number of administrators (two or three are enough).
 | Ministry planner | Plans and project proposals of the ministry |
 | Data provider | Enters indicator values, project progress and own proposals |
 | M&E officer | Defines indicators and enters values |
-| Financial officer | Allocations and spending; financial step of proposals |
+| Financial officer | Allocations, commitments and spending; financial step of proposals |
 | Reviewer | Reviews proposals and indicator values of the ministry |
 | Approver | Approves proposals |
 | Development partner | Reads what its funding sources pay for |

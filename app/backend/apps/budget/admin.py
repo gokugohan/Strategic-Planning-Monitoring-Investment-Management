@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import BudgetAllocation, BudgetCeiling, Expenditure, FundingSource
+from .models import BudgetAllocation, BudgetCeiling, Commitment, Expenditure, FundingSource
 
 
 @admin.register(FundingSource)
@@ -27,6 +27,12 @@ class BudgetAllocationAdmin(admin.ModelAdmin):
     list_filter = ["fiscal_year", "ministry", "funding_source"]
     search_fields = ["title"]
     inlines = [ExpenditureInline]
+
+
+@admin.register(Commitment)
+class CommitmentAdmin(admin.ModelAdmin):
+    list_display = ["allocation", "stage", "date", "amount", "reference"]
+    list_filter = ["stage", "date"]
 
 
 @admin.register(Expenditure)

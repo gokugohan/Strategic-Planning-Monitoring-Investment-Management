@@ -35,9 +35,9 @@ WORDS = {
         "Proposta projetu sira ho estadu aprovasaun atuál.",
     ),
     "Budget Execution": ("Execução orçamental", "Ezekusaun orsamentu"),
-    "Allocated vs spent vs execution rate by ministry and fiscal year.": (
-        "Alocado, gasto e taxa de execução por ministério e ano fiscal.",
-        "Aloka, gasta no taxa ezekusaun tuir ministériu no tinan fiskál.",
+    "Allocated, committed, spent and execution rate by ministry and fiscal year.": (
+        "Alocado, comprometido, gasto e taxa de execução por ministério e ano fiscal.",
+        "Aloka, kompromete, gasta no taxa ezekusaun tuir ministériu no tinan fiskál.",
     ),
     "Indicator sheets": ("Fichas de indicadores", "Fixa indikadór sira"),
     "Programme report": ("Relatório do programa", "Relatóriu programa"),
@@ -72,6 +72,8 @@ WORDS = {
     "Fiscal Year": ("Ano fiscal", "Tinan fiskál"),
     "Fiscal year": ("Ano fiscal", "Tinan fiskál"),
     "Allocated": ("Alocado", "Aloka ona"),
+    "Committed": ("Comprometido", "Kompromete ona"),
+    "Available": ("Disponível", "Disponivel"),
     "Spent": ("Gasto", "Gasta ona"),
     "Execution": ("Execução", "Ezekusaun"),
     "Execution %": ("Execução %", "Ezekusaun %"),
