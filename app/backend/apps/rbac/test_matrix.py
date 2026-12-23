@@ -183,10 +183,10 @@ def _create_payload(resource, world, side):
         "program": {"title": "New program", "ministry": m},
         "indicator": {"code": f"new-{n}", "name": "New", "unit": "%", "ministry": m},
         "indicator_value": {
-            "indicator": world[side]["indicator"].pk, "period_year": 3000 + n, "value": "3"
+            "indicator": world[side]["indicator"].pk, "period_year": 2021 + n % 79, "value": "3"
         },
         "proposal": {"code": f"new-prop-{n}", "title": "New", "ministry": m},
-        "budget_ceiling": {"ministry": m, "fiscal_year": 4000 + n, "amount": "9"},
+        "budget_ceiling": {"ministry": m, "fiscal_year": 2021 + n % 79, "amount": "9"},
         "allocation": {
             "title": "New", "ministry": m, "fiscal_year": 2026, "amount": "5",
             "funding_source": world["fs"].pk,
@@ -328,7 +328,7 @@ def test_bulk_ingest_respects_matrix(api_client, world):
     ]:
         user = _user(role, world)
         api_client.force_authenticate(user)
-        rec = {"indicator": world[side]["indicator"].pk, "period_year": 5000 + next(_seq), "value": "1"}
+        rec = {"indicator": world[side]["indicator"].pk, "period_year": 2021 + next(_seq) % 79, "value": "1"}
         resp = api_client.post("/api/data-collection/sync/", {"records": [rec]}, format="json", HTTP_ORIGIN=ORIGIN)
         statuses = [r["status"] for r in resp.data.get("results", [])] if resp.status_code == 200 else []
         assert (statuses == ["created"]) is ok, (role, side, resp.status_code, getattr(resp, "data", None))

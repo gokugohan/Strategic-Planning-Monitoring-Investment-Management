@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 
@@ -46,6 +46,7 @@ class SoftDeleteModel(TimeStampedModel):
     class Meta:
         abstract = True
 
+    @transaction.atomic
     def delete(self, using=None, keep_parents=False, deleted_by=None):
         """Soft-delete this record instead of removing it from the DB."""
         from .signals import get_current_user
@@ -93,6 +94,7 @@ class SoftDeleteModel(TimeStampedModel):
                 if isinstance(child, SoftDeleteModel) and not child.is_deleted:
                     child.delete(deleted_by=actor)
 
+    @transaction.atomic
     def restore(self):
         """Restore a soft-deleted record."""
         # Strip the _deleted_{pk} suffix from code if present

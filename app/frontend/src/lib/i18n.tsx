@@ -164,6 +164,11 @@ export const messages: Record<Locale, Dict> = {
   },
 };
 
+/** A message of the server in the language of the page, if we have its words. */
+export function serverText(message: string): string {
+  return messages[document.documentElement.lang as Locale]?.[message] ?? message;
+}
+
 interface I18nState {
   locale: Locale;
   setLocale: (l: Locale) => void;

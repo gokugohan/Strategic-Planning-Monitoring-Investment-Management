@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { errorText } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
 import { Pager } from "@/components/Pager";
@@ -149,8 +150,8 @@ export default function PlanningPage() {
       setShowForm(false);
       const newLastPage = Math.ceil((totalCount + 1) / actualPageSize);
       setPage(newLastPage);
-    } catch {
-      setError(t("Failed to create strategic goal."));
+    } catch (err) {
+      setError(errorText(err, t("Failed to create strategic goal.")));
     } finally {
       setSaving(false);
     }
