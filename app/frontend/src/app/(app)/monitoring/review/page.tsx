@@ -101,7 +101,12 @@ export default function DataReviewPage() {
   }
 
   if (!allowed) {
-    return <div className="alert alert-secondary">{t("Your role does not review indicator values.")}</div>;
+    return (
+      <>
+        <h1 className="h3 fw-semibold mb-3">{t("Data review")}</h1>
+        <div className="alert alert-secondary">{t("Your role does not review indicator values.")}</div>
+      </>
+    );
   }
 
   const all = !!rows?.length && chosen.size === rows.length;

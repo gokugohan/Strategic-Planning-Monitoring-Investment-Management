@@ -157,16 +157,17 @@ export default function DashboardPage() {
     : [];
   const rate = summary?.budget.execution_rate ?? 0;
 
+  const title = user.has_national_scope ? t("National overview") : t("Ministry overview");
   return (
     <div ref={pageRef}>
       <div className="d-flex flex-wrap align-items-start justify-content-between mb-3 gap-2">
         <div>
-          <h1 className="h3 mb-1">{t("National overview")}</h1>
+          <h1 className="h3 mb-1">{title}</h1>
           <p className="text-secondary mb-0">
             {user.has_national_scope ? t("c.allMinistries") : user.ministry_name ?? "—"}
           </p>
         </div>
-        <ExportButtons target={pageRef} title={t("National overview")} />
+        <ExportButtons target={pageRef} title={title} />
       </div>
 
       <ul className="nav nav-pills gap-1 mb-4">
