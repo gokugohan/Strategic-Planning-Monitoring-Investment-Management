@@ -53,6 +53,9 @@ class WorkflowDefinitionSerializer(serializers.ModelSerializer):
 
 
 class WorkflowTransitionLogSerializer(serializers.ModelSerializer):
+    # Codes, so that pages can show the names in the user's language.
+    from_state_code = serializers.CharField(source="from_state.code", default=None, read_only=True)
+    to_state_code = serializers.CharField(source="to_state.code", default=None, read_only=True)
     from_state_name = serializers.CharField(source="from_state.name", default=None, read_only=True)
     to_state_name = serializers.CharField(source="to_state.name", default=None, read_only=True)
     actor_email = serializers.CharField(source="actor.email", default=None, read_only=True)
@@ -61,7 +64,9 @@ class WorkflowTransitionLogSerializer(serializers.ModelSerializer):
         model = WorkflowTransitionLog
         fields = [
             "id",
+            "from_state_code",
             "from_state_name",
+            "to_state_code",
             "to_state_name",
             "actor_email",
             "comment",
