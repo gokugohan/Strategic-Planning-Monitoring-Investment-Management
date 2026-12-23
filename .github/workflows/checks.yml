@@ -1,0 +1,79 @@
+# Runs on every push and pull request: nothing broken reaches the main branch.
+name: Checks
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 20 * * 0" # weekly, for new vulnerabilities in the packages used
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      db:
+        image: postgis/postgis:18-3.6
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 5s --health-retries 20
+    env:
+      RUN: >-
+        docker run --rm --network host --entrypoint ""
+        -e DJANGO_SECRET_KEY=only-for-tests
+        -e DB_ENGINE=django.contrib.gis.db.backends.postgis
+        -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_USER=test
+        -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test spimis-backend:test
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build --target dev -t spimis-backend:test app/backend
+      - name: Code style
+        run: $RUN ruff check .
+      - name: Every model change has its migration
+        run: $RUN python manage.py makemigrations --check --dry-run --settings config.settings.test
+      - name: API description is complete
+        run: $RUN python manage.py spectacular --validate --fail-on-warn --file /dev/null --settings config.settings.test
+      - name: Tests
+        run: $RUN python -m pytest -p no:cacheprovider
+      # CVE-2026-137940 is in Pillow's ImageMath, which SPIMIS does not use, and
+      # has no fixed release yet (December 2026). Remove when Pillow is updated.
+      - name: Known vulnerabilities
+        run: $RUN sh -c "pip install -q pip-audit==2.10.1 && pip-audit --ignore-vuln CVE-2026-137940"
+      - name: Production image
+        run: docker build --target prod app/backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app/frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Texts in English, Portuguese and Tetum
+        run: npm run check:texts
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://spimis.example.org
+      - name: Known vulnerabilities
+        run: npm audit --audit-level=high
