@@ -34,7 +34,7 @@ lists under **Needs action** what is waiting for you.
    You are told of each step. Financial officers also see proposals of other ministries,
    but only while these wait for the financial review.
    Reviewers, financial officers and approvers get a notification and an e-mail when a
-   proposal reaches them.
+   proposal reaches them. If the ministry has no reviewer, national planners get it.
 5. If a revision is requested, read the comment, correct the proposal and submit it
    again.
 
