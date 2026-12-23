@@ -1,0 +1,180 @@
+# A complete SPIMIS on one server: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+# Settings: .env.prod.example. Guide: ../docs/operations.md.
+# Only Caddy is reachable from outside, over HTTPS; everything else talks on the
+# internal network.
+name: spimis-prod
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "10" }
+
+x-backend: &backend
+  <<: *service
+  image: spimis/backend:${SPIMIS_VERSION:-latest}
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DJANGO_DEBUG: "false"
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+    DJANGO_ALLOWED_HOSTS: ${SPIMIS_DOMAIN:?},127.0.0.1,backend
+    CORS_ALLOWED_ORIGINS: https://${SPIMIS_DOMAIN:?}
+    DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL:-}
+    DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-}
+    TRUSTED_PROXY_COUNT: "1"
+    DB_ENGINE: django.contrib.gis.db.backends.postgis
+    POSTGRES_HOST: ${POSTGRES_HOST:-db}
+    POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+    POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-prefer}
+    POSTGRES_DB: ${POSTGRES_DB:-spimis}
+    POSTGRES_USER: ${POSTGRES_USER:-spimis}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+    S3_ENDPOINT_URL: http://seaweedfs:8333
+    S3_BUCKET: ${S3_BUCKET:-spimis-documents}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+    CLAMAV_ADDRESS: ${CLAMAV_ADDRESS:-}
+    EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}
+    EMAIL_HOST: ${EMAIL_HOST:-localhost}
+    EMAIL_PORT: ${EMAIL_PORT:-587}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
+    EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@spimis.tl}
+    ERROR_EMAILS: ${ERROR_EMAILS:-}
+    SESSION_IDLE_HOURS: ${SESSION_IDLE_HOURS:-168}
+    SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-168}
+    WEB_CONCURRENCY: ${WEB_CONCURRENCY:-}
+    BACKUP_DIR: /backups
+    BACKUP_HOUR: ${BACKUP_HOUR:-1}
+    BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-14}
+    BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-8}
+    BACKUP_KEEP_MONTHLY: ${BACKUP_KEEP_MONTHLY:-12}
+  volumes:
+    - ${BACKUP_PATH:-backups}:/backups
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    environment:
+      SPIMIS_DOMAIN: ${SPIMIS_DOMAIN:?}
+      # Empty: a free certificate is obtained and renewed automatically (the
+      # server must be reachable from the internet). "internal": self-signed.
+      # "/certs/site.crt /certs/site.key": the government's own certificate.
+      SPIMIS_TLS: ${SPIMIS_TLS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_started }
+
+  frontend:
+    <<: *service
+    image: spimis/frontend:${SPIMIS_VERSION:-latest}
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_API_URL: https://${SPIMIS_DOMAIN:?}
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:-}
+    environment:
+      API_INTERNAL_URL: http://backend:8000
+    cap_drop: [ALL]
+
+  backend:
+    <<: *backend
+    build: { context: ../backend, target: prod }
+    depends_on:
+      db: { condition: service_healthy, required: false }
+      redis: { condition: service_healthy }
+      seaweedfs: { condition: service_started }
+
+  worker:
+    <<: *backend
+    command: celery -A config worker -l info --concurrency ${WORKER_CONCURRENCY:-2}
+    healthcheck: { disable: true } # the health page and /api/admin/health/ watch the worker
+    depends_on:
+      backend: { condition: service_healthy }
+
+  beat:
+    <<: *backend
+    command: celery -A config beat -l info --pidfile=
+    healthcheck: { disable: true }
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # Leave out with COMPOSE_PROFILES= and set POSTGRES_HOST to use a separate
+  # database server (it needs the PostGIS extension).
+  db:
+    <<: *service
+    profiles: [db]
+    image: postgis/postgis:18-3.6
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-spimis}
+      POSTGRES_USER: ${POSTGRES_USER:-spimis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [db_data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$REDISCLI_AUTH" --appendonly yes']
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  seaweedfs:
+    <<: *service
+    image: chrislusf/seaweedfs:4.56
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        mkdir -p /etc/seaweedfs
+        cat > /etc/seaweedfs/s3.json <<EOF
+        {"identities":[{"name":"spimis-backend",
+          "credentials":[{"accessKey":"$${S3_ACCESS_KEY}","secretKey":"$${S3_SECRET_KEY}"}],
+          "actions":["Admin","Read","Write","List","Tagging"]}]}
+        EOF
+        exec weed server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 \
+          -master.volumeSizeLimitMB=1024 -volume.max=0 \
+          -filer -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+    volumes: [seaweedfs_data:/data]
+
+  # Virus check of uploads: add "clamav" to COMPOSE_PROFILES and set
+  # CLAMAV_ADDRESS=clamav:3310. Needs about 2 GB of memory.
+  clamav:
+    <<: *service
+    profiles: [clamav]
+    image: clamav/clamav:stable
+    volumes: [clamav_data:/var/lib/clamav]
+
+volumes:
+  db_data:
+  redis_data:
+  seaweedfs_data:
+  caddy_data:
+  clamav_data:
+  backups:

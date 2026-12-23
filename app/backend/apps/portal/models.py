@@ -1,6 +1,9 @@
+from django.core.cache import cache
 from django.db import models
 
 from apps.common.models import TimeStampedModel
+
+MAINTENANCE_KEY = "maintenance-mode"
 
 
 class SystemSettings(TimeStampedModel):
@@ -30,6 +33,16 @@ class SystemSettings(TimeStampedModel):
         # Enforce singleton pattern
         self.pk = 1
         super().save(*args, **kwargs)
+        cache.delete(MAINTENANCE_KEY)
+
+    @classmethod
+    def maintenance_on(cls) -> bool:
+        """Asked on every request, so the answer is kept for half a minute."""
+        on = cache.get(MAINTENANCE_KEY)
+        if on is None:
+            on = cls.objects.filter(maintenance_mode=True).exists()
+            cache.set(MAINTENANCE_KEY, on, 30)
+        return on
 
     @classmethod
     def load(cls):

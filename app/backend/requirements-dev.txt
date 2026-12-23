@@ -1,0 +1,6 @@
+-r requirements.txt
+
+pytest==9.0.3
+pytest-django==4.11.1
+ruff==0.12.1
+black==26.10.1

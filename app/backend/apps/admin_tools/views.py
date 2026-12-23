@@ -2,11 +2,15 @@ from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.backups.views import health as backup_health
 from apps.budget.models import BudgetAllocation, BudgetCeiling
+from apps.common import health
 from apps.datacollection.models import IndicatorValue
 from apps.indicators.models import Indicator
 from apps.planning.management.commands.seed_demo import DEMO_DISABLED_MESSAGE, demo_seeding_allowed
@@ -35,6 +39,22 @@ def _get_seed_status():
             "budget_allocations": BudgetAllocation.objects.count(),
         },
     }
+
+
+@extend_schema(responses={200: dict})
+@api_view(["GET"])
+@permission_classes([IsAuthenticated, IsSystemAdmin])
+def system_health(request):
+    """GET /api/admin/health/ — the state of every part the system depends on."""
+    results = health.run(health.ALL)
+    backups = backup_health()
+    results["backups"] = {"ok": backups["ok"], "detail": ""}
+    return Response({
+        "ok": all(r["ok"] for r in results.values()),
+        "checked_at": timezone.now(),
+        "checks": results,
+        "last_good_backup": backups["last_good_at"],
+    })
 
 
 @api_view(["GET"])

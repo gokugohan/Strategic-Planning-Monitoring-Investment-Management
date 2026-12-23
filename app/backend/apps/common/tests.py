@@ -1,5 +1,6 @@
 import pytest
 
+from apps.datacollection.models import IndicatorValue
 from apps.indicators.models import Indicator
 from apps.planning.models import StrategicGoal
 
@@ -56,3 +57,27 @@ def test_dashboard_phases_and_actions(api_client, planner_user, ministries):
     # one indicator with no actual -> a 'missing_actuals' action surfaces
     actions = {a["key"] for a in resp.data["actions"]}
     assert "missing_actuals" in actions
+
+
+@pytest.mark.django_db
+def test_framework_goals_with_data_counts(
+    api_client, admin_user, planner_user, ministries, django_assert_max_num_queries
+):
+    for n, ministry in enumerate(ministries.values()):
+        for m in range(3):
+            goal = StrategicGoal.objects.create(
+                framework="mtp", code=f"MTP-{n}{m}", title="Goal", ministry=ministry
+            )
+            for k in range(2):
+                indicator = Indicator.objects.create(
+                    code=f"I-{n}{m}{k}", name="Indicator", goal=goal, ministry=ministry
+                )
+            IndicatorValue.objects.create(indicator=indicator, period_year=2025, value=1)
+    api_client.force_authenticate(admin_user)
+    with django_assert_max_num_queries(6):
+        goals = api_client.get("/api/dashboard/goals/?framework=mtp").data["goals"]
+    assert {(g["indicator_count"], g["with_data"]) for g in goals} == {(2, 1)}
+    national = len(goals)
+    api_client.force_authenticate(planner_user)
+    assert len(api_client.get("/api/dashboard/goals/?framework=mtp").data["goals"]) == 3 < national
+    assert api_client.get("/api/dashboard/goals/?framework=x").status_code == 400
