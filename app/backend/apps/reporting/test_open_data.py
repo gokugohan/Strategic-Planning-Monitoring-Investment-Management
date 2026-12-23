@@ -99,3 +99,69 @@ def test_only_national_staff_publish(api_client, admin_user, me_user, ministries
     assert api_client.patch(url, {"is_public": True}, format="json").data["is_public"] is True
     ind.refresh_from_db()
     assert ind.is_public and ind.version == 2  # the rename, not the publishing
+
+
+@pytest.fixture
+def paced(ministries):
+    """Baseline 0 in 2020, target 100 in 2030: by 2025 half the time has passed."""
+    made = {}
+    for code, value in (("ON", 45), ("RISK", 30), ("OFF", 20), ("DONE", 100)):
+        made[code] = Indicator.objects.create(
+            code=code,
+            name=code,
+            unit="%",
+            ministry=ministries["mpie"],
+            is_public=True,
+            baseline_value=0,
+            baseline_year=2020,
+            target_value=100,
+            target_year=2030,
+        )
+        IndicatorValue.objects.create(indicator=made[code], period_year=2025, value=value)
+    Indicator.objects.create(
+        code="NOTARGET", name="n", unit="%", ministry=ministries["mpie"], is_public=True
+    )
+    IndicatorValue.objects.create(
+        indicator=Indicator.objects.get(code="NOTARGET"), period_year=2025, value=1
+    )
+    Indicator.objects.create(
+        code="EMPTY", name="e", unit="%", ministry=ministries["mpie"], is_public=True
+    )
+    return made
+
+
+def test_public_dashboard_statuses(api_client, paced):
+    data = api_client.get("/api/open-data/dashboard/").json()
+    status = {r["code"]: r["status"] for r in data["indicators"]}
+    assert status == {
+        "ON": "on_track",
+        "RISK": "at_risk",
+        "OFF": "off_track",
+        "DONE": "achieved",
+        "NOTARGET": "no_target",
+        "EMPTY": "no_data",
+    }
+    on = next(r for r in data["indicators"] if r["code"] == "ON")
+    assert (on["achievement"], on["expected"], on["latest"]) == (45.0, 50.0, 45.0)
+    assert data["summary"]["indicators"] == 6 and data["summary"]["with_data"] == 5
+    assert "pace" in data["method"]
+
+
+def test_public_dashboard_holds_back_open_periods(api_client, published):
+    row = api_client.get("/api/open-data/dashboard/").json()["indicators"][0]
+    assert row["code"] == "PUB" and row["latest_period"] == "2025"
+    assert [p["period"] for p in row["series"]] == ["2024", "2025"]
+
+
+def test_public_indicator_detail(api_client, published):
+    data = api_client.get("/api/open-data/indicators/PUB/").json()
+    assert data["breakdowns"] == [
+        {
+            "dimension": "sex",
+            "label": "Sex",
+            "period": "2025",
+            "rows": [{"category": "Female", "value": 4.0}],
+        }
+    ]
+    assert api_client.get("/api/open-data/indicators/HIDDEN/").status_code == 404
+    assert api_client.get("/api/open-data/indicators/DRAFT-PUB/").status_code == 404

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
@@ -262,6 +263,13 @@ export default function LoginPage() {
             </form>
             )}
             
+            <div className="text-center mt-4">
+              <Link href="/public" className="small">
+                <i className="bi bi-bar-chart-line me-1" aria-hidden="true" />
+                View the public development results dashboard
+              </Link>
+            </div>
+
             <div className="text-center mt-5 small" style={{ color: "#94a3b8" }}>
               &copy; {new Date().getFullYear()} {settings.portal_name}. All rights reserved.
             </div>
