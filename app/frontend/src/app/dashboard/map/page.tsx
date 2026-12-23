@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
+import { googleHybridLayer } from "@/lib/googleTiles";
 import { useI18n } from "@/lib/i18n";
 
 interface GeoFeature {
@@ -84,21 +85,27 @@ export default function MapPage() {
       const L = await import("leaflet");
       if (cancelled || !mapRef.current || mapInstanceRef.current) return;
 
-      // Google satellite with roads and place names (hybrid) by default; the
-      // light street map stays available from the layer switch.
+      // Google satellite with roads and place names (hybrid) through the
+      // licensed Map Tiles API when a key is configured; otherwise, or if
+      // Google refuses the key, the street map only.
       const map = L.map(mapRef.current, { zoomControl: true, maxZoom: 20 }).setView([-8.87, 125.7], 9);
-      const googleHybrid = L.tileLayer("https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}", {
-        maxZoom: 20,
-        subdomains: ["mt0", "mt1", "mt2", "mt3"],
-        attribution: '&copy; <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google</a>',
-      }).addTo(map);
       const streets = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
         subdomains: "abcd",
         maxZoom: 19,
       });
-      L.control.layers({ "Google Hybrid": googleHybrid, "Street map": streets }, undefined, { position: "topright" }).addTo(map);
+      const googleHybrid = await googleHybridLayer(L, map);
+      if (cancelled) {
+        map.remove();
+        return;
+      }
+      if (googleHybrid) {
+        googleHybrid.addTo(map);
+        L.control.layers({ "Google satellite": googleHybrid, "Street map": streets }, undefined, { position: "topright" }).addTo(map);
+      } else {
+        streets.addTo(map);
+      }
 
       // Add municipality name labels as lightweight markers
       TL_MUNICIPALITIES.forEach((m) => {
