@@ -59,6 +59,10 @@ now**. Do not clear the browser's data before that.
 **Many values.** On the same page, download the template, fill it in and upload it.
 Rows with an error are listed with the reason.
 
+**Yearly targets.** On the page of an indicator, M&E officers and national planners enter the target
+of single years with the document that set it. A value is measured against the target of
+its year, or the next one after it; without yearly targets, against the final target.
+
 ## Reviewing values
 
 **Data review** lists what others entered, next to the last approved value. Select the

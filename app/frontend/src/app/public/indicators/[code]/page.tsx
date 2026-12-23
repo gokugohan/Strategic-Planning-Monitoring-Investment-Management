@@ -56,6 +56,7 @@ export default function PublicIndicatorPage() {
     [t("sector"), data.sector],
     [t("framework"), data.framework && data.goal ? `${data.framework}: ${data.goal}` : data.framework],
     [t("formula"), data.formula || null],
+    [t("yearlyTargets"), data.yearly_targets && `${data.yearly_targets}; ${data.final_target_year ?? ""}: ${fmt(data.final_target, locale)}`],
   ];
 
   return (

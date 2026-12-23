@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from apps.common.history import HistoryMixin, change_reason
 from apps.common.uploads import check_upload
 from apps.indicators.models import Indicator
-from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.indicators.progress import achievement, latest_total, period_label, target_for
 from apps.rbac.matrix import CREATE, DELETE, EDIT
 from apps.rbac.permissions import (
     HasInternalAccess,
@@ -77,13 +77,14 @@ def me_progress(request):
     """Baseline vs target vs latest actual + progress per indicator (M&E),
     scoped to the caller's ministry."""
     indicators = scope_queryset_to_user(Indicator.objects.all(), request.user).prefetch_related(
-        readable_values(request.user)
+        "targets", readable_values(request.user)
     )
 
     rows = []
     for ind in indicators:
         values = ind.values.all()
         latest = latest_total(ind, values)
+        target = target_for(ind, latest and latest.period_year)
         rows.append(
             {
                 "id": ind.id,
@@ -94,10 +95,11 @@ def me_progress(request):
                 "baseline_value": (
                     str(ind.baseline_value) if ind.baseline_value is not None else None
                 ),
-                "target_value": str(ind.target_value) if ind.target_value is not None else None,
+                "target_value": str(target.value) if target.value is not None else None,
+                "target_year": target.year,
                 "latest_value": str(latest.value) if latest else None,
                 "latest_period": period_label(latest) if latest else None,
-                "progress_pct": progress_pct(ind, latest.value if latest else None),
+                "progress_pct": achievement(ind, latest),
                 "disaggregations": ind.disaggregations or [],
                 "in_review": sum(v.status == ReviewStatus.PENDING for v in values),
                 "returned": sum(v.status == ReviewStatus.RETURNED for v in values),

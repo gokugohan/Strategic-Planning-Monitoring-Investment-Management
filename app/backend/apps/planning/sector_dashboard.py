@@ -27,7 +27,7 @@ def sector_dashboard(user) -> dict:
     indicators = scope_queryset_to_user(
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector")
-        .prefetch_related(readable_values(user))
+        .prefetch_related("targets", readable_values(user))
         .order_by("code"),
         user,
     )

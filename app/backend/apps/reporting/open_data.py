@@ -21,7 +21,7 @@ from apps.datacollection.models import IndicatorValue, ReportingPeriod, ReviewSt
 from apps.indicators.constants import DISAGGREGATION_DIMENSIONS
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
-from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.indicators.progress import achievement, latest_total, period_label, target_for
 from apps.indicators.units import counts_people
 from apps.planning.models import Framework
 
@@ -45,6 +45,7 @@ INDICATOR_COLUMNS = [
     ("baseline_year", "Baseline year"),
     ("target", "Target"),
     ("target_year", "Target year"),
+    ("yearly_targets", "Yearly targets"),
 ]
 VALUE_COLUMNS = [
     ("indicator_code", "Indicator code"),
@@ -62,6 +63,7 @@ def published_indicators():
     return (
         Indicator.objects.filter(is_public=True, status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector", "goal", "program")
+        .prefetch_related("targets")
         .order_by("code")
     )
 
@@ -106,6 +108,7 @@ def _indicator_row(ind, limit):
         "baseline_year": ind.baseline_year,
         "target": ind.target_value,
         "target_year": ind.target_year,
+        "yearly_targets": "; ".join(f"{t.year}: {t.value.normalize():f}" for t in ind.targets.all()),
     }
 
 
@@ -215,9 +218,9 @@ def values(request):
 # ---------------------------------------------------------------------------
 STATUS_METHOD = (
     "Achievement is the share of the way from baseline to target reached by the "
-    "latest published value. It is compared with the share of time elapsed from "
-    "the baseline year to the target year at that value's year: within 10 points "
-    "of that pace or ahead is on track, within 25 points is at risk, further "
+    "latest published value; the target is that of the value's year, or the next one. "
+    "It is compared with the share of time elapsed from the baseline year to the target "
+    "year at that value's year: within 10 points of that pace or ahead is on track, within 25 points is at risk, further "
     "behind is off track. 100% or more is achieved."
 )
 
@@ -235,10 +238,11 @@ def _totals(ind, values):
 
 
 def _pace(ind, year):
-    """Percent of the baseline-to-target time elapsed at ``year``."""
-    if not (ind.baseline_year and ind.target_year and ind.target_year > ind.baseline_year):
+    """Percent of the time from the baseline to the target of ``year`` elapsed."""
+    target_year = target_for(ind, year).year
+    if not (ind.baseline_year and target_year and target_year > ind.baseline_year):
         return None
-    share = (year - ind.baseline_year) / (ind.target_year - ind.baseline_year) * 100
+    share = (year - ind.baseline_year) / (target_year - ind.baseline_year) * 100
     return round(min(max(share, 0), 100), 1)
 
 
@@ -265,9 +269,8 @@ def _public_row(ind, values, limit):
     baseline = _baseline(ind, limit)
     # With the target and the latest value it would give the baseline away.
     baseline_hidden = baseline is None and ind.baseline_value is not None
-    achievement = (
-        progress_pct(ind, latest.value) if latest and not baseline_hidden else None
-    )
+    reached = None if baseline_hidden else achievement(ind, latest)
+    target = target_for(ind, latest and latest.period_year)
     expected = _pace(ind, latest.period_year) if latest else None
     row = _indicator_row(ind, limit)
     row.update(
@@ -275,13 +278,16 @@ def _public_row(ind, values, limit):
             "sector_id": ind.ministry.sector_id,
             "framework_code": ind.goal.framework if ind.goal_id else None,
             "baseline": _number(baseline),
-            "target": _number(ind.target_value),
+            "target": _number(target.value),
+            "target_year": target.year,
+            "final_target": _number(ind.target_value),
+            "final_target_year": ind.target_year,
             "latest": _number(latest.value) if latest else None,
             "latest_period": period_label(latest) if latest else None,
             "totals_hidden": len(totals) < len(_totals(ind, recorded)),
-            "achievement": achievement,
+            "achievement": reached,
             "expected": expected,
-            "status": _status(latest, achievement, expected),
+            "status": _status(latest, reached, expected),
             "series": [
                 {
                     "period": period_label(v),

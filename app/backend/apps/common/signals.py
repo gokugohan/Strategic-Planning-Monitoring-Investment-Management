@@ -78,6 +78,7 @@ AUDITED_MODELS: set[str] = {
     'planning.GoalProgressUpdate',
     # indicators
     'indicators.Indicator',
+    'indicators.IndicatorTarget',
     # proposals
     'proposals.ProjectProposal',
     'proposals.ProjectMilestone',
