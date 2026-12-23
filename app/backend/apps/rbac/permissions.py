@@ -121,6 +121,12 @@ class RoleMatrixPermission(BasePermission):
         return True
 
 
+def can_write_ministry(user, resource: str, action: str, ministry_id) -> bool:
+    """Whether ``user`` may perform ``action`` on ``resource`` in that ministry."""
+    rule = write_rule(user, resource, action)
+    return rule is not None and (rule.scope != MINISTRY or ministry_id == user.ministry_id)
+
+
 def assert_can_write_ministry(user, resource: str, action: str, ministry_id) -> None:
     """Raise unless ``user`` may perform ``action`` on ``resource`` in that ministry."""
     rule = write_rule(user, resource, action)
