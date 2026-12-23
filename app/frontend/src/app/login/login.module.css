@@ -1,4 +1,6 @@
-/* Sign-in page: official identity of a Government of Timor-Leste system. */
+/* Sign-in page: official identity of a Government of Timor-Leste system.
+   One brand colour (navy #0b2545) with white and neutral greys; the photo is
+   the only imagery. */
 
 .page {
   min-height: 100vh;
@@ -7,14 +9,8 @@
   background: var(--bs-body-bg);
 }
 
-/* National colours: red, yellow and black of the flag. */
-.flag {
-  height: 4px;
-  background: linear-gradient(to right, #dc241f 0 70%, #ffc726 70% 85%, #000 85% 100%);
-}
-
 .banner {
-  background: #071a33;
+  background: #0b2545;
   color: #d5deea;
   font-size: 0.8125rem;
 }
@@ -36,11 +32,12 @@
   display: flex;
 }
 
-/* Identity panel: a photo of Timor-Leste's mountains. The text sits at the
-   bottom over a dark gradient, so it stays readable on any part of the photo. */
+/* Identity panel: a photo of Timor-Leste's mountains under a navy tint, so it
+   reads as part of the page's single colour rather than a second palette. The
+   tint deepens towards the bottom, where the text sits. */
 .identity {
   background:
-    linear-gradient(to bottom, rgba(7, 26, 51, 0) 35%, rgba(7, 26, 51, 0.6) 60%, rgba(7, 26, 51, 0.92) 100%),
+    linear-gradient(to bottom, rgba(11, 37, 69, 0.35) 0%, rgba(11, 37, 69, 0.45) 45%, rgba(11, 37, 69, 0.75) 70%, rgba(11, 37, 69, 0.95) 100%),
     url("/login-photo.jpg") center 30% / cover no-repeat,
     #0b2545;
   color: #fff;
@@ -57,7 +54,7 @@
   border-radius: 50%;
   background: #fff;
   padding: 6px;
-  box-shadow: 0 0 0 4px rgba(255, 199, 38, 0.6);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
 }
 
 .emblem img {
@@ -68,7 +65,7 @@
 }
 
 .institution {
-  color: #ffc726;
+  color: #d5deea;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -87,14 +84,14 @@
 .publicLink {
   display: inline-flex;
   align-items: center;
-  color: #ffc726;
+  color: #fff;
   font-weight: 500;
   text-decoration: none;
 }
 
 .publicLink:hover,
 .publicLink:focus-visible {
-  color: #ffd75e;
+  color: #fff;
   text-decoration: underline;
 }
 
