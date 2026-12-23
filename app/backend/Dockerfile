@@ -10,6 +10,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libpq-dev \
         gdal-bin \
         libgdal-dev \
+        fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
+# PostgreSQL 18 client tools (pg_dump / pg_restore) for backups; a newer
+# client also dumps older servers. From the PostgreSQL project's apt repository.
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-common ca-certificates \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends postgresql-client-18 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

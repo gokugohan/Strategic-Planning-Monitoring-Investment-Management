@@ -69,6 +69,17 @@ class WorkflowTransition(TimeStampedModel):
         blank=True,
         help_text="rbac.Role codes allowed to perform this transition; empty = any authenticated user.",
     )
+    maker_allowed = models.BooleanField(
+        default=False,
+        help_text=(
+            "Whoever created or submitted the record may do this step (submit, resubmit). "
+            "Leave off for review and approval steps: another person must do those."
+        ),
+    )
+    comment_required = models.BooleanField(
+        default=False,
+        help_text="The person must say why (rejections, revision requests).",
+    )
 
     class Meta:
         ordering = ["definition", "source_state", "name"]

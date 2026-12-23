@@ -1,11 +1,14 @@
-from django.db.models import Max
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Max, Q
 from django.http import FileResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 
-from apps.rbac.permissions import ScopedModelViewSet
+from apps.rbac.matrix import CREATE
+from apps.rbac.permissions import ScopedModelViewSet, assert_can_write_ministry
 
 from .models import Document, DocumentVersion
 from .serializers import (
@@ -17,6 +20,7 @@ from .serializers import (
 
 
 class DocumentViewSet(ScopedModelViewSet):
+    matrix_resource = "document"
     queryset = (
         Document.objects.select_related("ministry", "content_type")
         .prefetch_related("versions")
@@ -27,6 +31,38 @@ class DocumentViewSet(ScopedModelViewSet):
     filterset_fields = ["ministry", "category"]
     search_fields = ["title", "description"]
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.request.method in SAFE_METHODS:
+            qs = self._with_shared_goal_documents(qs)
+        # ?entity_type=app_label.model&entity_id=N: documents linked to a record
+        entity_type = self.request.query_params.get("entity_type", "")
+        entity_id = self.request.query_params.get("entity_id", "")
+        if entity_type and entity_id.isdigit() and entity_type.count(".") == 1:
+            app_label, model = entity_type.lower().split(".")
+            qs = qs.filter(
+                content_type__app_label=app_label,
+                content_type__model=model,
+                object_id=int(entity_id),
+            )
+        return qs
+
+    def _with_shared_goal_documents(self, scoped):
+        """Ministries supporting a goal may read the documents attached to it,
+        even though those belong to the lead ministry. Writes are unaffected:
+        object permissions still check the document's own ministry."""
+        from apps.planning.access import goals_visible_to
+        from apps.planning.models import StrategicGoal
+
+        user = self.request.user
+        if user.has_national_scope:
+            return scoped
+        shared = Q(
+            content_type=ContentType.objects.get_for_model(StrategicGoal),
+            object_id__in=goals_visible_to(user).values("pk"),
+        )
+        return self.queryset.filter(Q(pk__in=scoped.values("pk")) | shared)
+
     def get_serializer_class(self):
         if self.action == "create":
             return DocumentCreateSerializer
@@ -36,6 +72,9 @@ class DocumentViewSet(ScopedModelViewSet):
     def create(self, request, *args, **kwargs):
         serializer = DocumentCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
+        assert_can_write_ministry(
+            request.user, "document", CREATE, serializer.validated_data["ministry"].pk
+        )
         document = serializer.save()
         out = DocumentSerializer(document, context={"request": request})
         return Response(out.data, status=201)

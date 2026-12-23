@@ -1,5 +1,5 @@
-Django==5.2.6
-djangorestframework==3.16.1
+Django==5.2.20
+djangorestframework==3.18.2
 djangorestframework-simplejwt==5.5.1
 whitenoise[brotli]==6.9.0
 gunicorn==23.0.0
@@ -10,6 +10,7 @@ django-environ==0.12.0
 psycopg[binary]
 redis==5.2.1
 celery[redis]==5.4.0
+kombu==5.4.2  # kombu 5.6+ needs redis-py 6.1+; keep in step with the redis pin
 django-celery-beat==2.8.1
 
 # reporting / exports
@@ -21,7 +22,7 @@ reportlab==4.2.5
 django-storages[s3]==1.14.4
 
 # dev / quality
-pytest==8.4.1
+pytest==9.0.3
 pytest-django==4.11.1
 ruff==0.12.1
-black==25.1.0
+black==26.10.1

@@ -21,6 +21,10 @@ class Notification(TimeStampedModel):
     )
     title = models.CharField(max_length=255)
     message = models.TextField(blank=True)
+    # Text from texts.py: the template and its values, so the text can be shown in
+    # any language. ``title`` and ``message`` hold it as it was sent.
+    template = models.CharField(max_length=64, blank=True, default="")
+    values = models.JSONField(blank=True, default=dict)
     level = models.CharField(max_length=16, choices=Level.choices, default=Level.INFO)
     category = models.CharField(
         max_length=64, blank=True, help_text="e.g. workflow, deadline, system"

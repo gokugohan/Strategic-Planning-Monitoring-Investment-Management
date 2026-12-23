@@ -11,7 +11,7 @@ This folder contains the application source code. High-level architecture and th
 |---|---|
 | `backend/` | Django + DRF API (Python 3.12, runs in Docker) |
 | `frontend/` | Next.js (TypeScript) dashboard (Node 24, runs locally) |
-| `infra/` | `docker-compose.yml` + env templates (Postgres/PostGIS, Redis, MinIO, backend) |
+| `infra/` | `docker-compose.yml` + env templates (Postgres/PostGIS, Redis, SeaweedFS, backend) |
 
 ## 🚀 Quick Start
 
@@ -42,7 +42,7 @@ docker compose exec backend python manage.py seed_values       # seeds indicator
 - **Health Check:** `http://localhost:8001/api/health/`
 - **Swagger UI:** `http://localhost:8001/api/schema/swagger-ui/`
 - **Django Console:** `http://localhost:8001/console/` (Note: `/admin/` was renamed to `/console/` for security)
-- **MinIO Console:** `http://localhost:9001`
+- **Object storage (SeaweedFS S3 API):** `http://127.0.0.1:8333` (access keys required; no anonymous access)
 
 *(The backend is mapped to host port 8001 to avoid conflicts with port 8000.)*
 
@@ -64,6 +64,18 @@ npm run dev
 The `seed_demo` command generates a default administrator account. You can log in via the frontend with:
 - **Email:** `admin@spimis.tl`
 - **Password:** `password`
+
+## 🔐 Users, Roles & Permissions
+
+* **Users:** Admin → Users. Resetting a password or deactivating a user signs them out on every device.
+* **Permissions:** Admin → Roles & Permissions. Defaults are in `backend/apps/rbac/matrix.py`; changes made on the page are stored in the database, need a reason and appear in the audit log.
+* **Self-approval is blocked:** whoever created or submitted a proposal cannot review, approve or reject it, whatever roles they hold (super administrators included). In a custom workflow, tick *maker allowed* only on the author's own steps.
+* **Reasons are required:** requesting a revision or rejecting a proposal needs a comment, which the author receives in the notification. In a custom workflow, tick *comment required* on such steps.
+* **Submitted proposals are locked:** they cannot be edited, moved on the map or deleted by anyone until a reviewer requests a revision. Approved and rejected proposals stay locked; implementation dates and progress are recorded under Projects.
+* **Rate limits (per network address):** 120 sign-in requests a minute, 100 failed sign-ins an hour, 600 portal-settings requests a minute. An office can share one address; change them with `SIGN_IN_RATE`, `FAILED_SIGN_IN_RATE` and `PORTAL_SETTINGS_RATE`.
+* **`TRUSTED_PROXY_COUNT`:** the number of reverse proxies in front of the backend (default 1 with the production settings). If it is wrong, everyone shares one address or addresses can be faked.
+* **Django console (`/console/`):** same account lock, limits and two-factor code as the main sign-in page. Administrators who must use two-factor authentication set it up on the main page first.
+* **Before going live:** `DJANGO_SETTINGS_MODULE=config.settings.prod`, HTTPS, a new random `DJANGO_SECRET_KEY`, `MFA_REQUIRED_FOR_ADMINS=true`, and no demo accounts.
 
 ## 🛠️ Status & Features
 
