@@ -218,7 +218,8 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "apps.common.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": 10,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    # Rate-limit anonymous callers (e.g. login brute-force protection).
+    # Reverse proxies in front of Django; used to find the real client address.
+    "NUM_PROXIES": env.int("TRUSTED_PROXY_COUNT", default=0),
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
@@ -226,6 +227,10 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "30/min",   # 30 requests / minute for unauthenticated callers
         "user": "300/min",  # 300 requests / minute for authenticated users
+        # Per address, and an office may share one (see accounts/throttles.py).
+        "portal_settings": env("PORTAL_SETTINGS_RATE", default="600/min"),
+        "sign_in": env("SIGN_IN_RATE", default="120/min"),
+        "failed_sign_in": env("FAILED_SIGN_IN_RATE", default="100/hour"),
     },
 }
 
