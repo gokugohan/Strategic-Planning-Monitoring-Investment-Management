@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { apiFetch, type Paginated } from "@/lib/api";
+import { ApiError, apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
@@ -35,6 +35,7 @@ interface Proposal {
   current_state_name: string | null;
   is_approved: boolean;
   available_transitions: Transition[];
+  needs_other_reviewer: boolean;
 }
 
 function stateBadgeClass(code: string | null, approved: boolean): string {
@@ -182,8 +183,9 @@ export default function ProposalsPage() {
         body: JSON.stringify({ transition }),
       });
       await loadProposals(page);
-    } catch {
-      setError("Transition failed — you may not have permission for this action.");
+    } catch (e) {
+      const detail = e instanceof ApiError ? (e.data as { detail?: string } | null)?.detail : "";
+      setError(detail || "Transition failed — you may not have permission for this action.");
     } finally {
       setBusyId(null);
     }
@@ -385,7 +387,12 @@ export default function ProposalsPage() {
                       </td>
                       <td>
                         <div className="d-flex flex-wrap gap-1">
-                          {p.available_transitions.length === 0 ? (
+                          {p.needs_other_reviewer && (
+                            <span className="text-secondary small">
+                              {t("proposals.otherReviewer")}
+                            </span>
+                          )}
+                          {p.available_transitions.length === 0 && !p.needs_other_reviewer ? (
                             <span className="text-secondary small">—</span>
                           ) : (
                             p.available_transitions.map((tr) => (

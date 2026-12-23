@@ -69,6 +69,7 @@ The `seed_demo` command generates a default administrator account. You can log i
 
 * **Users:** Admin → Users. Resetting a password or deactivating a user signs them out on every device.
 * **Permissions:** Admin → Roles & Permissions. Defaults are in `backend/apps/rbac/matrix.py`; changes made on the page are stored in the database, need a reason and appear in the audit log.
+* **Self-approval is blocked:** whoever created or submitted a proposal cannot review, approve or reject it, whatever roles they hold (super administrators included). In a custom workflow, tick *maker allowed* only on the author's own steps.
 * **Before going live:** `DJANGO_SETTINGS_MODULE=config.settings.prod`, HTTPS, a new random `DJANGO_SECRET_KEY`, `MFA_REQUIRED_FOR_ADMINS=true`, and no demo accounts.
 
 ## 🛠️ Status & Features

@@ -77,6 +77,9 @@ TRANSITIONS = [
     ("reject_financial", "Reject", "financial_review", "rejected", ["approver"]),
 ]
 
+# Steps the author does; every other step needs a different person.
+MAKER_STEPS = {"submit", "resubmit"}
+
 
 class Command(BaseCommand):
     help = "Seed the configurable project-proposal approval workflow (idempotent)."
@@ -117,6 +120,7 @@ class Command(BaseCommand):
                     "name": name,
                     "target_state": states[target],
                     "required_roles": roles,
+                    "maker_allowed": code in MAKER_STEPS,
                 },
             )
 
