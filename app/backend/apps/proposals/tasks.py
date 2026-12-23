@@ -13,6 +13,9 @@ from apps.workflow.models import WorkflowInstance, WorkflowTransition
 
 User = get_user_model()
 
+REVIEWER = "reviewer"
+NATIONAL_PLANNER = "mpie_planner"
+
 
 def _can_act(instance, proposal):
     """Active people whose role allows the next step and who may read the proposal."""
@@ -22,11 +25,10 @@ def _can_act(instance, proposal):
     return {u for u in people if reviewable_proposals(mine, u).exists()}
 
 
-def _roles_asked(state) -> set[str]:
-    """Roles whose work it is to move a proposal on from ``state``. Being able
-    to reject it or send it back is not enough. The Approver may stand in for
-    other reviewers, so is asked for the final approval, or if no one else is."""
-    onward = [
+def _onward_steps(state) -> list[WorkflowTransition]:
+    """Review steps that move a proposal on from ``state``, not those that
+    reject it or send it back."""
+    return [
         t for t in WorkflowTransition.objects.filter(source_state=state, maker_allowed=False)
         .select_related("target_state")
         if t.target_state.is_approved
@@ -35,8 +37,15 @@ def _roles_asked(state) -> set[str]:
             or t.target_state.outgoing_transitions.filter(maker_allowed=True).exists()
         )
     ]
+
+
+def _roles_asked(state) -> set[str]:
+    """Roles whose work it is to move a proposal on from ``state``. The Approver
+    may stand in for other reviewers, so is asked for the final approval, or if
+    no one else is."""
+    onward = _onward_steps(state)
     roles = {r for t in onward for r in allowed_roles(t)}
-    asked = roles & {"reviewer", FINANCIAL_REVIEWER}
+    asked = roles & {REVIEWER, FINANCIAL_REVIEWER}
     if FINAL_APPROVER in roles and (not asked or any(t.target_state.is_approved for t in onward)):
         asked.add(FINAL_APPROVER)
     return asked
@@ -45,16 +54,21 @@ def _roles_asked(state) -> set[str]:
 def ask_for_review(proposal, actor, previous_state):
     """Tell the reviewers, financial officers or Approvers that ``proposal`` now
     waits for them; not again if it was already with the same role. Neither the
-    person who just moved it nor its author, who may not review it, is told."""
+    person who just moved it nor its author, who may not review it, is told.
+    Without a reviewer who can take it, the national planners are asked."""
     instance = proposal.instance
     state = instance.current_state
     roles = _roles_asked(state) - _roles_asked(previous_state)
     if not roles:
         return
-    people = {
-        u for u in _can_act(instance, proposal)
-        if u.role_codes & roles and u != actor and not is_maker(instance, u)
-    }
+    able = {u for u in _can_act(instance, proposal) if not is_maker(instance, u)}
+    if (
+        REVIEWER in roles
+        and not any(REVIEWER in u.role_codes for u in able)
+        and any(NATIONAL_PLANNER in allowed_roles(t) for t in _onward_steps(state))
+    ):
+        roles.add(NATIONAL_PLANNER)
+    people = {u for u in able if u.role_codes & roles and u != actor}
     deciding = next_steps(instance).filter(target_state__is_approved=True).exists()
     approvers = {
         u for u in people if deciding and FINAL_APPROVER in roles & u.role_codes

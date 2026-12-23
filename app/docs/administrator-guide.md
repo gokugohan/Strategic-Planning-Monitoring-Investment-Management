@@ -56,6 +56,9 @@ in the reports of the officer's own ministry. If you give the role other steps u
 **Workflows**, it also sees the proposals that wait there. An account limited to a municipality
 sees only proposals of that municipality.
 
+Give every ministry that submits proposals an active reviewer. Without one who can take a
+proposal, for example because the only reviewer wrote it, national planners are asked instead.
+
 Whoever wrote or submitted something never approves it, whatever roles they have.
 
 Approved projects are not public until a second person publishes them. The permission
