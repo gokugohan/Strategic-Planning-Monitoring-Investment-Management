@@ -74,6 +74,7 @@ The `seed_demo` command generates a default administrator account. You can log i
 * **Submitted proposals are locked:** they cannot be edited, moved on the map or deleted by anyone until a reviewer requests a revision. Approved and rejected proposals stay locked; implementation dates and progress are recorded under Projects.
 * **Rate limits (per network address):** 120 sign-in requests a minute, 100 failed sign-ins an hour, 600 portal-settings requests a minute. An office can share one address; change them with `SIGN_IN_RATE`, `FAILED_SIGN_IN_RATE` and `PORTAL_SETTINGS_RATE`.
 * **`TRUSTED_PROXY_COUNT`:** the number of reverse proxies in front of the backend (default 1 with the production settings). If it is wrong, everyone shares one address or addresses can be faked.
+* **Django console (`/console/`):** same account lock, limits and two-factor code as the main sign-in page. Administrators who must use two-factor authentication set it up on the main page first.
 * **Before going live:** `DJANGO_SETTINGS_MODULE=config.settings.prod`, HTTPS, a new random `DJANGO_SECRET_KEY`, `MFA_REQUIRED_FOR_ADMINS=true`, and no demo accounts.
 
 ## 🛠️ Status & Features
