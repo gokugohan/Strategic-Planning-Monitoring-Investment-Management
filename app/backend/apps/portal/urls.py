@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from apps.rbac.role_permissions import RolePermissionsView, RolePermissionView
 
 from .views import (
+    AppraisalCriterionViewSet,
     FundingSourceAdminViewSet,
     MinistryAdminViewSet,
     MunicipalityAdminViewSet,
@@ -23,6 +24,7 @@ router.register("ministries", MinistryAdminViewSet, basename="portal-ministry")
 router.register("sectors", SectorAdminViewSet, basename="portal-sector")
 router.register("municipalities", MunicipalityAdminViewSet, basename="portal-municipality")
 router.register("funding-sources", FundingSourceAdminViewSet, basename="portal-funding-source")
+router.register("appraisal-criteria", AppraisalCriterionViewSet, basename="portal-criterion")
 router.register("workflows", WorkflowAdminViewSet, basename="portal-workflow")
 
 urlpatterns = [

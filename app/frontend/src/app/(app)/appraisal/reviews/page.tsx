@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { AppraisalPanel } from "@/components/AppraisalPanel";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, useI18n } from "@/lib/i18n";
@@ -208,7 +209,7 @@ export default function ReviewerHubPage() {
                   >
                     <div className="d-flex justify-content-between align-items-start gap-2">
                       <div className="text-truncate">
-                        <div className="fw-semibold small mb-1">{p.code}</div>
+                        <div className={`fw-semibold small mb-1 ${selected?.id === p.id ? "text-white" : ""}`}>{p.code}</div>
                         <div className={`fw-medium ${selected?.id === p.id ? "text-white" : ""}`}>{p.title}</div>
                         <div className={`small mt-1 ${selected?.id === p.id ? "text-white-50" : "text-secondary"}`}>
                           <i className="bi bi-building me-1" />{p.ministry_name}
@@ -286,6 +287,8 @@ export default function ReviewerHubPage() {
                     <i className="bi bi-people me-1" /> {t("proposals.otherReviewer")}
                   </div>
                 )}
+
+                <AppraisalPanel proposal={selected.id} />
 
                 {/* Action Panel */}
                 {selected.available_transitions.length > 0 && (

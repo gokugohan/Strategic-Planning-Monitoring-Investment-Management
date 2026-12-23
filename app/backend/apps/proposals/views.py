@@ -19,6 +19,7 @@ from apps.workflow.serializers import (
     WorkflowTransitionLogSerializer,
 )
 
+from . import appraisal
 from .models import ProjectProposal
 from .serializers import ProjectProposalSerializer
 
@@ -52,7 +53,8 @@ class ProjectProposalViewSet(ScopedModelViewSet):
     matrix_resource = "proposal"
     owner_field = "created_by"  # data providers may edit only their own proposals
     # Approve/reject/revise: the workflow engine checks each transition's required_roles.
-    delegated_actions = ("transition",)
+    # Scores: see appraisal.py.
+    delegated_actions = ("transition", "appraise")
     filterset_fields = ["ministry", "program", "municipality"]
     search_fields = ["code", "title", "description"]
     ordering_fields = ["created_at", "priority_score", "title"]
@@ -127,6 +129,15 @@ class ProjectProposalViewSet(ScopedModelViewSet):
         instance = proposal.instance
         logs = instance.logs.all() if instance else []
         return Response(WorkflowTransitionLogSerializer(logs, many=True).data)
+
+    @extend_schema(request=appraisal.AppraisalInput, responses={200: dict})
+    @action(detail=True, methods=["get", "put"], url_path="appraisal")
+    def appraise(self, request, pk=None):
+        """The reviewers' scores; PUT saves those of the signed-in reviewer."""
+        proposal = self.get_object()
+        if request.method == "PUT":
+            appraisal.save(proposal, request.user, request.data)
+        return Response(appraisal.overview(proposal, request.user))
 
     @extend_schema(request=None, responses=ProjectProposalSerializer)
     @action(detail=True, methods=["post"])
