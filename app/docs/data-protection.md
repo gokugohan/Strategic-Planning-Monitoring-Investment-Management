@@ -38,7 +38,9 @@ all numbers; do not pass them on outside the institution.
   rules.
 - Only administrators and auditors see the audit log.
 - The public pages show only indicators marked as open data: definition and approved
-  values of locked periods. They hold no personal data.
+  values of locked periods; and approved projects that somebody published, with their
+  code, title, public text, ministry and municipality. They hold no personal data:
+  whoever publishes a project text checks that it names nobody.
 
 ## How it is protected
 

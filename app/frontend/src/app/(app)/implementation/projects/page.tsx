@@ -163,6 +163,11 @@ export default function ProjectsPage() {
                         {p.code} · {p.ministry_name}
                         {p.municipality_name ? ` · ${p.municipality_name}` : ""}
                       </span>
+                      {p.publication && (
+                        <span className={`badge ${p.publication === "published" ? "badge-soft-success" : "badge-soft-secondary"}`}>
+                          {t(p.publication === "published" ? "Published" : "Waiting to be published")}
+                        </span>
+                      )}
                     </td>
                     <td className="text-nowrap">
                       <StageStepper stage={p.stage} compact />

@@ -44,6 +44,7 @@ export interface Project {
   actual_start: string | null;
   actual_end: string | null;
   schedule: Schedule;
+  publication: "" | "waiting" | "published";
   next_milestone: { id: number; title: string; due_date: string } | null;
   updated_at: string;
 }

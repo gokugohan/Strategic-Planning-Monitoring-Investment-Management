@@ -59,6 +59,11 @@ foi pago; o resto volta a ficar disponível.
 As propostas aprovadas aparecem em **Projetos**. Introduza as datas e os marcos e depois
 relate o progresso com uma percentagem, um resumo e os problemas.
 
+**Página pública.** Num projeto aprovado, escreva um texto curto para o público em **Página
+pública**. Um planeador nacional que não tenha escrito nem o texto nem a proposta publica-o
+depois. Só ficam públicos o código, o título, este texto, o ministério e o município, nunca os
+custos nem os documentos. Se o texto mudar, tem de ser publicado de novo.
+
 ## Introduzir valores de indicadores
 
 **M&A → Registar valor**, para um valor. O valor aguarda primeiro a revisão e depois

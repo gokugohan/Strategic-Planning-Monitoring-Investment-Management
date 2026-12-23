@@ -53,6 +53,7 @@ class ProjectSerializer(serializers.ModelSerializer):
     financial_progress = serializers.SerializerMethodField()
     schedule = serializers.SerializerMethodField()
     next_milestone = serializers.SerializerMethodField()
+    publication = serializers.SerializerMethodField()
 
     class Meta:
         model = ProjectProposal
@@ -80,6 +81,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             "actual_start",
             "actual_end",
             "schedule",
+            "publication",
             "next_milestone",
             "updated_at",
         ]
@@ -98,6 +100,13 @@ class ProjectSerializer(serializers.ModelSerializer):
         spent = getattr(obj, "spent_total", None) or 0
         base = getattr(obj, "allocated_total", None) or obj.estimated_cost
         return _pct(spent, base)
+
+    def get_publication(self, obj) -> str:
+        """Empty (no text yet), "waiting" or "published"."""
+        found = getattr(obj, "publication", None)
+        if found is None or found.is_deleted:
+            return ""
+        return "published" if found.published_at else "waiting"
 
     def get_schedule(self, obj) -> dict:
         return schedule_status(obj, self._milestones(obj), _today())
