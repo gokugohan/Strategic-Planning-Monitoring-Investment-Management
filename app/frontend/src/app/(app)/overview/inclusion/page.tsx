@@ -34,7 +34,7 @@ export default function InclusionPage() {
   useEffect(() => {
     apiFetch<CrossDashboard>("/api/dashboard/cross-cutting/")
       .then(setData)
-      .catch((err) => setError(errorText(err, "Could not load the dashboard.")));
+      .catch((err) => setError(errorText(err, t("Could not load the dashboard."))));
   }, []);
 
   const sectors = useMemo(
@@ -65,7 +65,7 @@ export default function InclusionPage() {
         <ExportButtons target={pageRef} title={t("nav.inclusion")} />
       </div>
       <p className="text-secondary small">
-        Differences between groups, from the latest data of each indicator.
+        {t("Differences between groups, from the latest data of each indicator.")}
         {!data.national && " Showing only your ministry's indicators."}
       </p>
 
@@ -75,7 +75,7 @@ export default function InclusionPage() {
             {data.dimensions.map((d) => (
               <div key={d.code} className="col-6 col-lg">
                 <label className="form-label small text-secondary mb-1" htmlFor={`filter-${d.code}`}>
-                  {d.label}
+                  {t(d.label)}
                 </label>
                 <select
                   id={`filter-${d.code}`}
@@ -85,10 +85,10 @@ export default function InclusionPage() {
                     setGroup(e.target.value ? { dimension: d.code, category: e.target.value } : null)
                   }
                 >
-                  <option value="">All</option>
+                  <option value="">{t("All")}</option>
                   {d.categories.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.label}
+                      {t(c.label)}
                     </option>
                   ))}
                 </select>
@@ -96,7 +96,7 @@ export default function InclusionPage() {
             ))}
             <div className="col-6 col-lg">
               <label className="form-label small text-secondary mb-1" htmlFor="filter-sector">
-                Sector
+                {t("Sector")}
               </label>
               <select
                 id="filter-sector"
@@ -104,7 +104,7 @@ export default function InclusionPage() {
                 value={sector}
                 onChange={(e) => setSector(e.target.value)}
               >
-                <option value="">All</option>
+                <option value="">{t("All")}</option>
                 {sectors.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
@@ -120,23 +120,23 @@ export default function InclusionPage() {
                     setSector("");
                   }}
                 >
-                  Clear filters
+                  {t("Clear filters")}
                 </button>
               </div>
             )}
           </div>
           <div className="form-text">
-            Data is recorded by one characteristic at a time, so sex, disability and municipality cannot be combined.
+            {t("Data is recorded by one characteristic at a time, so sex, disability and municipality cannot be combined.")}
           </div>
         </div>
       </div>
 
       {indicators.length === 0 ? (
-        <div className="alert alert-info">No indicators are broken down by sex, disability or municipality yet.</div>
+        <div className="alert alert-info">{t("No indicators are broken down by sex, disability or municipality yet.")}</div>
       ) : chosen && group ? (
         <section className="card mb-3">
           <div className="card-body">
-            <h2 className="h6 fw-semibold">{chosenLabel} compared with the country</h2>
+            <h2 className="h6 fw-semibold">{chosenLabel} {t("compared with the country")}</h2>
             <GroupTable dimension={chosen} category={group.category} indicators={indicators} />
           </div>
         </section>
@@ -144,12 +144,13 @@ export default function InclusionPage() {
         <>
           <div className="row row-cols-2 row-cols-lg-4 g-3 mb-3">
             {[
-              ["Women behind men", compared.length ? `${womenBehind} of ${compared.length}` : "No data"],
+              [t("Women behind men"), compared.length ? t("c.of", { a: womenBehind, b: compared.length }) : t("No data")],
               ...data.dimensions.map((d) => [
-                `With data by ${d.label.toLowerCase()}`,
-                `${indicators.filter((i) => i.breakdowns[d.code]).length} of ${
-                  indicators.filter((i) => i.planned.includes(d.code) || i.breakdowns[d.code]).length
-                }`,
+                t("With data by {a}", { a: t(d.label).toLowerCase() }),
+                t("c.of", {
+                  a: indicators.filter((i) => i.breakdowns[d.code]).length,
+                  b: indicators.filter((i) => i.planned.includes(d.code) || i.breakdowns[d.code]).length,
+                }),
               ]),
             ].map(([label, value]) => (
               <div key={label} className="col">
@@ -157,7 +158,7 @@ export default function InclusionPage() {
                   <div className="card-body py-3">
                     <div className="small text-secondary">{label}</div>
                     <div className="fs-4 fw-semibold lh-sm">{value}</div>
-                    <div className="small text-secondary">indicators</div>
+                    <div className="small text-secondary">{t("indicators")}</div>
                   </div>
                 </div>
               </div>
@@ -166,7 +167,7 @@ export default function InclusionPage() {
           {data.dimensions.map((d) => (
             <section key={d.code} className="card mb-3">
               <div className="card-body">
-                <h2 className="h6 fw-semibold">{HEADINGS[d.code]}</h2>
+                <h2 className="h6 fw-semibold">{t(HEADINGS[d.code])}</h2>
                 {d.code === "municipality" ? (
                   <MunicipalityTable dimension={d} indicators={indicators} />
                 ) : (

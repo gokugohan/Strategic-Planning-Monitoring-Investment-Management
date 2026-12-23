@@ -21,6 +21,8 @@ celerybeat.pid
 # Env
 .env
 .env.local
+.env.prod
+/infra/certs/
 *.env
 !*.env.example
 

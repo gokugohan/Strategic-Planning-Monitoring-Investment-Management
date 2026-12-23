@@ -13,6 +13,7 @@ class NotificationViewSet(
 ):
     """A user's own notifications. Created by the system, never via the API."""
 
+    queryset = Notification.objects.none()  # for the API description
     serializer_class = NotificationSerializer
     filterset_fields = ["is_read", "level", "category"]
 

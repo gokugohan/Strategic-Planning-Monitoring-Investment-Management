@@ -12,12 +12,13 @@ from reportlab.platypus import KeepTogether, PageBreak, Spacer
 from apps.budget.models import BudgetAllocation
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
-from apps.indicators.progress import latest_total, period_label, progress_pct
+from apps.indicators.progress import counted, latest_total, period_label, progress_pct
 from apps.planning.models import Program
 from apps.rbac.permissions import scope_queryset_to_user
 
-from .filters import as_of, describe, sentence
+from .filters import as_of, describe, sentence, until
 from .pdf import build, fit_widths, para, table, trend_chart
+from .words import say
 
 MAX_SHEETS = 500
 
@@ -65,7 +66,7 @@ def _position(v):
 
 
 def indicator_sheet(ind, filters) -> list:
-    values = as_of(ind.values.all(), filters)
+    values = as_of(counted(ind.values.all()), filters)
     if ind.frequency == Frequency.ANNUAL:  # quarterly rows here are entry errors
         values = [v for v in values if v.period_quarter is None]
     totals = sorted((v for v in values if v.dimension == ""), key=_position)
@@ -82,15 +83,15 @@ def indicator_sheet(ind, filters) -> list:
         ("Sector", ind.ministry.sector.name if ind.ministry.sector else "—"),
         (
             "Goal",
-            f"{goal.get_framework_display()}: {goal.code} {goal.title}".strip() if goal else "—",
+            f"{say(goal.get_framework_display())}: {goal.code} {goal.title}".strip() if goal else "—",
         ),
         ("Programme", programme.title if programme else "—"),
-        ("Unit · frequency", f"{ind.unit} · {ind.get_frequency_display()}"),
-        ("Direction", ind.get_direction_display()),
+        ("Unit · frequency", f"{ind.unit} · {say(ind.get_frequency_display())}"),
+        ("Direction", say(ind.get_direction_display())),
         ("Formula", ind.formula or "—"),
         ("Definition version", ind.version),
     ]
-    story.append(table(["", ""], facts, widths=[45 * mm, 135 * mm]))
+    story.append(table(["", ""], [(say(k), v) for k, v in facts], widths=[45 * mm, 135 * mm]))
     story += [
         Spacer(1, 6),
         table(
@@ -98,7 +99,7 @@ def indicator_sheet(ind, filters) -> list:
             [
                 [
                     with_year(ind.baseline_value, ind.baseline_year),
-                    f"{num(latest.value)} ({period_label(latest)})" if latest else "No data",
+                    f"{num(latest.value)} ({period_label(latest)})" if latest else say("No data"),
                     with_year(ind.target_value, ind.target_year),
                     pct(progress_pct(ind, latest.value if latest else None)),
                 ]
@@ -110,22 +111,22 @@ def indicator_sheet(ind, filters) -> list:
         points = [(_position(v), float(v.value)) for v in totals]
         years = range(totals[0].period_year, totals[-1].period_year + 1)
         story += [
-            para("Trend", "h3"),
+            para(say("Trend"), "h3"),
             trend_chart(
                 points,
                 {y + 0.5: str(y) for y in years},
                 baseline=None if ind.baseline_value is None else float(ind.baseline_value),
                 target=None if ind.target_value is None else float(ind.target_value),
             ),
-            para("Values over time", "h3"),
+            para(say("Values over time"), "h3"),
             table(
-                ["Period", f"Value ({ind.unit})", "Entered", "Source"],
+                ["Period", f"{say('Value')} ({ind.unit})", "Entered", "Source"],
                 [
                     [
                         period_label(v),
                         num(v.value),
                         v.created_at.date().isoformat(),
-                        v.get_source_display(),
+                        say(v.get_source_display()),
                     ]
                     for v in reversed(totals)
                 ],
@@ -134,7 +135,7 @@ def indicator_sheet(ind, filters) -> list:
             ),
         ]
     else:
-        story.append(para("No values recorded for this period.", "muted"))
+        story.append(para(say("No values recorded for this period."), "muted"))
 
     breakdown = []
     by_dimension = defaultdict(list)
@@ -146,8 +147,8 @@ def indicator_sheet(ind, filters) -> list:
         labels = dict(category_choices(dimension) or [])
         breakdown += [
             [
-                sentence(dimension),
-                labels.get(v.category, v.category),
+                sentence(say(dimension)),
+                say(labels.get(v.category, v.category)),
                 period_label(v),
                 num(v.value),
             ]
@@ -156,9 +157,9 @@ def indicator_sheet(ind, filters) -> list:
         ]
     if breakdown:
         story += [
-            para("Latest breakdowns", "h3"),
+            para(say("Latest breakdowns"), "h3"),
             table(
-                ["Dimension", "Group", "Period", f"Value ({ind.unit})"],
+                ["Dimension", "Group", "Period", f"{say('Value')} ({ind.unit})"],
                 breakdown,
                 widths=[35 * mm, 60 * mm, 35 * mm, 40 * mm],
                 right={3},
@@ -173,14 +174,14 @@ def indicator_sheets_pdf(user, filters, names) -> tuple[bytes, str]:
         from rest_framework.exceptions import ValidationError
 
         raise ValidationError({"detail": f"More than {MAX_SHEETS} indicators; narrow the filters."})
-    title = "Indicator sheets"
+    title = say("Indicator sheets")
     story = [
         para(title, "title"),
         para(sentence(describe(filters, names)), "muted"),
         Spacer(1, 8),
     ]
     if not indicators:
-        story.append(para("No indicators match these filters."))
+        story.append(para(say("No indicators match these filters.")))
     else:
         story.append(
             table(
@@ -242,14 +243,14 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
         ("Responsible ministry", programme.ministry.name),
         ("Sector", programme.ministry.sector.name if programme.ministry.sector else "—"),
         *chain,
-        ("Status", programme.get_status_display()),
+        ("Status", say(programme.get_status_display())),
         ("Target year", programme.target_year or "—"),
         ("Budget ceiling", money(programme.budget_ceiling) if programme.budget_ceiling else "—"),
     ]
     story += [
         para(programme.description, "muted"),
         Spacer(1, 4),
-        table(["", ""], facts, widths=[45 * mm, 135 * mm]),
+        table(["", ""], [(say(k), v) for k, v in facts], widths=[45 * mm, 135 * mm]),
     ]
 
     def year_row(y):
@@ -263,7 +264,7 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
         ]
 
     story += [
-        para("Budget and execution", "h2"),
+        para(say("Budget and execution"), "h2"),
         table(
             ["Fiscal year", "Budget", "Spent", "Execution"],
             [year_row(y) for y in years],
@@ -274,7 +275,7 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
     current = [a for a in lines if a.fiscal_year == year]
     if current:
         story += [
-            para(f"Budget lines {year}", "h3"),
+            para(say("Budget lines {year}", year=year), "h3"),
             table(
                 ["Budget line", "Ministry", "Funding source", "Budget", "Spent"],
                 [
@@ -293,14 +294,12 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
         ]
     story.append(
         para(
-            f"Indicators (data up to {year}"
-            + (f" Q{filters['quarter']}" if "quarter" in filters else "")
-            + ")",
+            say("Indicators (data up to {period})", period=until(sheet_filters)),
             "h2",
         )
     )
     if not indicators:
-        story.append(para("No indicators are linked to this programme.", "muted"))
+        story.append(para(say("No indicators are linked to this programme."), "muted"))
     else:
         rows = []
         for i in indicators:
@@ -310,7 +309,7 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
                     i.code,
                     i.name,
                     with_year(i.baseline_value, i.baseline_year),
-                    f"{num(latest.value)} ({period_label(latest)})" if latest else "No data",
+                    f"{num(latest.value)} ({period_label(latest)})" if latest else say("No data"),
                     with_year(i.target_value, i.target_year),
                     pct(progress_pct(i, latest.value if latest else None)),
                 ]
@@ -328,7 +327,7 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
     for ind in indicators:
         story += [PageBreak(), *indicator_sheet(ind, sheet_filters)]
     return build(
-        f"Programme report — {programme.title}", user, story, f"programme-{programme.pk}.pdf"
+        f"{say('Programme report')} — {programme.title}", user, story, f"programme-{programme.pk}.pdf"
     )
 
 

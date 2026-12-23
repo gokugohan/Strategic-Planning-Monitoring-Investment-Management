@@ -2,6 +2,7 @@ import { IndicatorCell, MissingData } from "@/components/inclusion/PairTable";
 import { ProgressBar } from "@/components/projects/ProjectBits";
 import { difference, type CrossDimension, type CrossIndicator, type Group } from "@/lib/crossCutting";
 import { num } from "@/lib/programmes";
+import { useI18n } from "@/lib/i18n";
 
 /** Highest and lowest municipality per indicator. */
 export function MunicipalityTable({
@@ -11,11 +12,12 @@ export function MunicipalityTable({
   dimension: CrossDimension;
   indicators: CrossIndicator[];
 }) {
+  const { t } = useI18n();
   const shown = indicators.filter((i) => i.breakdowns.municipality);
   const cell = (g: Group) => (
     <>
       {num(g.value)}
-      <div className="text-secondary">{g.label}</div>
+      <div className="text-secondary">{t(g.label)}</div>
     </>
   );
   return (
@@ -25,12 +27,12 @@ export function MunicipalityTable({
           <table className="table table-sm align-middle small mb-0">
             <thead>
               <tr>
-                <th scope="col">Indicator</th>
-                <th scope="col">Period</th>
-                <th scope="col" className="text-end">Lowest</th>
-                <th scope="col" className="text-end">Highest</th>
-                <th scope="col">Difference</th>
-                <th scope="col" className="text-end">Municipalities reported</th>
+                <th scope="col">{t("Indicator")}</th>
+                <th scope="col">{t("Period")}</th>
+                <th scope="col" className="text-end">{t("Lowest")}</th>
+                <th scope="col" className="text-end">{t("Highest")}</th>
+                <th scope="col">{t("Difference")}</th>
+                <th scope="col" className="text-end">{t("Municipalities reported")}</th>
               </tr>
             </thead>
             <tbody>
@@ -43,9 +45,9 @@ export function MunicipalityTable({
                     <td className="text-nowrap">{b.period}</td>
                     <td className="text-end">{cell(sorted[0])}</td>
                     <td className="text-end">{cell(sorted[sorted.length - 1])}</td>
-                    <td className="fw-medium">{b.gap === null ? "—" : difference(b.gap, i.unit)}</td>
+                    <td className="fw-medium">{b.gap === null ? "—" : difference(b.gap, i.unit, t)}</td>
                     <td className="text-end">
-                      {b.groups.length} of {dimension.categories.length}
+                      {t("c.of", { a: b.groups.length, b: dimension.categories.length })}
                     </td>
                   </tr>
                 );
@@ -71,23 +73,24 @@ export function GroupTable({
   category: string;
   indicators: CrossIndicator[];
 }) {
+  const { t } = useI18n();
   const find = (i: CrossIndicator) => i.breakdowns[dimension.code]?.groups.find((g) => g.code === category);
   const shown = indicators.filter(find);
   return (
     <>
       {shown.length === 0 ? (
-        <p className="small text-secondary mb-0">No indicator has data for this group yet.</p>
+        <p className="small text-secondary mb-0">{t("No indicator has data for this group yet.")}</p>
       ) : (
         <div className="table-responsive">
           <table className="table table-sm align-middle small mb-0">
             <thead>
               <tr>
-                <th scope="col">Indicator</th>
-                <th scope="col" className="text-end">This group</th>
-                <th scope="col" className="text-end">National</th>
-                <th scope="col">Difference</th>
-                <th scope="col" className="text-end">National target</th>
-                <th scope="col" style={{ minWidth: 160 }}>Achievement</th>
+                <th scope="col">{t("Indicator")}</th>
+                <th scope="col" className="text-end">{t("This group")}</th>
+                <th scope="col" className="text-end">{t("National")}</th>
+                <th scope="col">{t("Difference")}</th>
+                <th scope="col" className="text-end">{t("National target")}</th>
+                <th scope="col" style={{ minWidth: 160 }}>{t("Achievement")}</th>
               </tr>
             </thead>
             <tbody>
@@ -101,21 +104,21 @@ export function GroupTable({
                       {num(g.value)} ({b.period})
                     </td>
                     <td className="text-end text-nowrap">
-                      {b.total === null ? "No data" : `${num(b.total)} (${b.total_period})`}
+                      {b.total === null ? t("No data") : `${num(b.total)} (${b.total_period})`}
                     </td>
                     <td>
                       {g.gap_to_total === null ? (
-                        <span className="text-secondary">{i.is_rate ? "—" : "Not comparable (not a rate)"}</span>
+                        <span className="text-secondary">{i.is_rate ? "—" : t("Not comparable (not a rate)")}</span>
                       ) : (
                         <>
-                          {difference(g.gap_to_total, i.unit, true)}
+                          {difference(g.gap_to_total, i.unit, t, true)}
                           {g.behind_total !== null && Number(g.gap_to_total) !== 0 && (
                             <div className="text-secondary">
                               <i
                                 className={`bi ${g.behind_total ? "bi-exclamation-triangle" : "bi-check-circle"} me-1`}
                                 aria-hidden="true"
                               />
-                              {g.behind_total ? "Behind the country" : "Ahead of the country"}
+                              {g.behind_total ? t("Behind the country") : t("Ahead of the country")}
                             </div>
                           )}
                         </>
@@ -126,7 +129,7 @@ export function GroupTable({
                         ? "—"
                         : `${num(i.target_value)}${i.target_year ? ` (${i.target_year})` : ""}`}
                     </td>
-                    <td><ProgressBar label="National baseline to target" value={g.achievement} /></td>
+                    <td><ProgressBar label={t("National baseline to target")} value={g.achievement} /></td>
                   </tr>
                 );
               })}

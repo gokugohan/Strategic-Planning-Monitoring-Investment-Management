@@ -22,7 +22,9 @@ from .matrix import (
     ACTIONS,
     CHECKED_RESOURCES,
     CHECKER_ROLES,
+    EDIT_ONLY,
     LOCKED_ROLES,
+    MAKER_ONLY,
     MINISTRY,
     NATIONAL,
     NATIONAL_ONLY,
@@ -42,6 +44,8 @@ def blocked_reason(role: Role, resource: str) -> str:
     """Why this role can never write ``resource`` ("" if it can)."""
     if role.code in CHECKER_ROLES and resource in CHECKED_RESOURCES:
         return "This role reviews or approves these records, so it cannot also write them."
+    if (role.code, resource) in MAKER_ONLY:
+        return "This role enters these records, so it cannot also approve them."
     if resource in NATIONAL_ONLY and not role.national_scope:
         return "Only roles that work across all ministries can manage this."
     return ""
@@ -63,7 +67,7 @@ def describe(rule: Rule | None) -> str:
     return f"{', '.join(ACTION_NAMES[a] for a in rule.actions)} ({where}{own})"
 
 
-class RuleInput(serializers.Serializer):
+class RolePermissionInput(serializers.Serializer):
     actions = serializers.CharField(allow_blank=True, max_length=3)
     scope = serializers.ChoiceField([MINISTRY, NATIONAL])
     own_only = serializers.BooleanField(default=False)
@@ -75,7 +79,7 @@ class RuleInput(serializers.Serializer):
 
 
 class RolePermissionsInput(serializers.Serializer):
-    rules = serializers.DictField(child=RuleInput(), allow_empty=False)
+    rules = serializers.DictField(child=RolePermissionInput(), allow_empty=False)
     reason = serializers.CharField(max_length=500)
 
     def validate_rules(self, rules):
@@ -89,6 +93,8 @@ class RolePermissionsInput(serializers.Serializer):
                 errors[resource] = blocked_reason(role, resource)
             elif rule["scope"] not in allowed_scopes(role, resource):
                 errors[resource] = "This role cannot be given that reach."
+            elif resource in EDIT_ONLY and rule["actions"] != "E":
+                errors[resource] = "Only Edit can be allowed here."
             elif rule["own_only"] and resource not in OWN_ONLY_RESOURCES:
                 errors[resource] = "Limiting to own records is not available here."
         if errors:
@@ -110,6 +116,7 @@ def role_payload(role: Role, overrides: dict) -> dict:
             "default": as_dict(role_rule(role.code, resource, {}), scopes),
             "scopes": scopes,
             "blocked": blocked_reason(role, resource),
+            "edit_only": resource in EDIT_ONLY,
         }
     return {
         "code": role.code,

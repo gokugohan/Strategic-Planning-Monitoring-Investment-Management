@@ -35,8 +35,21 @@ def register_failure(email: str) -> int:
     state["count"] += 1
     if state["count"] >= settings.ACCOUNT_LOCKOUT_MAX_ATTEMPTS:
         state = {"count": 0, "locked_until": time.time() + window}
+        _record_lock(email)
     cache.set(_key(email), state, timeout=window)
     return seconds_locked(email)
+
+
+def _record_lock(email: str) -> None:
+    from apps.common.models import AuditLog
+    from apps.common.signals import record_event
+
+    from .models import User
+
+    user = User.objects.filter(email__iexact=(email or "").strip()).only("pk").first()
+    record_event(
+        AuditLog.Action.LOCKED, "accounts.User", user.pk if user else "", {"email": email}
+    )
 
 
 def clear(email: str) -> None:

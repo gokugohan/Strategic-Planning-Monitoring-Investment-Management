@@ -58,7 +58,9 @@ class StrategicGoalViewSet(ScopedModelViewSet):
             ),
         )
         if self.action == "list":
-            qs = qs.annotate(outcome_total=Count("outcomes", filter=Q(outcomes__is_deleted=False)))
+            count = Count("outcomes", filter=Q(outcomes__is_deleted=False))
+            # Counting drops the usual order, and pages need one.
+            qs = qs.annotate(outcome_total=count).order_by(*StrategicGoal._meta.ordering, "pk")
         return qs
 
     def perform_create(self, serializer):

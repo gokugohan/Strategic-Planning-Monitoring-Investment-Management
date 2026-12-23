@@ -16,7 +16,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from apps.datacollection.models import IndicatorValue, ReportingPeriod
+from apps.datacollection.models import IndicatorValue, ReportingPeriod, ReviewStatus
 from apps.indicators.constants import DISAGGREGATION_DIMENSIONS
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
@@ -63,13 +63,15 @@ def published_indicators():
 
 
 def published_values(indicators):
-    """Values of the published indicators, less those of open periods."""
+    """Approved values of the published indicators, less those of open periods."""
     open_periods = Q()
     for year, quarter in ReportingPeriod.objects.filter(is_locked=False).values_list(
         "year", "quarter"
     ):
         open_periods |= Q(period_year=year, period_quarter=quarter)
-    values = IndicatorValue.objects.filter(indicator__in=indicators).select_related("indicator")
+    values = IndicatorValue.objects.filter(
+        indicator__in=indicators, status=ReviewStatus.APPROVED
+    ).select_related("indicator")
     if open_periods:
         values = values.exclude(open_periods)
     return values.order_by(
@@ -315,7 +317,7 @@ def dashboard(request):
     )
 
 
-@extend_schema(responses={200: dict})
+@extend_schema(operation_id="open_data_indicator", responses={200: dict})
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def indicator_detail(request, code):

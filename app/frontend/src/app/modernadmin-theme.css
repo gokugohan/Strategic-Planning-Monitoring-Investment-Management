@@ -1,21 +1,32 @@
 /* Premium ModernAdmin-inspired theme with Timor-Leste accents */
-:root {
+/* One accent colour (slate) for buttons, selection and progress, one blue for
+   links and charts, and soft status colours. Text colours reach a contrast of
+   4.5:1 on the backgrounds they are used on (WCAG 2.1 AA). */
+:root, [data-bs-theme="light"] {
   --spimis-sidebar-bg: #1e293b;
   --spimis-sidebar-fg: #f8fafc;
   --spimis-sidebar-hover: #334155;
   --spimis-sidebar-active: #0f172a;
-  
-  --spimis-primary: #475569;      /* Neutral Slate 600 */
-  --spimis-warning: #f59e0b;
-  --spimis-dark: #1e293b;
-  
-  --spimis-accent: var(--spimis-primary);
+
+  --spimis-primary: #475569;      /* slate 600 */
+  --spimis-accent: #475569;       /* text and borders */
+  --spimis-accent-bg: #475569;    /* behind white text */
   --spimis-accent-hover: #334155;
-  
+
   --spimis-body-bg: #f3f4f6;
   --spimis-card-bg: #ffffff;
+  --spimis-soft-bg: #f8fafc;
   --spimis-text-main: #334155;
-  --spimis-text-muted: #94a3b8;
+  --spimis-text-strong: #1e293b;
+  --spimis-text-muted: #566579;
+  --spimis-line: rgba(15, 23, 42, 0.1);
+
+  --bs-primary: var(--spimis-accent);
+  --bs-primary-rgb: 71, 85, 105;
+  --bs-link-color: #1d5fa8;
+  --bs-link-color-rgb: 29, 95, 168;
+  --bs-link-hover-color: #154a85;
+  --bs-link-hover-color-rgb: 21, 74, 133;
 }
 
 [data-bs-theme="dark"] {
@@ -23,13 +34,26 @@
   --spimis-sidebar-fg: #f3f4f6;
   --spimis-sidebar-hover: #1f2937;
   --spimis-sidebar-active: #374151;
-  
+
+  --spimis-primary: #a9b8cc;
+  --spimis-accent: #a9b8cc;
+  --spimis-accent-bg: #56657a;
+  --spimis-accent-hover: #65758b;
+
   --spimis-body-bg: #0f172a;
   --spimis-card-bg: #1e293b;
+  --spimis-soft-bg: #273449;
   --spimis-text-main: #f1f5f9;
-  --spimis-text-muted: #94a3b8;
-  
-  --spimis-primary: #94a3b8;      /* Neutral Slate 400 for dark mode */
+  --spimis-text-strong: #f8fafc;
+  --spimis-text-muted: #a3b1c6;
+  --spimis-line: rgba(255, 255, 255, 0.12);
+
+  --bs-primary: var(--spimis-accent);
+  --bs-primary-rgb: 169, 184, 204;
+  --bs-link-color: #7db4f0;
+  --bs-link-color-rgb: 125, 180, 240;
+  --bs-link-hover-color: #a5cbf6;
+  --bs-link-hover-color-rgb: 165, 203, 246;
 }
 
 body {
@@ -46,24 +70,86 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
   letter-spacing: -0.01em;
 }
 
-.text-secondary { color: #899bbd !important; }
-.bg-primary { background-color: var(--spimis-accent) !important; }
+.text-secondary, .text-muted, .form-text { color: var(--spimis-text-muted) !important; }
+.text-dark { color: var(--spimis-text-strong) !important; }
 .text-primary { color: var(--spimis-accent) !important; }
-.btn-primary { 
-  background-color: var(--spimis-accent); 
+.bg-primary { background-color: var(--spimis-accent-bg) !important; }
+.btn-primary {
+  --bs-btn-bg: var(--spimis-accent-bg);
+  --bs-btn-border-color: var(--spimis-accent-bg);
+  --bs-btn-hover-bg: var(--spimis-accent-hover);
+  --bs-btn-hover-border-color: var(--spimis-accent-hover);
+  --bs-btn-active-bg: var(--spimis-accent-hover);
+  --bs-btn-active-border-color: var(--spimis-accent-hover);
+  --bs-btn-disabled-bg: var(--spimis-accent-bg);
+  --bs-btn-disabled-border-color: var(--spimis-accent-bg);
+}
+.btn-outline-primary, .btn-outline-secondary {
+  --bs-btn-color: var(--spimis-accent);
+  --bs-btn-border-color: var(--spimis-accent);
+  --bs-btn-hover-bg: var(--spimis-accent-bg);
+  --bs-btn-hover-border-color: var(--spimis-accent-bg);
+  --bs-btn-active-bg: var(--spimis-accent-bg);
+  --bs-btn-active-border-color: var(--spimis-accent-bg);
+  --bs-btn-disabled-color: var(--spimis-text-muted);
+  --bs-btn-disabled-border-color: var(--spimis-text-muted);
+}
+.progress { --bs-progress-bar-bg: var(--viz-series-1); }
+.list-group {
+  --bs-list-group-active-bg: var(--spimis-accent-bg);
+  --bs-list-group-active-border-color: var(--spimis-accent-bg);
+}
+.nav-pills { --bs-nav-pills-link-active-bg: var(--spimis-accent-bg); }
+.form-check-input:checked {
+  background-color: var(--spimis-accent-bg);
+  border-color: var(--spimis-accent-bg);
+}
+.form-control:focus, .form-select:focus, .form-check-input:focus {
   border-color: var(--spimis-accent);
+  box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.35);
 }
-.btn-primary:hover {
-  background-color: var(--spimis-accent-hover);
-  border-color: var(--spimis-accent-hover);
+/* The keyboard position is always visible. */
+:is(a, button, [tabindex], summary):focus-visible {
+  outline: 2px solid var(--bs-link-color);
+  outline-offset: 2px;
 }
-.btn-outline-primary {
-  color: var(--spimis-accent);
-  border-color: var(--spimis-accent);
+.app-sidebar a:focus-visible { outline-color: #fff; outline-offset: -2px; }
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 2000;
+  padding: 0.5rem 1rem;
+  background: var(--spimis-card-bg);
+  border-radius: 0 0 0.25rem 0.25rem;
 }
-.btn-outline-primary:hover {
-  background-color: var(--spimis-accent);
-  color: #fff;
+.skip-link:focus { top: 0; }
+
+/* Light helper classes of Bootstrap follow the dark theme too. */
+[data-bs-theme="dark"] .bg-white,
+[data-bs-theme="dark"] .card-header.bg-white,
+[data-bs-theme="dark"] .bg-white.bg-opacity-50 { background-color: var(--spimis-card-bg) !important; }
+[data-bs-theme="dark"] :is(.bg-light, .table-light, .alert-light) {
+  --bs-table-bg: var(--spimis-soft-bg);
+  --bs-table-color: var(--spimis-text-main);
+  background-color: var(--spimis-soft-bg) !important;
+  color: var(--spimis-text-main);
+}
+[data-bs-theme="dark"] .badge:is(.bg-white, .bg-light) { color: var(--spimis-text-main) !important; }
+
+/* Status labels: soft colours, readable text, the same everywhere. */
+.badge.bg-success { background-color: #d9f2e5 !important; color: #14593a !important; }
+.badge.bg-info { background-color: #dbeafe !important; color: #1e4a85 !important; }
+.badge.bg-warning { background-color: #fdeecb !important; color: #7a4a06 !important; }
+.badge.bg-danger { background-color: #fbdcdc !important; color: #8e1b1b !important; }
+.badge.bg-secondary { background-color: #e3e8ef !important; color: #3a475a !important; }
+.app-navbar .badge.bg-danger { background-color: #b91c1c !important; color: #fff !important; }
+[data-bs-theme="dark"] {
+  .badge.bg-success { background-color: #143f2c !important; color: #a9e5c6 !important; }
+  .badge.bg-info { background-color: #1a3557 !important; color: #b6d5fb !important; }
+  .badge.bg-warning { background-color: #493209 !important; color: #fbd78c !important; }
+  .badge.bg-danger { background-color: #521c1c !important; color: #fbbcbc !important; }
+  .badge.bg-secondary { background-color: #334155 !important; color: #dbe3ee !important; }
 }
 
 /* Card Styling mimicking ModernAdmin */
@@ -143,7 +229,7 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 .brand-institution {
   font-size: 0.75rem;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.75);
   line-height: 1.3;
   white-space: normal;
   word-break: break-word;
@@ -157,7 +243,7 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
   flex: 1;
 }
 .nav-header {
-  color: #899bbd;
+  color: #a3b1c6;
   text-transform: uppercase;
   font-size: 0.75rem;
   font-weight: 700;
@@ -192,7 +278,7 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
   width: 1.25rem;
   text-align: center;
   font-size: 1.1rem;
-  color: #899bbd;
+  color: #a3b1c6;
   transition: color 0.2s ease;
 }
 
@@ -278,7 +364,7 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 }
 .breadcrumb-item a { color: var(--spimis-text-muted); transition: color 0.2s; }
 .breadcrumb-item a:hover { color: var(--spimis-accent); }
-.breadcrumb-item.active { color: var(--spimis-dark); }
+.breadcrumb-item.active { color: var(--spimis-text-strong); }
 
 .app-footer {
   background: transparent;
@@ -304,61 +390,31 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 
 /* ---- Small-box stat cards (Modernized) ---- */
 .small-box {
-  border-radius: 1rem;
-  color: #fff;
+  height: 100%;
+  border-radius: 5px;
   position: relative;
   overflow: hidden;
-  padding: 1.5rem;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-  min-height: 120px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 1.25rem 1.5rem;
+  background: var(--spimis-card-bg);
+  color: var(--spimis-text-main);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.08);
 }
-.small-box:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-}
-.small-box.bg-primary { background: linear-gradient(135deg, #475569 0%, #334155 100%); }
-.small-box.bg-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
-.small-box.bg-warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: var(--spimis-dark); }
-.small-box.bg-warning .sb-foot { color: rgba(0,0,0,0.7); }
-.small-box.bg-warning .sb-foot:hover { color: #000; }
-.small-box.bg-info { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
-
-.small-box .sb-value {
-  font-size: 2.5rem;
-  font-weight: 700;
-  line-height: 1;
-  margin-bottom: 0.5rem;
-}
-.small-box .sb-label {
-  opacity: 0.9;
-  font-weight: 500;
-  font-size: 1rem;
-}
+.small-box .sb-value { font-size: 2.25rem; font-weight: 700; line-height: 1.1; }
+.small-box .sb-label { color: var(--spimis-text-muted); font-weight: 500; }
 .small-box .sb-icon {
   position: absolute;
-  right: 1rem;
+  right: 1.25rem;
   top: 1rem;
-  font-size: 4rem;
-  opacity: 0.15;
-  transition: transform 0.3s ease;
+  font-size: 1.75rem;
+  color: var(--spimis-text-muted);
 }
-.small-box:hover .sb-icon { transform: scale(1.1) rotate(-5deg); }
 .small-box .sb-foot {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: 0.75rem;
   font-size: 0.875rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.8);
-  text-decoration: none;
-  background: rgba(0,0,0,0.1);
-  padding: 0.25rem 0.75rem;
-  border-radius: 2rem;
-  transition: background 0.2s;
 }
-.small-box .sb-foot:hover { background: rgba(0,0,0,0.2); color: #fff; }
 
 @media (max-width: 991px) {
   .app-sidebar,
@@ -401,7 +457,7 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 }
 .table > :not(caption) > * > * {
   border-bottom-color: rgba(0, 0, 0, 0.05);
-  padding: 1rem 1.5rem;
+  padding: 0.75rem 1rem;
   background-color: transparent !important;
   color: var(--spimis-text-main);
 }
@@ -443,7 +499,7 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 /* ---- Status Badges (Pills) ---- */
 .badge-soft-success {
   background-color: rgba(16, 185, 129, 0.15);
-  color: #059669;
+  color: #065f46;
   font-weight: 600;
   padding: 0.35em 0.75em;
 }
@@ -512,18 +568,18 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
   font-size: 0.85rem;
 }
 .pagination .page-link:hover {
-  background: var(--spimis-primary);
+  background: var(--spimis-accent-bg);
   color: #fff;
-  border-color: var(--spimis-primary);
+  border-color: var(--spimis-accent-bg);
 }
 .pagination .page-item.active .page-link {
-  background: var(--spimis-primary);
-  border-color: var(--spimis-primary);
+  background: var(--spimis-accent-bg);
+  border-color: var(--spimis-accent-bg);
   color: #fff;
   font-weight: 600;
 }
 .pagination .page-item.disabled .page-link {
-  opacity: 0.4;
+  opacity: 0.6;
   pointer-events: none;
 }
 [data-bs-theme="dark"] .pagination .page-link {
@@ -542,3 +598,32 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 /* Chart series colour, chosen per theme for contrast. */
 :root { --viz-series-1: #257de0; --viz-series-2: #f47230; }
 [data-bs-theme="dark"] { --viz-series-1: #338ced; --viz-series-2: #e76624; }
+
+/* Plain label, and the list of changed fields in the audit log */
+.badge-soft-secondary {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+}
+.audit-changes > div {
+  display: flex;
+  gap: 0.5rem;
+}
+.audit-changes dt {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.audit-changes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Coloured text and outlines that stay readable on the dark cards */
+[data-bs-theme="dark"] {
+  .text-danger { color: #f8a5a5 !important; }
+  .text-success { color: #86d6ab !important; }
+  .text-bg-primary { color: #0f172a !important; }
+  .btn-outline-danger { --bs-btn-color: #f8a5a5; --bs-btn-border-color: #b45454; }
+}
+
+/* Hidden labels inside a wide table must scroll with it, not widen the page */
+.table-responsive { position: relative; }

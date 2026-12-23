@@ -1,12 +1,17 @@
+import uuid
+
+from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import api_view, parser_classes, permission_classes
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.common.history import HistoryMixin, change_reason
+from apps.common.uploads import check_upload
 from apps.indicators.models import Indicator
 from apps.indicators.progress import latest_total, period_label, progress_pct
 from apps.rbac.matrix import CREATE, DELETE, EDIT
@@ -17,19 +22,20 @@ from apps.rbac.permissions import (
     scope_queryset_to_user,
 )
 
-from .collection import build_template_xlsx, parse_upload, to_int
+from .collection import TooManyRows, build_template_xlsx, parse_upload, to_int
 from .cross_cutting import cross_cutting_dashboard
-from .models import IndicatorValue
+from .models import IndicatorValue, ReviewStatus
 from .periods import assert_period_open
+from .review import ValueReviewMixin
 from .serializers import IndicatorValueSerializer
 
 
-class IndicatorValueViewSet(HistoryMixin, ScopedModelViewSet):
+class IndicatorValueViewSet(ValueReviewMixin, HistoryMixin, ScopedModelViewSet):
     ministry_scope_field = "indicator__ministry"
     matrix_resource = "indicator_value"
     queryset = IndicatorValue.objects.select_related("indicator", "indicator__ministry").all()
     serializer_class = IndicatorValueSerializer
-    filterset_fields = ["indicator", "period_year", "period_quarter", "dimension"]
+    filterset_fields = ["indicator", "period_year", "period_quarter", "dimension", "status"]
     ordering_fields = ["period_year", "period_quarter"]
 
     def perform_create(self, serializer):
@@ -48,7 +54,7 @@ class IndicatorValueViewSet(HistoryMixin, ScopedModelViewSet):
         serializer.instance._change_reason = change_reason(
             self.request, required=True, message="Say why this recorded value is being changed."
         )
-        self.scoped_save(serializer)
+        self.scoped_save(serializer, submitted_by=self.request.user)
 
     def _assert_open(self, action, value):
         assert_period_open(
@@ -75,7 +81,8 @@ def me_progress(request):
 
     rows = []
     for ind in indicators:
-        latest = latest_total(ind, ind.values.all())
+        values = ind.values.all()
+        latest = latest_total(ind, values)
         rows.append(
             {
                 "id": ind.id,
@@ -91,6 +98,8 @@ def me_progress(request):
                 "latest_period": period_label(latest) if latest else None,
                 "progress_pct": progress_pct(ind, latest.value if latest else None),
                 "disaggregations": ind.disaggregations or [],
+                "in_review": sum(v.status == ReviewStatus.PENDING for v in values),
+                "returned": sum(v.status == ReviewStatus.RETURNED for v in values),
             }
         )
     rows.sort(key=lambda r: r["code"])
@@ -118,8 +127,28 @@ def _ingest(record_data, user, source, client_uuid=None):
         )
     except PermissionDenied as exc:
         return {"status": "error", "errors": {"indicator": [str(exc.detail)]}}
-    obj = serializer.save(recorded_by=user, source=source, client_uuid=client_uuid)
+    try:
+        with transaction.atomic():
+            obj = serializer.save(recorded_by=user, source=source, client_uuid=client_uuid)
+    except IntegrityError:  # sent twice at the same moment
+        if client_uuid and _already_received(client_uuid):
+            return {"status": "duplicate"}
+        return {
+            "status": "error",
+            "errors": {"non_field_errors": ["A value already exists for this period."]},
+        }
     return {"status": "created", "id": obj.id}
+
+
+def _already_received(client_uuid) -> bool:
+    return IndicatorValue.all_objects.filter(client_uuid=client_uuid).exists()
+
+
+def _uuid(raw):
+    try:
+        return uuid.UUID(str(raw))
+    except ValueError:
+        return None
 
 
 _RECORD_FIELDS = ["indicator", "period_year", "period_quarter", "dimension", "category", "value"]
@@ -131,15 +160,25 @@ _RECORD_FIELDS = ["indicator", "period_year", "period_quarter", "dimension", "ca
 def sync(request):
     """Idempotent batch upsert for offline-collected values. Each record may carry
     a ``client_uuid``; re-syncing the same uuid is a no-op ('duplicate')."""
-    records = request.data.get("records")
-    if not isinstance(records, list):
-        return Response({"detail": "'records' must be a list."}, status=400)
+    data = request.data
+    records = data.get("records") if isinstance(data, dict) else None
+    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+        return Response({"detail": "'records' must be a list of records."}, status=400)
+    if len(records) > settings.SYNC_MAX_RECORDS:
+        return Response(
+            {"detail": f"Send at most {settings.SYNC_MAX_RECORDS} records at a time."}, status=400
+        )
 
     results = []
     counts = {"created": 0, "duplicate": 0, "error": 0}
     for record in records:
         cuid = record.get("client_uuid")
-        if cuid and IndicatorValue.objects.filter(client_uuid=cuid).exists():
+        if cuid and _uuid(cuid) is None:
+            errors = {"client_uuid": ["Not a valid identifier."]}
+            results.append({"client_uuid": cuid, "status": "error", "errors": errors})
+            counts["error"] += 1
+            continue
+        if cuid and _already_received(cuid):
             results.append({"client_uuid": cuid, "status": "duplicate"})
             counts["duplicate"] += 1
             continue
@@ -163,7 +202,16 @@ def import_values(request):
     if not upload:
         return Response({"detail": "A 'file' is required."}, status=400)
     try:
+        check_upload(upload, {"xlsx", "csv"}, settings.IMPORT_MAX_UPLOAD_MB)
+    except ValidationError as exc:
+        return Response({"detail": exc.detail[0]}, status=400)
+    try:
         rows = parse_upload(upload)
+    except TooManyRows:
+        return Response(
+            {"detail": f"The file has more than {settings.IMPORT_MAX_ROWS} rows. Split it."},
+            status=400,
+        )
     except Exception:
         return Response({"detail": "Could not parse the file."}, status=400)
 

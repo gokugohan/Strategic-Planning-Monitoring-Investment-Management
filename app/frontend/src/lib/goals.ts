@@ -89,7 +89,7 @@ export const PLAN_STATUS: Record<string, { icon: string; color: string }> = {
 
 export function day(iso: string | null | undefined) {
   if (!iso) return "—";
-  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("en-GB");
 }
 
 export function todayIso() {

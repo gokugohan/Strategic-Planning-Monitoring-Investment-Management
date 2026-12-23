@@ -31,6 +31,7 @@ class UserSerializer(serializers.ModelSerializer):
             "is_superuser",
             "mfa_enabled",
             "mfa_required",
+            "must_change_password",
             "permissions",
         ]
         read_only_fields = [
@@ -45,16 +46,17 @@ class UserSerializer(serializers.ModelSerializer):
             "is_superuser",
             "mfa_enabled",
             "mfa_required",
+            "must_change_password",
             "permissions",
         ]
 
-    def get_permissions(self, obj):
+    def get_permissions(self, obj) -> dict:
         return permissions_for(obj)
 
-    def get_mfa_required(self, obj):
+    def get_mfa_required(self, obj) -> bool:
         return mfa_required_for(obj)
 
-    def get_role_codes(self, obj):
+    def get_role_codes(self, obj) -> list[str]:
         return sorted(obj.role_codes)
 
 

@@ -23,6 +23,7 @@ export function DataTableHeader({
       <div className="d-flex align-items-center mb-2 mb-md-0">
         <span className="me-2 text-secondary small">{t("table.show")}</span>
         <select
+          aria-label={`${t("table.show")} ${t("table.entries")}`}
           className="form-select form-select-sm d-inline-block w-auto"
           value={pageSize}
           onChange={(e) =>
@@ -46,6 +47,7 @@ export function DataTableHeader({
           <span className="me-2 text-secondary small">{t("table.search")}</span>
           <input
             type="search"
+            aria-label={t("table.search").replace(/:$/, "")}
             className="form-control form-control-sm"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}

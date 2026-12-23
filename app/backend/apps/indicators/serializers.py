@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.common.fields import TARGET_YEAR
+
 from .constants import VALID_DIMENSION_CODES
 from .models import Indicator
 
@@ -47,7 +49,11 @@ class IndicatorSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "version", "created_at", "updated_at"]
-        extra_kwargs = {"ministry": {"required": False}}
+        extra_kwargs = {
+            "ministry": {"required": False},
+            "baseline_year": TARGET_YEAR,
+            "target_year": TARGET_YEAR,
+        }
 
     def validate_is_public(self, value):
         """Publishing is a national decision: a ministry user cannot put its

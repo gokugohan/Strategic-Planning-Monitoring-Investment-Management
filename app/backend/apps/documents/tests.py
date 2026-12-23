@@ -45,11 +45,11 @@ def test_add_version_increments(api_client, planner_user, ministries):
 @pytest.mark.django_db
 def test_download_returns_file_content(api_client, planner_user, ministries):
     api_client.force_authenticate(planner_user)
-    doc_id = _upload(api_client, ministries["mpie"].id, content=b"hello-bytes").data["id"]
+    doc_id = _upload(api_client, ministries["mpie"].id, content=b"%PDF-1.4 hello").data["id"]
     resp = api_client.get(f"/api/documents/{doc_id}/download/")
     assert resp.status_code == 200
     body = b"".join(resp.streaming_content)
-    assert body == b"hello-bytes"
+    assert body == b"%PDF-1.4 hello"
 
 
 @pytest.mark.django_db

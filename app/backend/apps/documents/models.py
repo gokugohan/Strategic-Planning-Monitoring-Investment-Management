@@ -3,8 +3,8 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
+from apps.common.managers import AllObjectsManager, SoftDeleteManager
 from apps.common.models import SoftDeleteModel
-from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 def document_version_path(instance, filename):
@@ -57,7 +57,8 @@ class Document(SoftDeleteModel):
 
     @property
     def latest_version(self):
-        return self.versions.order_by("-version").first()
+        # From the prefetched versions in lists, without a query per document.
+        return max(self.versions.all(), key=lambda v: v.version, default=None)
 
 
 class DocumentVersion(SoftDeleteModel):

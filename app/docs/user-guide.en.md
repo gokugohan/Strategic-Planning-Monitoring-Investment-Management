@@ -1,0 +1,74 @@
+# SPIMIS user guide
+
+Also in [Português](user-guide.pt.md) and [Tetun](user-guide.tet.md).
+
+## Signing in
+
+1. Open the address you were given and enter your e-mail address and password.
+2. At the first sign-in, choose your own password: at least 12 characters. A short
+   sentence is easy to remember.
+3. If asked, enter the code from the authenticator app on your phone. Keep the
+   recovery codes in a safe place: each works once if you lose the phone.
+
+After five wrong passwords the account is locked for 15 minutes. If you forgot the
+password, contact your administrator. Sign out on shared computers.
+
+Choose English, Portuguese or Tetum at the top of the page. Notifications, e-mails
+and exported reports follow this language.
+
+## Finding your way
+
+The menu follows the work: planning, approval, budget, implementation, monitoring,
+evaluation. You see the data of your ministry; national roles see all. The dashboard
+lists under **Needs action** what is waiting for you.
+
+## Project proposals
+
+1. **Project proposals → New proposal.** Fill in the form; the proposal is a draft.
+2. Add the location on the map and the documents.
+3. **Submit** it. From now on it is locked.
+4. Reviewers and approvers check it. You are told of each step.
+5. If a revision is requested, read the comment, correct the proposal and submit it
+   again.
+
+You cannot review or approve your own proposal.
+
+## Budget
+
+**Budget → New allocation**: choose the ministry, the approved proposal, the funding
+source and the amount. The total cannot exceed the ministry's ceiling. Use **Record
+expense** on an allocation for each payment; it cannot exceed what remains.
+
+## Projects
+
+Approved proposals appear under **Projects**. Enter dates and milestones, then report
+progress with a percentage, a summary and any problems.
+
+## Entering indicator values
+
+**M&E → Record value**, for one value. The value first waits for review and then
+counts in dashboards and reports. If it is returned, you receive the reason: open the
+indicator, choose **Correct**, and say why you change it.
+
+**Without a connection.** Open **Collect (offline)** once while connected. After that it works
+without a connection for 7 days: records stay on the device until you press **Send
+now**. Do not clear the browser's data before that.
+
+**Many values.** On the same page, download the template, fill it in and upload it.
+Rows with an error are listed with the reason.
+
+## Reviewing values
+
+**Data review** lists what others entered, next to the last approved value. Select the
+rows, then **Approve**, or write a comment and choose **Return for correction**.
+
+## Reports
+
+**Reports**: choose the report and the filters, then CSV or Excel for calculation, or
+PDF for printing. **Indicator sheets** gives one page per indicator. Dashboards can be
+downloaded as a picture or PDF.
+
+## Help
+
+Contact your administrator. If an error appears, note the time, the page and the
+request number if one is shown.

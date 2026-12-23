@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.common.fields import ZERO_OR_MORE
 from apps.rbac.matrix import EDIT, MINISTRY, write_rule
 from apps.workflow.engine import role_transitions, submitted_instance_ids, with_author
 
@@ -57,17 +58,21 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
-        extra_kwargs = {"ministry": {"required": False}}
+        extra_kwargs = {
+            "ministry": {"required": False},
+            "estimated_cost": ZERO_OR_MORE,
+            "priority_score": {"max_value": 100},
+        }
 
-    def get_current_state_code(self, obj):
+    def get_current_state_code(self, obj) -> str | None:
         inst = obj.instance
         return inst.current_state.code if inst else None
 
-    def get_current_state_name(self, obj):
+    def get_current_state_name(self, obj) -> str | None:
         inst = obj.instance
         return inst.current_state.name if inst else None
 
-    def get_is_approved(self, obj):
+    def get_is_approved(self, obj) -> bool:
         inst = obj.instance
         return bool(inst and inst.current_state.is_approved)
 
@@ -94,7 +99,7 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
                 return allowed, False
         return [t for t in allowed if t.maker_allowed], True
 
-    def get_available_transitions(self, obj):
+    def get_available_transitions(self, obj) -> list[dict]:
         return [
             {
                 "code": t.code,

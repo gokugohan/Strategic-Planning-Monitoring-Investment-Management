@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 type Backup = {
   id: number;
@@ -52,11 +53,12 @@ function stateOf(b: Backup): { kind: keyof typeof STATE; label: string } {
 }
 
 function Status({ kind, label }: { kind: keyof typeof STATE; label: string }) {
+  const { t } = useI18n();
   const s = STATE[kind];
   return (
     <span className="text-nowrap">
       <i className={`bi ${s.icon} me-1`} style={{ color: s.color }} aria-hidden="true" />
-      {label}
+      {t(label)}
     </span>
   );
 }
@@ -69,16 +71,11 @@ function size(bytes: number) {
 }
 
 const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
+  iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "—";
 
-function ago(iso: string) {
-  const hours = (Date.now() - new Date(iso).getTime()) / 3_600_000;
-  if (hours < 1) return "less than an hour ago";
-  if (hours < 48) return `${Math.round(hours)} hours ago`;
-  return `${Math.round(hours / 24)} days ago`;
-}
 
 export default function BackupsPage() {
+  const { t } = useI18n();
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -90,7 +87,7 @@ export default function BackupsPage() {
       setData(await apiFetch<Overview>("/api/admin/backups/"));
       setError("");
     } catch {
-      setError("Could not load backups. Only system administrators can see this page.");
+      setError(t("Could not load backups. Only system administrators can see this page."));
     }
   }, []);
 
@@ -116,7 +113,7 @@ export default function BackupsPage() {
       await load();
       setTimeout(load, 1500);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The request failed.");
+      setError(e instanceof Error ? e.message : t("The request failed."));
     } finally {
       setBusy(false);
     }
@@ -130,19 +127,19 @@ export default function BackupsPage() {
     <div>
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
         <div>
-          <h1 className="h3 fw-semibold mb-1">Backups</h1>
+          <h1 className="h3 fw-semibold mb-1">{t("Backups")}</h1>
           <p className="text-body-secondary mb-0 small">
-            Database and documents, backed up automatically and checked after every run.
+            {t("Database and documents, backed up automatically and checked after every run.")}
           </p>
         </div>
         <button
           type="button"
           className="btn btn-primary"
           disabled={busy || !!health?.running}
-          onClick={() => post("/api/admin/backups/run/", "Backup started. This page updates when it finishes.")}
+          onClick={() => post("/api/admin/backups/run/", t("Backup started. This page updates when it finishes."))}
         >
           <i className="bi bi-cloud-arrow-up me-2" aria-hidden="true" />
-          {health?.running ? "Backup running…" : "Back up now"}
+          {health?.running ? t("Backup running…") : t("Back up now")}
         </button>
       </div>
 
@@ -154,19 +151,19 @@ export default function BackupsPage() {
           <div className="col-md-4">
             <div className="card h-100">
               <div className="card-body">
-                <div className="small text-body-secondary mb-1">Protection</div>
+                <div className="small text-body-secondary mb-1">{t("Protection")}</div>
                 <div className="h5 mb-1">
                   {health.ok ? (
-                    <Status kind="good" label="Up to date" />
+                    <Status kind="good" label={t("Up to date")} />
                   ) : (
-                    <Status kind="critical" label="Needs attention" />
+                    <Status kind="critical" label={t("Needs attention")} />
                   )}
                 </div>
                 <div className="small text-body-secondary">
                   {health.last_good_at
-                    ? `Last verified backup ${ago(health.last_good_at)}.`
-                    : "No verified backup yet."}
-                  {!health.ok && ` Expected at least every ${health.max_age_hours} hours.`}
+                    ? t("Last verified backup: {time}.", { time: when(health.last_good_at) })
+                    : t("No verified backup yet.")}
+                  {!health.ok && " " + t("Expected at least every {max_age_hours} hours.", { max_age_hours: health.max_age_hours })}
                 </div>
               </div>
             </div>
@@ -174,12 +171,12 @@ export default function BackupsPage() {
           <div className="col-md-4">
             <div className="card h-100">
               <div className="card-body">
-                <div className="small text-body-secondary mb-1">Latest backup</div>
+                <div className="small text-body-secondary mb-1">{t("Latest backup")}</div>
                 <div className="h5 mb-1">{latest ? <Status {...stateOf(latest)} /> : "—"}</div>
                 <div className="small text-body-secondary">
                   {latest
-                    ? `${when(latest.started_at)} · database ${size(latest.database_bytes)} · ${latest.document_count} documents`
-                    : "None yet."}
+                    ? `${when(latest.started_at)} · ${size(latest.database_bytes)} · ${t("{n} documents", { n: latest.document_count })}`
+                    : t("None yet.")}
                 </div>
               </div>
             </div>
@@ -187,11 +184,10 @@ export default function BackupsPage() {
           <div className="col-md-4">
             <div className="card h-100">
               <div className="card-body">
-                <div className="small text-body-secondary mb-1">Backup storage</div>
-                <div className="h5 mb-1">{health.disk ? `${size(health.disk.free_bytes)} free` : "Unavailable"}</div>
+                <div className="small text-body-secondary mb-1">{t("Backup storage")}</div>
+                <div className="h5 mb-1">{health.disk ? t("{size} free of {total}", { size: size(health.disk.free_bytes), total: size(health.disk.total_bytes) }) : t("Unavailable")}</div>
                 <div className="small text-body-secondary">
-                  {health.disk ? `of ${size(health.disk.total_bytes)} · ` : ""}
-                  <code className="small text-body">{data.policy.location}</code>
+                  <span className="text-break">{data.policy.location}</span>
                 </div>
               </div>
             </div>
@@ -201,7 +197,7 @@ export default function BackupsPage() {
 
       <div className="card mb-4">
         <div className="card-header bg-transparent d-flex flex-wrap align-items-center justify-content-between gap-2">
-          <h2 className="h6 mb-0">History</h2>
+          <h2 className="h6 mb-0">{t("History")}</h2>
           <div className="form-check form-switch mb-0 small">
             <input
               id="show-expired"
@@ -211,7 +207,7 @@ export default function BackupsPage() {
               onChange={(e) => setShowExpired(e.target.checked)}
             />
             <label className="form-check-label" htmlFor="show-expired">
-              Show expired
+              {t("Show expired")}
             </label>
           </div>
         </div>
@@ -219,11 +215,11 @@ export default function BackupsPage() {
           <table className="table align-middle mb-0">
             <thead>
               <tr>
-                <th>Backup</th>
-                <th>Status</th>
-                <th className="text-end">Database</th>
-                <th className="text-end">Documents</th>
-                <th>Check</th>
+                <th>{t("Backup")}</th>
+                <th>{t("Status")}</th>
+                <th className="text-end">{t("Database")}</th>
+                <th className="text-end">{t("Documents")}</th>
+                <th>{t("Check")}</th>
                 <th />
               </tr>
             </thead>
@@ -231,13 +227,13 @@ export default function BackupsPage() {
               {!data ? (
                 <tr>
                   <td colSpan={6} className="text-center py-4">
-                    <div className="spinner-border spinner-border-sm" role="status" aria-label="Loading" />
+                    <div className="spinner-border spinner-border-sm" role="status" aria-label={t("Loading")} />
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center text-body-secondary py-4">
-                    No backups yet. The first one runs tonight, or use “Back up now”.
+                    {t("No backups yet. The first one runs tonight, or use “Back up now”.")}
                   </td>
                 </tr>
               ) : (
@@ -247,7 +243,7 @@ export default function BackupsPage() {
                       <div className="fw-medium">{when(b.started_at)}</div>
                       <div className="small text-body-secondary">
                         <span className="font-monospace">{b.name}</span> ·{" "}
-                        {b.trigger === "manual" ? `manual${b.requested_by_name ? `, ${b.requested_by_name}` : ""}` : "scheduled"}
+                        {b.trigger === "manual" ? `${t("Started by hand")}${b.requested_by_name ? ` (${b.requested_by_name})` : ""}` : t("Automatic")}
                       </div>
                     </td>
                     <td>
@@ -260,7 +256,7 @@ export default function BackupsPage() {
                         <>
                           {b.document_count} · {size(b.documents_bytes)}
                           {b.documents_copied > 0 && (
-                            <div className="small text-body-secondary">{b.documents_copied} new</div>
+                            <div className="small text-body-secondary">{t("{n} new", { n: b.documents_copied })}</div>
                           )}
                         </>
                       ) : (
@@ -270,8 +266,8 @@ export default function BackupsPage() {
                     <td className="small text-body-secondary" style={{ maxWidth: 320 }}>
                       {b.verified_at ? (
                         <>
-                          {b.verify_detail}
-                          <div>Checked {when(b.verified_at)}</div>
+                          {b.verify_ok ? t("The files are complete and can be read back.") : b.verify_detail}
+                          <div>{t("Checked {time}", { time: when(b.verified_at) })}</div>
                         </>
                       ) : (
                         "—"
@@ -283,9 +279,9 @@ export default function BackupsPage() {
                           type="button"
                           className="btn btn-sm btn-outline-secondary text-nowrap"
                           disabled={busy}
-                          onClick={() => post(`/api/admin/backups/${b.id}/verify/`, `Checking ${b.name}…`)}
+                          onClick={() => post(`/api/admin/backups/${b.id}/verify/`, t("Checking {name}…", { name: b.name }))}
                         >
-                          Check again
+                          {t("Check again")}
                         </button>
                       )}
                     </td>
@@ -302,21 +298,21 @@ export default function BackupsPage() {
           <div className="col-lg-6">
             <div className="card h-100">
               <div className="card-header bg-transparent">
-                <h2 className="h6 mb-0">Policy</h2>
+                <h2 className="h6 mb-0">{t("Policy")}</h2>
               </div>
               <div className="card-body small">
                 <dl className="row mb-0">
-                  <dt className="col-sm-4 fw-normal text-body-secondary">Schedule</dt>
+                  <dt className="col-sm-4 fw-normal text-body-secondary">{t("Schedule")}</dt>
                   <dd className="col-sm-8">{data.policy.schedule}</dd>
-                  <dt className="col-sm-4 fw-normal text-body-secondary">Kept</dt>
+                  <dt className="col-sm-4 fw-normal text-body-secondary">{t("Kept")}</dt>
                   <dd className="col-sm-8">
-                    Every backup from the last 24 hours, then the newest of each of the last {data.policy.keep_daily}{" "}
-                    days, {data.policy.keep_weekly} weeks and {data.policy.keep_monthly} months.
+                    {t("All of the last 24 hours, then the newest of each of the last {days} days, {weeks} weeks and {months} months.", {
+                      days: data.policy.keep_daily, weeks: data.policy.keep_weekly, months: data.policy.keep_monthly,
+                    })}
                   </dd>
-                  <dt className="col-sm-4 fw-normal text-body-secondary">Each run</dt>
+                  <dt className="col-sm-4 fw-normal text-body-secondary">{t("Each run")}</dt>
                   <dd className="col-sm-8 mb-0">
-                    Full database dump plus any new documents, a checksum, and a read-back check. Administrators are
-                    notified by e-mail if a run fails.
+                    {t("Full database dump plus any new documents, a checksum, and a read-back check. Administrators are notified by e-mail if a run fails.")}
                   </dd>
                 </dl>
               </div>
@@ -325,28 +321,15 @@ export default function BackupsPage() {
           <div className="col-lg-6">
             <div className="card h-100">
               <div className="card-header bg-transparent">
-                <h2 className="h6 mb-0">Recovery</h2>
+                <h2 className="h6 mb-0">{t("Recovery")}</h2>
               </div>
               <div className="card-body small">
                 <p className="mb-2">
-                  Restoring replaces live data, so it is done from the server by the system administrator, not from this
-                  page.
+                  {t("Restoring replaces live data, so it is done from the server by the system administrator, not from this page.")}
                 </p>
-                <ol className="ps-3 mb-0">
-                  <li className="mb-1">
-                    Practise first:{" "}
-                    <code className="text-body">docker compose run --rm backend python manage.py restore_backup NAME --into spimis_drill --create</code>{" "}
-                    restores into a separate database and leaves live data alone.
-                  </li>
-                  <li className="mb-1">
-                    To recover: <code className="text-body">docker compose stop backend worker beat</code>, then{" "}
-                    <code className="text-body">docker compose run --rm backend python manage.py restore_backup NAME --yes</code>, then start
-                    the services again.
-                  </li>
-                  <li>
-                    <code className="text-body">restore_backup --list</code> shows every backup on disk and whether it is intact.
-                  </li>
-                </ol>
+                <p className="mb-0">
+                  {t("The steps, and how to practise them without touching live data, are in the operations guide (docs/operations.md).")}
+                </p>
               </div>
             </div>
           </div>

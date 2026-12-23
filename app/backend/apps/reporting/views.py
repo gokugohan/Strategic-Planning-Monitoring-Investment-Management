@@ -3,6 +3,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.common.models import AuditLog
+from apps.common.signals import record_event
 from apps.organization.models import Ministry, Sector
 from apps.planning.models import Framework, Program
 from apps.rbac.permissions import HasInternalAccess
@@ -11,6 +13,7 @@ from .exporters import FORMATS, export_report, pdf_response
 from .filters import describe, parse_filters
 from .reports import REPORTS
 from .sheets import indicator_sheets_pdf, programme_pdf
+from .words import say, speak
 
 FILTER_LABELS = {
     "year": "Year: data up to this year (budget: this fiscal year)",
@@ -21,6 +24,11 @@ FILTER_LABELS = {
     "program": "Programme",
     "indicator": "Indicators",
 }
+
+
+def _record_export(request, name, fmt, filters):
+    changes = {"format": fmt, "filters": filters} if filters else {"format": fmt}
+    record_event(AuditLog.Action.EXPORT, "reporting.Report", name, changes, actor=request.user)
 
 
 def _names(filters) -> dict:
@@ -44,13 +52,14 @@ def _names(filters) -> dict:
 @permission_classes([IsAuthenticated, HasInternalAccess])
 def report_list(request):
     """List available reports, their filters and the formats they export to."""
+    speak(request.user.language)
     return Response(
         [
             {
                 "key": r.key,
-                "name": r.name,
-                "description": r.description,
-                "columns": r.column_labels,
+                "name": say(r.name),
+                "description": say(r.description),
+                "columns": [say(label) for label in r.column_labels],
                 "filters": list(r.filters),
                 "formats": FORMATS,
             }
@@ -79,7 +88,9 @@ def report_export(request, key):
             status=400,
         )
     filters = parse_filters(request.query_params, report.filters)
+    speak(request.user.language)
     rows = report.builder(request.user, filters)
+    _record_export(request, key, fmt, filters)
     return export_report(report, rows, fmt, request.user, describe(filters, _names(filters)))
 
 
@@ -93,7 +104,10 @@ def indicator_sheets(request):
         request.query_params,
         ("indicator", "ministry", "sector", "program", "framework", "year", "quarter"),
     )
-    return pdf_response(*indicator_sheets_pdf(request.user, filters, _names(filters)))
+    speak(request.user.language)
+    content = indicator_sheets_pdf(request.user, filters, _names(filters))
+    _record_export(request, "indicator-sheets", "pdf", filters)
+    return pdf_response(*content)
 
 
 @extend_schema(responses={200: bytes})
@@ -102,4 +116,7 @@ def indicator_sheets(request):
 def programme_report(request, pk):
     """A programme with its budget and every linked indicator's sheet."""
     filters = parse_filters(request.query_params, ("year", "quarter"))
-    return pdf_response(*programme_pdf(request.user, pk, filters))
+    speak(request.user.language)
+    content = programme_pdf(request.user, pk, filters)
+    _record_export(request, f"programme-{pk}", "pdf", filters)
+    return pdf_response(*content)
