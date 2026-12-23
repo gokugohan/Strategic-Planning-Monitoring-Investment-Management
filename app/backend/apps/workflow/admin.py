@@ -28,13 +28,27 @@ class WorkflowDefinitionAdmin(admin.ModelAdmin):
     inlines = [WorkflowStateInline, WorkflowTransitionInline]
 
 
+class ReadOnlyAdmin(admin.ModelAdmin):
+    """States and history change only through the workflow engine; editing them
+    here would skip its role and maker-checker rules."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(WorkflowInstance)
-class WorkflowInstanceAdmin(admin.ModelAdmin):
+class WorkflowInstanceAdmin(ReadOnlyAdmin):
     list_display = ["id", "definition", "current_state", "content_type", "object_id"]
     list_filter = ["definition", "current_state"]
 
 
 @admin.register(WorkflowTransitionLog)
-class WorkflowTransitionLogAdmin(admin.ModelAdmin):
+class WorkflowTransitionLogAdmin(ReadOnlyAdmin):
     list_display = ["instance", "from_state", "to_state", "actor", "created_at"]
     list_filter = ["to_state"]

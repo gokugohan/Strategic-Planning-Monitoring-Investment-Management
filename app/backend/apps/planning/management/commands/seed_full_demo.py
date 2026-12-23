@@ -1156,16 +1156,20 @@ class Command(BaseCommand):
         instance = getattr(proposal, "instance", None)
         if not instance:
             return
+        makers = {proposal.created_by_id}
         for t_code in transitions:
             transition = WorkflowTransition.objects.filter(
                 definition_id=instance.definition_id, code=t_code
             ).first()
             roles = (transition.required_roles if transition else None) or []
-            actor = (
-                User.objects.filter(roles__code__in=roles, is_active=True).first()
-                if roles
-                else None
-            ) or fallback
+            candidates = User.objects.filter(roles__code__in=roles, is_active=True)
+            if transition and transition.maker_allowed:
+                actor = candidates.first() or fallback
+                makers.add(actor.pk)
+            else:
+                actor = candidates.exclude(pk__in=makers).first()
+                if actor is None:
+                    return  # nobody independent to review it: leave it waiting
             perform_transition(instance, t_code, actor, comment="Seeded by seed_full_demo")
             instance.refresh_from_db()
             if instance.current_state.code == target_state:

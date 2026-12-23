@@ -22,6 +22,24 @@ def _user_can(transition: WorkflowTransition, user) -> bool:
     return bool(set(user.role_codes) & required)
 
 
+def submitted_instance_ids(user) -> set[int]:
+    """Workflows in which ``user`` did a maker step (submitted or resubmitted)."""
+    return set(
+        WorkflowTransitionLog.objects.filter(
+            actor_id=user.pk, transition__maker_allowed=True
+        ).values_list("instance_id", flat=True)
+    )
+
+
+def is_maker(instance: WorkflowInstance, user) -> bool:
+    """Whether ``user`` created the record or ever submitted it for review."""
+    if user.pk is None:
+        return False
+    if getattr(instance.content_object, "created_by_id", None) == user.pk:
+        return True
+    return instance.logs.filter(actor_id=user.pk, transition__maker_allowed=True).exists()
+
+
 def start_workflow(obj, entity_type: str) -> WorkflowInstance | None:
     """Create a WorkflowInstance for ``obj`` using the active definition for
     ``entity_type``, positioned at its initial state. Returns None if no active
@@ -41,11 +59,19 @@ def start_workflow(obj, entity_type: str) -> WorkflowInstance | None:
     return instance
 
 
-def available_transitions(instance: WorkflowInstance, user) -> list[WorkflowTransition]:
+def role_transitions(instance: WorkflowInstance, user) -> list[WorkflowTransition]:
+    """Steps the user's roles allow from the current state, before maker-checker."""
     transitions = WorkflowTransition.objects.filter(
         definition_id=instance.definition_id, source_state_id=instance.current_state_id
     ).select_related("target_state")
     return [t for t in transitions if _user_can(t, user)]
+
+
+def available_transitions(instance: WorkflowInstance, user) -> list[WorkflowTransition]:
+    transitions = role_transitions(instance, user)
+    if all(t.maker_allowed for t in transitions) or not is_maker(instance, user):
+        return transitions
+    return [t for t in transitions if t.maker_allowed]
 
 
 def perform_transition(
@@ -64,6 +90,11 @@ def perform_transition(
 
     if not _user_can(transition, user):
         raise TransitionError("You do not have permission to perform this transition.")
+    # Maker-checker: no role is exempt, not even a superuser.
+    if not transition.maker_allowed and is_maker(instance, user):
+        raise TransitionError(
+            "You created or submitted this record, so another person must review it."
+        )
 
     from_state = instance.current_state
     instance.current_state = transition.target_state

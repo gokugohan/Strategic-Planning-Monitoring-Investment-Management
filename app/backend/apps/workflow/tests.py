@@ -15,6 +15,7 @@ def simple_workflow(db):
     WorkflowTransition.objects.create(
         definition=d,
         code="submit",
+        maker_allowed=True,
         name="Submit",
         source_state=draft,
         target_state=review,
