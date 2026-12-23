@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -208,9 +209,102 @@ const messages: Record<Locale, Dict> = {
     "mfa.newCodes": "Generate new recovery codes",
     "mfa.password": "Current password",
     "login.locked": "Too many failed attempts. Try again later.",
+    "login.country": "República Democrática de Timor-Leste",
+    "login.banner": "Official information system of the Government of Timor-Leste",
+    "login.language": "Language",
+    "login.heading": "Sign in",
+    "login.subheading": "Use the account given to you by your ministry.",
+    "login.show": "Show",
+    "login.hide": "Hide",
+    "login.showPassword": "Show password",
+    "login.hidePassword": "Hide password",
+    "login.capsLock": "Caps Lock is on.",
+    "login.forgot": "Forgot your password?",
+    "login.forgotHelp": "Contact your system administrator",
+    "login.mfaNote": "You may be asked for a code from your authenticator app.",
+    "login.warningTitle": "Authorised use only",
+    "login.warning": "This system is for authorised government users. Sign-ins and changes are recorded and may be audited.",
+    "login.public": "View the public development results",
+    "login.publicHelp": "No sign-in needed.",
+    "login.planTitle": "Plan",
+    "login.plan": "Strategic goals, programmes and indicators across the SDP, MTP, SDGs and ASEAN commitments.",
+    "login.investTitle": "Invest",
+    "login.invest": "Project proposals, appraisal and budget allocation.",
+    "login.monitorTitle": "Monitor",
+    "login.monitor": "Results, data collection and reporting for every ministry.",
+    "login.maintenance": "The system is under maintenance. Some functions may be unavailable.",
+    "login.rights": "All rights reserved.",
   },
-  pt: {},
-  tet: {},
+  pt: {
+    "login.title": "Iniciar sessão no SPIMIS",
+    "login.email": "Endereço de email",
+    "login.password": "Palavra-passe",
+    "login.submit": "Entrar",
+    "login.error": "Email ou palavra-passe inválidos.",
+    "login.locked": "Demasiadas tentativas falhadas. Tente mais tarde.",
+    "common.loading": "A carregar…",
+    "mfa.back": "Voltar ao início de sessão",
+    "login.country": "República Democrática de Timor-Leste",
+    "login.banner": "Sistema de informação oficial do Governo de Timor-Leste",
+    "login.language": "Língua",
+    "login.heading": "Iniciar sessão",
+    "login.subheading": "Utilize a conta atribuída pelo seu ministério.",
+    "login.show": "Mostrar",
+    "login.hide": "Ocultar",
+    "login.showPassword": "Mostrar palavra-passe",
+    "login.hidePassword": "Ocultar palavra-passe",
+    "login.capsLock": "O Caps Lock está ativo.",
+    "login.forgot": "Esqueceu a palavra-passe?",
+    "login.forgotHelp": "Contacte o administrador do sistema",
+    "login.mfaNote": "Poderá ser pedido um código da sua aplicação de autenticação.",
+    "login.warningTitle": "Apenas para uso autorizado",
+    "login.warning": "Este sistema destina-se a utilizadores autorizados do Governo. Os acessos e as alterações são registados e podem ser auditados.",
+    "login.public": "Ver os resultados públicos do desenvolvimento",
+    "login.publicHelp": "Não é necessário iniciar sessão.",
+    "login.planTitle": "Planear",
+    "login.plan": "Objetivos estratégicos, programas e indicadores do PED, PMP, ODS e compromissos da ASEAN.",
+    "login.investTitle": "Investir",
+    "login.invest": "Propostas de projeto, avaliação e alocação orçamental.",
+    "login.monitorTitle": "Monitorizar",
+    "login.monitor": "Resultados, recolha de dados e relatórios de todos os ministérios.",
+    "login.maintenance": "O sistema está em manutenção. Algumas funções podem não estar disponíveis.",
+    "login.rights": "Todos os direitos reservados.",
+  },
+  tet: {
+    "login.title": "Tama ba SPIMIS",
+    "login.email": "Enderesu email",
+    "login.password": "Liafuan-pasee",
+    "login.submit": "Tama",
+    "login.error": "Email ka liafuan-pasee la loos.",
+    "login.locked": "Koko sala barak liu. Favór koko fali depois.",
+    "common.loading": "Hein uitoan…",
+    "mfa.back": "Fila fali ba tama",
+    "login.country": "República Democrática de Timor-Leste",
+    "login.banner": "Sistema informasaun ofisiál Governu Timor-Leste nian",
+    "login.language": "Lian",
+    "login.heading": "Tama",
+    "login.subheading": "Uza konta ne'ebé ita-nia ministériu fó.",
+    "login.show": "Hatudu",
+    "login.hide": "Subar",
+    "login.showPassword": "Hatudu liafuan-pasee",
+    "login.hidePassword": "Subar liafuan-pasee",
+    "login.capsLock": "Caps Lock ativu hela.",
+    "login.forgot": "Haluha ona liafuan-pasee?",
+    "login.forgotHelp": "Kontaktu administradór sistema",
+    "login.mfaNote": "Bele husu kódigu husi ita-nia aplikasaun autentikadór.",
+    "login.warningTitle": "Uza de'it ho autorizasaun",
+    "login.warning": "Sistema ne'e ba uzuáriu governu ne'ebé iha autorizasaun. Tama no mudansa hotu rejista no bele audita.",
+    "login.public": "Haree rezultadu dezenvolvimentu públiku",
+    "login.publicHelp": "La presiza tama.",
+    "login.planTitle": "Planu",
+    "login.plan": "Objetivu estratéjiku, programa no indikadór husi PED, PMP, ODS no kompromisu ASEAN.",
+    "login.investTitle": "Investe",
+    "login.invest": "Proposta projetu, avaliasaun no alokasaun orsamentu.",
+    "login.monitorTitle": "Monitoriza",
+    "login.monitor": "Rezultadu, rekolla dadus no relatóriu ba ministériu hotu.",
+    "login.maintenance": "Sistema iha manutensaun. Funsaun balun bele la funsiona.",
+    "login.rights": "Direitu hotu reservadu.",
+  },
 };
 
 interface I18nState {
@@ -221,8 +315,24 @@ interface I18nState {
 
 const I18nContext = createContext<I18nState | undefined>(undefined);
 
+const LOCALE_KEY = "spimis_locale";
+
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocaleState] = useState<Locale>("en");
+  // Remember the language between visits (read after mount, so the server
+  // render and the first client render agree).
+  useEffect(() => {
+    const saved = window.localStorage.getItem(LOCALE_KEY);
+    if (saved && LOCALES.some((l) => l.code === saved)) {
+      setLocaleState(saved as Locale);
+      document.documentElement.lang = saved;
+    }
+  }, []);
+  const setLocale = useCallback((l: Locale) => {
+    setLocaleState(l);
+    window.localStorage.setItem(LOCALE_KEY, l);
+    document.documentElement.lang = l;
+  }, []);
   const t = useCallback(
     (key: string) => messages[locale][key] ?? messages.en[key] ?? key,
     [locale],
