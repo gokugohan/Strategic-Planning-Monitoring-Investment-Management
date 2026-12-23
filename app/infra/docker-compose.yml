@@ -52,29 +52,6 @@ services:
     ports:
       - "127.0.0.1:8333:8333"
 
-  # Identity provider (OpenID Connect). Optional: started with
-  # "docker compose --profile keycloak up -d", used when OIDC_ENABLED=true.
-  # Development mode with its own file database; see the README for production.
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.8.4
-    profiles: ["keycloak"]
-    command: start-dev --import-realm
-    env_file:
-      - path: keycloak.env
-        required: false
-    environment:
-      KC_HOSTNAME: http://localhost:8180
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-      # Filled into the realm file at its first import.
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-http://localhost:8001/api/auth/oidc/callback/}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
-    volumes:
-      - ./keycloak:/opt/keycloak/data/import:ro
-      - keycloak_data:/opt/keycloak/data
-    ports:
-      - "127.0.0.1:8180:8080"
-
   backend:
     build:
       context: ../backend
@@ -128,4 +105,3 @@ volumes:
   db_data:
   seaweedfs_data:
   backups:
-  keycloak_data:

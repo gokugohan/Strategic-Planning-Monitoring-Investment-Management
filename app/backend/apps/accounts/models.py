@@ -31,9 +31,6 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     )
     roles = models.ManyToManyField("rbac.Role", blank=True, related_name="users")
 
-    # Keycloak's user id ("sub"), set at the first Keycloak sign-in or import.
-    keycloak_id = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
-
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 

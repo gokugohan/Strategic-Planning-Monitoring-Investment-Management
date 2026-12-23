@@ -1,6 +1,5 @@
 from django.urls import path
 
-from .oidc_views import AuthConfigView, OIDCCallbackView, OIDCLoginView
 from .views import (
     ChangePasswordView,
     CookieTokenRefreshView,
@@ -15,9 +14,6 @@ from .views import (
 )
 
 urlpatterns = [
-    path("config/", AuthConfigView.as_view(), name="auth-config"),
-    path("oidc/login/", OIDCLoginView.as_view(), name="oidc-login"),
-    path("oidc/callback/", OIDCCallbackView.as_view(), name="oidc-callback"),
     path("login/", LoginView.as_view(), name="login"),
     path("refresh/", CookieTokenRefreshView.as_view(), name="token-refresh"),
     path("logout/", LogoutView.as_view(), name="logout"),

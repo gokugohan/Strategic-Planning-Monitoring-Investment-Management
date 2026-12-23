@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.contrib.auth.password_validation import validate_password as django_validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
@@ -47,8 +46,6 @@ class AdminUserSerializer(serializers.ModelSerializer):
         return sorted(obj.role_codes)
 
     def validate_password(self, value):
-        if value and not settings.LOCAL_LOGIN_ENABLED:
-            raise serializers.ValidationError("Passwords are managed in Keycloak.")
         if value:
             try:
                 django_validate_password(value, user=self.instance)

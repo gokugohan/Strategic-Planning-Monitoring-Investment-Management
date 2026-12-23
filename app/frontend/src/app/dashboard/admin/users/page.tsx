@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
-import { useAuthConfig } from "@/lib/authConfig";
 import { useI18n } from "@/lib/i18n";
 
 interface PortalUser {
@@ -50,9 +49,6 @@ export default function AdminUsersPage() {
   const [editingId, setEditingId] = useState<number | "new" | null>(null);
   const [form, setForm] = useState({ ...EMPTY });
   const [saving, setSaving] = useState(false);
-  const { config } = useAuthConfig();
-  // Passwords and 2FA devices are only edited here while Django owns them.
-  const localLogin = config?.local_login_enabled ?? false;
 
   async function resetMfa(u: PortalUser) {
     if (
@@ -201,7 +197,6 @@ export default function AdminUsersPage() {
                   ))}
                 </select>
               </div>
-              {localLogin ? (
               <div className="col-12 col-md-6">
                 <label className="form-label">
                   Password{" "}
@@ -216,12 +211,6 @@ export default function AdminUsersPage() {
                   className="form-control"
                 />
               </div>
-              ) : (
-                <div className="col-12 small text-body-secondary">
-                  Passwords and two-factor devices are managed in Keycloak. A new user also needs a Keycloak account
-                  with the same, verified e-mail address.
-                </div>
-              )}
               <div className="col-12">
                 <label className="form-label">Roles</label>
                 <div className="d-flex flex-wrap gap-3">
@@ -336,7 +325,7 @@ export default function AdminUsersPage() {
                       >
                         <i className="bi bi-pencil" />
                       </button>
-                      {localLogin && u.mfa_enabled && (
+                      {u.mfa_enabled && (
                         <button
                           className="btn btn-sm btn-outline-warning ms-1"
                           onClick={() => resetMfa(u)}
