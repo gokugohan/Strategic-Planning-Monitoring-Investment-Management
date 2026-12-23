@@ -105,6 +105,7 @@ const messages: Record<Locale, Dict> = {
     "proposals.field.actions": "Actions",
     "proposals.create": "Create",
     "proposals.empty": "No project proposals yet.",
+    "proposals.otherReviewer": "You created or submitted this proposal. Another person must review it.",
     "budget.title": "Budget Allocations",
     "budget.new": "New allocation",
     "budget.field.title": "Title",

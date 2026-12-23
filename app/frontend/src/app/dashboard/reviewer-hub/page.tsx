@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 
@@ -33,6 +33,7 @@ interface Proposal {
   current_state_name: string | null;
   is_approved: boolean;
   available_transitions: Transition[];
+  needs_other_reviewer: boolean;
 }
 
 function stateBadgeClass(code: string | null, approved: boolean): string {
@@ -100,8 +101,9 @@ export default function ReviewerHubPage() {
       await load();
       // Refresh the selected item with fresh data
       setSelected(null);
-    } catch {
-      setError("Transition failed — you may not have the required role.");
+    } catch (e) {
+      const detail = e instanceof ApiError ? (e.data as { detail?: string } | null)?.detail : "";
+      setError(detail || "Transition failed — you may not have the required role.");
     } finally {
       setBusyTransition(null);
     }
@@ -272,6 +274,12 @@ export default function ReviewerHubPage() {
                 {selected.description && (
                   <div className="mb-4 p-3 bg-light rounded">
                     <p className="mb-0 small">{selected.description}</p>
+                  </div>
+                )}
+
+                {selected.needs_other_reviewer && (
+                  <div className="alert alert-info small py-2">
+                    <i className="bi bi-people me-1" /> {t("proposals.otherReviewer")}
                   </div>
                 )}
 
