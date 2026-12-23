@@ -38,6 +38,7 @@ interface Proposal {
   current_state_code: string | null;
   current_state_name: string | null;
   is_approved: boolean;
+  in_review: boolean;
   available_transitions: Transition[];
   needs_other_reviewer: boolean;
 }
@@ -49,8 +50,6 @@ function stateBadgeClass(code: string | null, approved: boolean): string {
   if (code === "draft") return "bg-secondary";
   return "bg-info text-dark";
 }
-
-const REVIEW_STATES = ["submitted", "technical_review", "financial_review"];
 
 export default function ReviewerHubPage() {
   const { user } = useAuth();
@@ -115,14 +114,14 @@ export default function ReviewerHubPage() {
   }
 
   const filtered = proposals.filter((p) => {
-    if (filterState === "pending") return REVIEW_STATES.includes(p.current_state_code ?? "");
+    if (filterState === "pending") return p.in_review;
     if (filterState === "approved") return p.is_approved;
     if (filterState === "rejected") return p.current_state_code === "rejected";
     return true;
   });
 
   const counts = {
-    pending: proposals.filter((p) => REVIEW_STATES.includes(p.current_state_code ?? "")).length,
+    pending: proposals.filter((p) => p.in_review).length,
     approved: proposals.filter((p) => p.is_approved).length,
     rejected: proposals.filter((p) => p.current_state_code === "rejected").length,
     all: proposals.length,

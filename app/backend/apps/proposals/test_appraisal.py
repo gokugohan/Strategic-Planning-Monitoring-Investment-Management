@@ -80,6 +80,7 @@ def test_changing_the_matrix_keeps_the_scores_given(case, matrix):
 def test_a_score_does_not_decide(case, matrix, step):  # noqa: F811
     case.put(case.reviewer, answer(matrix, 0, 0, recommendation="reject"))
     advance(step, case.pid, (case.reviewer, "technical_pass"), (case.approver, "financial_pass"))
+    advance(step, case.pid, (case.approver, "final_approve"))
     assert state(case.pid) == "approved"
     # Decided: nothing more to score, but the approver still reads it.
     assert case.put(case.reviewer, answer(matrix, 5, 5)).status_code == 403

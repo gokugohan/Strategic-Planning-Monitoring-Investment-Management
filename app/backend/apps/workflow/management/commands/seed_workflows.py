@@ -3,16 +3,17 @@ from django.db import transaction
 
 from apps.workflow.models import WorkflowDefinition, WorkflowState, WorkflowTransition
 
-# Project-proposal approval pipeline (Spec §8.7: technical → financial → ministerial).
+# Project-proposal approval pipeline (Spec §8.7: technical → financial → ministerial final approval).
 STATES = [
     # code, name, order, is_initial, is_final, is_approved
     ("draft", "Draft", 0, True, False, False),
     ("submitted", "Submitted", 1, False, False, False),
     ("technical_review", "Technical Review", 2, False, False, False),
     ("financial_review", "Financial Review", 3, False, False, False),
-    ("revision_requested", "Revision Requested", 4, False, False, False),
-    ("approved", "Approved", 5, False, True, True),
-    ("rejected", "Rejected", 6, False, True, False),
+    ("final_approval", "Final Approval", 4, False, False, False),
+    ("revision_requested", "Revision Requested", 5, False, False, False),
+    ("approved", "Approved", 6, False, True, True),
+    ("rejected", "Rejected", 7, False, True, False),
 ]
 
 # code, name, source, target, required_roles
@@ -36,7 +37,7 @@ TRANSITIONS = [
         "financial_pass",
         "Pass financial review",
         "financial_review",
-        "approved",
+        "final_approval",
         ["financial_officer", "approver"],
     ),
     (
@@ -75,6 +76,15 @@ TRANSITIONS = [
         ["reviewer", "mpie_planner", "approver"],
     ),
     ("reject_financial", "Reject", "financial_review", "rejected", ["approver"]),
+    ("final_approve", "Approve", "final_approval", "approved", ["approver"]),
+    (
+        "request_revision_final",
+        "Request revision (final)",
+        "final_approval",
+        "revision_requested",
+        ["approver"],
+    ),
+    ("reject_final", "Reject", "final_approval", "rejected", ["approver"]),
 ]
 
 # Steps the author does; every other step needs a different person.
@@ -89,7 +99,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        definition, _ = WorkflowDefinition.objects.update_or_create(
+        definition, created = WorkflowDefinition.objects.get_or_create(
             code="project-proposal-approval",
             defaults={
                 "name": "Project Proposal Approval",
@@ -99,9 +109,14 @@ class Command(BaseCommand):
             },
         )
 
+        if not created:
+            # Administrators may have changed it; migrations bring later changes.
+            self.stdout.write(f"Workflow '{definition.code}' exists: left as it is.")
+            return
+
         states = {}
         for code, name, order, is_initial, is_final, is_approved in STATES:
-            state, _ = WorkflowState.objects.update_or_create(
+            state, _ = WorkflowState.objects.get_or_create(
                 definition=definition,
                 code=code,
                 defaults={
@@ -115,7 +130,7 @@ class Command(BaseCommand):
             states[code] = state
 
         for code, name, source, target, roles in TRANSITIONS:
-            WorkflowTransition.objects.update_or_create(
+            WorkflowTransition.objects.get_or_create(
                 definition=definition,
                 source_state=states[source],
                 code=code,

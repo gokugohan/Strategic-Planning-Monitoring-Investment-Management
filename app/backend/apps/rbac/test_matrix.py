@@ -13,7 +13,13 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 
-from apps.budget.models import BudgetAllocation, BudgetCeiling, Commitment, Expenditure, FundingSource
+from apps.budget.models import (
+    BudgetAllocation,
+    BudgetCeiling,
+    Commitment,
+    Expenditure,
+    FundingSource,
+)
 from apps.datacollection.models import IndicatorValue
 from apps.documents.models import Document
 from apps.indicators.models import Indicator

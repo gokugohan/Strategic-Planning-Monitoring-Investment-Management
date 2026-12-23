@@ -9,6 +9,9 @@ from .models import (
     WorkflowTransitionLog,
 )
 
+# Final approval belongs to the Approver, whatever the configured roles say.
+FINAL_APPROVER = "approver"
+
 
 class TransitionError(Exception):
     """Raised when a transition is invalid or not permitted. ``code`` lets the
@@ -20,12 +23,27 @@ class TransitionError(Exception):
 
 
 def _user_can(transition: WorkflowTransition, user) -> bool:
+    # No exemption here, not even for a superuser.
+    if transition.target_state.is_approved:
+        return FINAL_APPROVER in user.role_codes
     if getattr(user, "is_superuser", False):
         return True
     required = set(transition.required_roles or [])
     if not required:
         return True
     return bool(set(user.role_codes) & required)
+
+
+def allowed_roles(transition: WorkflowTransition) -> list[str]:
+    """Role codes that may take the step; empty = everyone."""
+    return [FINAL_APPROVER] if transition.target_state.is_approved else transition.required_roles
+
+
+def next_steps(instance: WorkflowInstance):
+    """Review steps from the current state, without the author's own."""
+    return WorkflowTransition.objects.filter(
+        source_state_id=instance.current_state_id, maker_allowed=False
+    ).select_related("target_state")
 
 
 def submitted_instance_ids(user) -> set[int]:
@@ -98,6 +116,15 @@ def with_author(instance: WorkflowInstance | None) -> bool:
             source_state_id=instance.current_state_id,
             maker_allowed=True,
         ).exists()
+    )
+
+
+def review_state_ids() -> set[int]:
+    """States in which a record waits for somebody other than its author."""
+    return set(
+        WorkflowState.objects.filter(is_final=False)
+        .exclude(outgoing_transitions__maker_allowed=True)
+        .values_list("pk", flat=True)
     )
 
 
