@@ -11,7 +11,12 @@ from .models import (
 
 
 class TransitionError(Exception):
-    """Raised when a transition is invalid or not permitted."""
+    """Raised when a transition is invalid or not permitted. ``code`` lets the
+    pages show the reason in the user's language."""
+
+    def __init__(self, message: str, code: str):
+        super().__init__(message)
+        self.code = code
 
 
 def _user_can(transition: WorkflowTransition, user) -> bool:
@@ -116,19 +121,24 @@ def perform_transition(
         )
     except WorkflowTransition.DoesNotExist as exc:
         raise TransitionError(
-            f"'{transition_code}' is not a valid transition from the current state."
+            f"'{transition_code}' is not a valid transition from the current state.",
+            "invalid_step",
         ) from exc
 
     if not _user_can(transition, user):
-        raise TransitionError("You do not have permission to perform this transition.")
+        raise TransitionError(
+            "You do not have permission to perform this transition.", "not_allowed"
+        )
     # Maker-checker: no role is exempt, not even a superuser.
     if not transition.maker_allowed and is_maker(instance, user):
         raise TransitionError(
-            "You created or submitted this record, so another person must review it."
+            "You created or submitted this record, so another person must review it.", "maker"
         )
     comment = (comment or "").strip()
     if transition.comment_required and not comment:
-        raise TransitionError("Please write a comment so the author knows the reason.")
+        raise TransitionError(
+            "Please write a comment so the author knows the reason.", "comment_required"
+        )
 
     from_state = instance.current_state
     instance.current_state = transition.target_state

@@ -84,7 +84,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       header: `2 · ${t("phase.approval")}`,
       items: [
         { href: "/dashboard/proposals", label: t("nav.proposals"), icon: "bi-file-earmark-text" },
-        { href: "/dashboard/reviewer-hub", label: "Reviewer Hub", icon: "bi-shield-check" },
+        { href: "/dashboard/reviewer-hub", label: t("nav.reviewerHub"), icon: "bi-shield-check" },
       ],
     },
     {
@@ -123,7 +123,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       header: t("admin.section"),
       items: [
         { href: "/dashboard/admin/users", label: t("nav.adminUsers"), icon: "bi-people" },
-        { href: "/dashboard/admin/permissions", label: "Roles & Permissions", icon: "bi-key" },
+        { href: "/dashboard/admin/permissions", label: t("nav.adminPermissions"), icon: "bi-key" },
         {
           href: "/dashboard/admin/reference",
           label: t("nav.adminReference"),
@@ -136,27 +136,27 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         },
         {
           href: "/dashboard/administration",
-          label: "System Health",
+          label: t("nav.adminHealth"),
           icon: "bi-activity",
         },
         {
           href: "/dashboard/admin/settings",
-          label: "Portal Settings",
+          label: t("nav.adminSettings"),
           icon: "bi-sliders",
         },
         {
           href: "/dashboard/admin/audit",
-          label: "Audit Log",
+          label: t("nav.adminAudit"),
           icon: "bi-journal-code",
         },
         {
           href: "/dashboard/admin/recycle-bin",
-          label: "Recycle Bin",
+          label: t("nav.adminRecycleBin"),
           icon: "bi-trash",
         },
         {
           href: "/dashboard/admin/backups",
-          label: "Backups",
+          label: t("nav.adminBackups"),
           icon: "bi-cloud-arrow-up",
         },
       ],
@@ -397,7 +397,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             {phase && (
               <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
                 <i className="bi bi-signpost-split me-1" />
-                Phase {phase.num} · {phase.name}
+                {t("phase.phase")} {phase.num} · {phase.name}
               </span>
             )}
           </div>

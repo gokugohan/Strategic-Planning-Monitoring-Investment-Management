@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-import { ApiError, apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { formatDate, useI18n } from "@/lib/i18n";
+import { proposalErrorKey } from "@/lib/proposalErrors";
+import { workflowName } from "@/lib/proposalText";
 
 interface Transition {
   code: string;
@@ -14,8 +16,10 @@ interface Transition {
 
 interface LogEntry {
   id: number;
-  from_state_name: string;
-  to_state_name: string;
+  from_state_code: string | null;
+  from_state_name: string | null;
+  to_state_code: string | null;
+  to_state_name: string | null;
   actor_email: string | null;
   comment: string;
   created_at: string;
@@ -49,7 +53,7 @@ const REVIEW_STATES = ["submitted", "technical_review", "financial_review"];
 
 export default function ReviewerHubPage() {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Proposal | null>(null);
@@ -68,7 +72,7 @@ export default function ReviewerHubPage() {
       const items = Array.isArray(data) ? data : (data as any).results ?? [];
       setProposals(items);
     } catch {
-      setError("Failed to load proposals.");
+      setError(t("proposals.error.load"));
     } finally {
       setLoading(false);
     }
@@ -103,8 +107,7 @@ export default function ReviewerHubPage() {
       // Refresh the selected item with fresh data
       setSelected(null);
     } catch (e) {
-      const detail = e instanceof ApiError ? (e.data as { detail?: string } | null)?.detail : "";
-      setError(detail || "Transition failed — you may not have the required role.");
+      setError(t(proposalErrorKey(e, "proposals.error.action")));
     } finally {
       setBusyTransition(null);
     }
@@ -131,14 +134,14 @@ export default function ReviewerHubPage() {
       {/* Header */}
       <div className="d-flex align-items-center justify-content-between mb-4">
         <div>
-          <h1 className="h3 fw-semibold mb-1">Reviewer Hub</h1>
+          <h1 className="h3 fw-semibold mb-1">{t("hub.title")}</h1>
           <p className="text-secondary mb-0 small">
-            Review, validate, and action project proposals through the approval workflow.
+            {t("hub.subtitle")}
           </p>
         </div>
         <span className="badge bg-primary p-2 fs-6">
           <i className="bi bi-shield-check me-1" />
-          MPIE Reviewer
+          {t("hub.badge")}
         </span>
       </div>
 
@@ -148,10 +151,10 @@ export default function ReviewerHubPage() {
       <div className="row g-3 mb-4">
         {(
           [
-            { key: "pending", label: "Awaiting Review", icon: "bi-hourglass-split", color: "text-warning" },
-            { key: "approved", label: "Approved", icon: "bi-check-circle", color: "text-success" },
-            { key: "rejected", label: "Rejected", icon: "bi-x-circle", color: "text-danger" },
-            { key: "all", label: "Total Proposals", icon: "bi-folder2-open", color: "text-primary" },
+            { key: "pending", label: t("hub.pending"), icon: "bi-hourglass-split", color: "text-warning" },
+            { key: "approved", label: t("hub.approved"), icon: "bi-check-circle", color: "text-success" },
+            { key: "rejected", label: t("hub.rejected"), icon: "bi-x-circle", color: "text-danger" },
+            { key: "all", label: t("hub.all"), icon: "bi-folder2-open", color: "text-primary" },
           ] as const
         ).map((s) => (
           <div key={s.key} className="col-6 col-xl-3">
@@ -184,9 +187,7 @@ export default function ReviewerHubPage() {
           <div className="card h-100">
             <div className="card-header d-flex justify-content-between align-items-center">
               <span className="fw-semibold">
-                {filterState === "pending" ? "Proposals Awaiting Review" :
-                 filterState === "approved" ? "Approved Proposals" :
-                 filterState === "rejected" ? "Rejected Proposals" : "All Proposals"}
+                {t(`hub.list.${filterState}`)}
               </span>
               <span className="badge bg-secondary">{filtered.length}</span>
             </div>
@@ -195,7 +196,7 @@ export default function ReviewerHubPage() {
             ) : filtered.length === 0 ? (
               <div className="card-body text-secondary small">
                 <i className="bi bi-inbox me-2" />
-                No proposals in this category.
+                {t("hub.empty")}
               </div>
             ) : (
               <div className="list-group list-group-flush overflow-auto" style={{ maxHeight: 620 }}>
@@ -219,12 +220,12 @@ export default function ReviewerHubPage() {
                       </div>
                       <div className="flex-shrink-0 text-end">
                         <span className={`badge ${stateBadgeClass(p.current_state_code, p.is_approved)}`}>
-                          {p.current_state_name ?? "—"}
+                          {workflowName(locale, "state", p.current_state_code, p.current_state_name)}
                         </span>
                         {p.available_transitions.length > 0 && (
                           <div className="mt-1">
                             <span className="badge bg-warning text-dark" style={{ fontSize: "0.7rem" }}>
-                              Action required
+                              {t("hub.actionRequired")}
                             </span>
                           </div>
                         )}
@@ -242,10 +243,11 @@ export default function ReviewerHubPage() {
           <div className="col-12 col-xl-7">
             <div className="card h-100">
               <div className="card-header d-flex justify-content-between align-items-center">
-                <span className="fw-semibold">{selected.code} — Review Panel</span>
+                <span className="fw-semibold">{selected.code} — {t("hub.panel")}</span>
                 <button
                   className="btn btn-sm btn-outline-secondary"
                   onClick={() => setSelected(null)}
+                  aria-label={t("common.close")}
                 >
                   <i className="bi bi-x-lg" />
                 </button>
@@ -255,7 +257,12 @@ export default function ReviewerHubPage() {
                 <h2 className="h5 fw-bold">{selected.title}</h2>
                 <div className="d-flex flex-wrap gap-2 mb-3">
                   <span className={`badge ${stateBadgeClass(selected.current_state_code, selected.is_approved)}`}>
-                    {selected.current_state_name ?? "Unknown"}
+                    {workflowName(
+                      locale,
+                      "state",
+                      selected.current_state_code,
+                      selected.current_state_name ?? t("hub.unknown"),
+                    )}
                   </span>
                   <span className="badge bg-white text-dark border">
                     <i className="bi bi-building me-1" />{selected.ministry_name}
@@ -288,11 +295,11 @@ export default function ReviewerHubPage() {
                 {selected.available_transitions.length > 0 && (
                   <div className="mb-4">
                     <h3 className="h6 fw-semibold text-uppercase text-secondary mb-2">
-                      <i className="bi bi-play-circle me-1" /> Available Actions
+                      <i className="bi bi-play-circle me-1" /> {t("hub.actions")}
                     </h3>
                     <div className="mb-3">
                       <label className="form-label small fw-medium" htmlFor="review-comment">
-                        Reviewer Comment
+                        {t("hub.comment")}
                       </label>
                       <textarea
                         id="review-comment"
@@ -301,16 +308,16 @@ export default function ReviewerHubPage() {
                         onChange={(e) => setComment(e.target.value)}
                         className="form-control form-control-sm"
                         rows={2}
-                        placeholder="Add a note to accompany this action..."
+                        placeholder={t("hub.commentPlaceholder")}
                       />
                       {selected.available_transitions.some((tr) => tr.comment_required) && (
                         <div id="review-comment-help" className="form-text">
-                          Required for:{" "}
-                          {selected.available_transitions
-                            .filter((tr) => tr.comment_required)
-                            .map((tr) => tr.name)
-                            .join(", ")}
-                          . The author will see this comment.
+                          {t("hub.commentHelp", {
+                            actions: selected.available_transitions
+                              .filter((tr) => tr.comment_required)
+                              .map((tr) => workflowName(locale, "step", tr.code, tr.name))
+                              .join(", "),
+                          })}
                         </div>
                       )}
                     </div>
@@ -333,12 +340,12 @@ export default function ReviewerHubPage() {
                             onClick={() => doTransition(selected, tr.code)}
                           >
                             {busyTransition === tr.code ? (
-                              <><span className="spinner-border spinner-border-sm me-1" />Processing...</>
+                              <><span className="spinner-border spinner-border-sm me-1" />{t("hub.processing")}</>
                             ) : (
                               <>{isApproval && <i className="bi bi-check-circle me-1" />}
                                 {isRejection && <i className="bi bi-x-circle me-1" />}
                                 {!isApproval && !isRejection && <i className="bi bi-arrow-right-circle me-1" />}
-                                {tr.name}</>
+                                {workflowName(locale, "step", tr.code, tr.name)}</>
                             )}
                           </button>
                         );
@@ -350,12 +357,12 @@ export default function ReviewerHubPage() {
                 {/* Workflow History */}
                 <div>
                   <h3 className="h6 fw-semibold text-uppercase text-secondary mb-3">
-                    <i className="bi bi-clock-history me-1" /> Workflow History
+                    <i className="bi bi-clock-history me-1" /> {t("hub.history")}
                   </h3>
                   {historyLoading ? (
                     <div className="text-secondary small">{t("common.loading")}</div>
                   ) : history.length === 0 ? (
-                    <div className="text-secondary small fst-italic">No transitions recorded yet.</div>
+                    <div className="text-secondary small fst-italic">{t("hub.noHistory")}</div>
                   ) : (
                     <div className="d-flex flex-column gap-2">
                       {history.map((log) => (
@@ -368,10 +375,13 @@ export default function ReviewerHubPage() {
                           </div>
                           <div className="flex-1">
                             <div className="fw-medium">
-                              {log.from_state_name} → <span className="text-primary">{log.to_state_name}</span>
+                              {workflowName(locale, "state", log.from_state_code, log.from_state_name)} →{" "}
+                              <span className="text-primary">
+                                {workflowName(locale, "state", log.to_state_code, log.to_state_name)}
+                              </span>
                             </div>
                             <div className="text-secondary">
-                              by {log.actor_email ?? "—"} &bull; {new Date(log.created_at).toLocaleDateString()}
+                              {t("hub.by", { who: log.actor_email ?? "—" })} &bull; {formatDate(log.created_at)}
                             </div>
                             {log.comment && (
                               <div className="mt-1 p-2 bg-light rounded fst-italic">&ldquo;{log.comment}&rdquo;</div>

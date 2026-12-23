@@ -93,7 +93,7 @@ class ProjectProposalViewSet(ScopedModelViewSet):
                 payload.validated_data.get("comment", ""),
             )
         except TransitionError as exc:
-            return Response({"detail": str(exc)}, status=400)
+            return Response({"detail": str(exc), "code": exc.code}, status=400)
 
         # Notify the proposal author of the new status (skip if author is the actor).
         state = instance.current_state

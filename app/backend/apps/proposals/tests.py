@@ -51,6 +51,7 @@ def test_transition_not_valid_from_state_is_rejected(
         format="json",
     )
     assert resp.status_code == 400
+    assert resp.data["code"] == "invalid_step"
 
 
 @pytest.mark.django_db
@@ -64,6 +65,7 @@ def test_history_records_transitions(api_client, planner_user, ministries, propo
     assert resp.status_code == 200
     assert len(resp.data) == 1
     assert resp.data[0]["to_state_name"] == "Submitted"
+    assert (resp.data[0]["from_state_code"], resp.data[0]["to_state_code"]) == ("draft", "submitted")
 
 
 @pytest.mark.django_db
