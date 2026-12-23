@@ -93,6 +93,14 @@ para correção**.
 imprimir. As **Fichas de indicadores** têm uma página por indicador. Os painéis podem ser
 transferidos como imagem ou PDF.
 
+**Construtor de relatórios** (botão na página Relatórios) cria o seu próprio relatório:
+escolha um conjunto de dados, marque as colunas, defina os filtros, veja a
+pré-visualização e depois dê-lhe um nome para o guardar ou descarregue-o. Os relatórios
+guardados são só seus. Conservam a escolha, não os dados: contêm sempre o que pode ver
+nesse momento. O conjunto **Relatório para doadores** mostra o que uma fonte de
+financiamento pagou num ano fiscal; é um modelo geral, não o formulário oficial de
+nenhum doador.
+
 ## Ajuda
 
 Contacte o administrador. Se aparecer um erro, anote a hora, a página e o número do

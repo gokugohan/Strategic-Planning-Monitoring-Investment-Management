@@ -110,6 +110,8 @@ AUDITED_MODELS: set[str] = {
     'workflow.WorkflowDefinition',
     'workflow.WorkflowState',
     'workflow.WorkflowTransition',
+    # reporting
+    'reporting.SavedReport',
     # portal
     'portal.SystemSettings',
 }

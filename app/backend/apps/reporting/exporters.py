@@ -2,6 +2,9 @@
 
 import csv
 import io
+import re
+from dataclasses import replace
+from datetime import date
 from decimal import Decimal
 
 from django.http import HttpResponse, JsonResponse
@@ -10,7 +13,8 @@ from .reports import ReportDef
 from .words import say
 
 # Columns whose values are fixed words, not text entered by users.
-CODED = {"status", "framework", "dimension", "category_label"}
+CODED = {"status", "framework", "dimension", "category_label", "stage"}
+PREVIEW_ROWS = 20
 FORMATS = ["csv", "json", "xlsx", "pdf"]
 
 
@@ -18,8 +22,16 @@ def _cell(value):
     return "" if value is None else str(value)
 
 
+def with_columns(report: ReportDef, columns: list[str], title="") -> ReportDef:
+    """The report with only the chosen columns, in its own order."""
+    chosen = [c for c in report.columns if c[0] in columns]
+    return replace(report, columns=chosen or report.columns, name=title or report.name, description=report.description)
+
+
 def _pdf_cell(value):
     """Readable numbers for print: 45.0000 → 45, 12500000.00 → 12,500,000."""
+    if isinstance(value, date):
+        return value.strftime("%d/%m/%Y")
     if isinstance(value, Decimal):
         value = float(value)
     if isinstance(value, float):
@@ -40,6 +52,8 @@ def _sanitize_csv_cell(value):
 
 def _xlsx_cell(value):
     """Numbers as numbers, so they can be summed; text guarded like CSV."""
+    if isinstance(value, date):
+        return value
     if isinstance(value, int | float) and not isinstance(value, bool):
         return value
     if isinstance(value, Decimal):
@@ -56,7 +70,7 @@ def export_report(
                 "report": report.key,
                 "name": report.name,
                 "filters": subtitle,
-                "rows": _jsonable(rows),
+                "rows": _jsonable(rows, report.column_keys),
             },
         )
     rows = [{k: say(v) if k in CODED else v for k, v in row.items()} for row in rows]
@@ -69,10 +83,20 @@ def export_report(
     raise ValueError(f"Unsupported format: {fmt}")
 
 
-def _jsonable(rows):
+def preview(name, headings, rows) -> dict:
+    """The first rows as they would be printed, and how many there are."""
+    return {
+        "title": say(name),
+        "headings": [say(h) for h in headings],
+        "rows": [[_pdf_cell(v) for v in row] for row in rows[:PREVIEW_ROWS]],
+        "count": len(rows),
+    }
+
+
+def _jsonable(rows, keys):
     out = []
     for row in rows:
-        out.append({k: (None if v is None else _maybe_num(v)) for k, v in row.items()})
+        out.append({k: (None if v is None else _maybe_num(v)) for k, v in row.items() if k in keys})
     return out
 
 
@@ -101,17 +125,21 @@ def _xlsx(report: ReportDef, rows: list[dict]) -> HttpResponse:
 
     wb = Workbook()
     ws = wb.active
-    ws.title = say(report.name)[:31]
+    ws.title = re.sub(r"[\[\]:*?/\\]", " ", say(report.name))[:31]
     ws.append([say(label) for label in report.column_labels])
     for row in rows:
         ws.append([_xlsx_cell(row.get(k)) for k in report.column_keys])
     buffer = io.BytesIO()
     wb.save(buffer)
+    return xlsx_response(buffer.getvalue(), f"{report.key}.xlsx")
+
+
+def xlsx_response(content: bytes, filename: str) -> HttpResponse:
     response = HttpResponse(
-        buffer.getvalue(),
+        content,
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
-    response["Content-Disposition"] = f'attachment; filename="{report.key}.xlsx"'
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
 
 

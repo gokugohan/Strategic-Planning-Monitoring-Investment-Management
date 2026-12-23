@@ -332,6 +332,54 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
     "Pasu “{name}” hatudu sé mak autór, entaun labele hasai ka muda ba estadu seluk.",
   ],
   "Check workflow": ["Verificar fluxo", "Verifika fluxu"],
+  "Report builder": ["Construtor de relatórios", "Harii relatóriu"],
+  "Choose what a report holds, save the choice and download it. A saved report keeps the choice, not the data, and always holds only what you may see.": [
+    "Escolha o conteúdo do relatório, guarde a escolha e descarregue-o. Um relatório guardado conserva a escolha, não os dados, e contém sempre apenas o que pode ver.",
+    "Hili relatóriu nia konteúdu, rai no download. Relatóriu ne'ebé rai ona rai de'it Ita nia hili, la'ós dadus, no hatudu de'it buat ne'ebé Ita bele haree.",
+  ],
+  "Report saved.": ["Relatório guardado.", "Relatóriu rai ona."],
+  "Delete the saved report \"{name}\"?": [
+    "Eliminar o relatório guardado \"{name}\"?",
+    "Hamoos relatóriu \"{name}\" ne'ebé rai ona?",
+  ],
+  "My saved reports": ["Os meus relatórios guardados", "Ha'u-nia relatóriu ne'ebé rai ona"],
+  "Open": ["Abrir", "Loke"],
+  "Dataset": ["Conjunto de dados", "Konjuntu dadus"],
+  "Choose a dataset…": ["Escolha um conjunto de dados…", "Hili konjuntu dadus…"],
+  "This is a general layout, not the official form of any donor.": [
+    "Este é um modelo geral, não o formulário oficial de nenhum doador.",
+    "Ida-ne'e modelu jerál, la'ós formuláriu ofisiál husi doadór ida.",
+  ],
+  "Sections": ["Secções", "Seksaun sira"],
+  "Columns": ["Colunas", "Koluna sira"],
+  "Clear selection": ["Limpar seleção", "Hamoos hili"],
+  "Report name": ["Nome do relatório", "Relatóriu nia naran"],
+  "Needed to save the report; also printed as its heading.": [
+    "Necessário para guardar o relatório; também é impresso como título.",
+    "Presiza atu rai relatóriu; mós sai nu'udar títulu.",
+  ],
+  "Choose a funding source and a year first.": [
+    "Escolha primeiro uma fonte de financiamento e um ano.",
+    "Hili uluk fonte finansiamentu no tinan ida.",
+  ],
+  "Choose at least one column first.": [
+    "Escolha primeiro pelo menos uma coluna.",
+    "Hili uluk pelumenus koluna ida.",
+  ],
+  "Show preview": ["Pré-visualizar", "Haree uluk"],
+  "Save as new": ["Guardar como novo", "Rai hanesan foun"],
+  "Showing {a} of {b} rows": ["A mostrar {a} de {b} linhas", "Hatudu liña {a} husi {b}"],
+  "No data matches these filters.": [
+    "Nenhum dado corresponde a estes filtros.",
+    "La iha dadus ne'ebé tuir filtru sira-ne'e.",
+  ],
+  "All funding sources": ["Todas as fontes de financiamento", "Fonte finansiamentu hotu"],
+  "All programmes": ["Todos os programas", "Programa hotu"],
+  "You have too many saved reports. Delete one first.": [
+    "Tem demasiados relatórios guardados. Elimine um primeiro.",
+    "Ita iha relatóriu rai barak liu. Hamoos ida uluk.",
+  ],
+  "Unknown report.": ["Relatório desconhecido.", "Relatóriu la koñesidu."],
   "Funded portfolio": ["Carteira financiada", "Portfóliu ne'ebé finansia"],
   "Only {region}": ["Só {region}", "{region} de'it"],
   "No funding source: sees no partner data": [
@@ -367,9 +415,9 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
     "Uma cópia verificada dos últimos dias.",
     "Kópia ida ne'ebé verifika ona husi loron hirak ikus.",
   ],
-  "A year or quarter gives each indicator as it stood at the end of that period; budget reports show that fiscal year.": [
-    "Um ano ou trimestre mostra cada indicador como estava no fim desse período; os relatórios de orçamento mostram esse ano fiscal.",
-    "Tinan ka trimestre hatudu kada indikadór hanesan iha períodu ne'e nia rohan; relatóriu orsamentu hatudu tinan fiskál ne'e.",
+  "A year or quarter gives each indicator as it stood at the end of that period; reports on budgets, proposals and projects show that year only.": [
+    "Um ano ou trimestre mostra cada indicador como estava no fim desse período; os relatórios de orçamentos, propostas e projetos mostram apenas esse ano.",
+    "Tinan ka trimestre hatudu kada indikadór hanesan iha períodu ne'e nia rohan; relatóriu orsamentu, proposta no projetu sira hatudu de'it tinan ne'e.",
   ],
   "Access withdrawn from {ministry_name}.": [
     "Acesso retirado a {ministry_name}.",

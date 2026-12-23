@@ -6,6 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 
+from django.db.models import Q
+
 from apps.budget.models import BudgetAllocation
 from apps.budget.totals import with_totals
 from apps.indicators.disaggregation import category_choices
@@ -20,6 +22,8 @@ from apps.indicators.progress import (
 )
 from apps.planning.models import StrategicGoal
 from apps.proposals.models import ProjectProposal
+from apps.proposals.project_views import approved_projects
+from apps.proposals.years import active_in, with_year
 from apps.rbac.permissions import scope_queryset_to_user
 from apps.rbac.scoping import readable_values
 
@@ -34,6 +38,8 @@ class ReportDef:
     columns: list[tuple[str, str]]
     builder: Callable[[object, dict], list[dict]]
     filters: tuple[str, ...] = ()
+    # Whether a year means "up to it" or "in it", for the title of the export.
+    year_is: str = "until"
 
     @property
     def column_keys(self):
@@ -68,9 +74,10 @@ def _indicators(user, filters):
     return _filtered(qs, filters, INDICATOR_FIELDS).order_by("code")
 
 
-def _indicators_progress(user, filters):
+def indicator_progress_rows(user, filters, extra=None):
+    """``extra``: a further condition on the indicators."""
     rows = []
-    for ind in _indicators(user, filters):
+    for ind in _indicators(user, filters).filter(extra or Q()):
         latest = latest_total(ind, as_of(ind.values.all(), filters))
         target = target_for(ind, latest and latest.period_year)
         rows.append(
@@ -156,21 +163,22 @@ def _strategic_goals(user, filters):
 
 def _project_proposals(user, filters):
     proposals = _filtered(
-        scope_queryset_to_user(ProjectProposal.objects.all(), user)
+        with_year(scope_queryset_to_user(ProjectProposal.objects.all(), user))
         .select_related("ministry")
         .prefetch_related("workflow", "workflow__current_state"),
         filters,
-        {"ministry": "ministry_id", "sector": "ministry__sector_id"},
+        {"ministry": "ministry_id", "sector": "ministry__sector_id", "year": "year"},
     )
     rows = []
     for p in proposals.order_by("code"):
-        inst = p.workflow.first()
+        inst = p.instance
         rows.append(
             {
                 "code": p.code,
                 "title": p.title,
                 "ministry": p.ministry.name,
                 "status": inst.current_state.name if inst else None,
+                "year": p.year,
                 "estimated_cost": p.estimated_cost,
                 "priority_score": (
                     None if user.reads_as_donor(p.ministry_id) else p.priority_score
@@ -213,6 +221,77 @@ def _budget_execution(user, filters):
     return rows
 
 
+def _budget_lines(user, filters):
+    lines = _filtered(
+        scope_queryset_to_user(BudgetAllocation.objects.all(), user).select_related(
+            "ministry", "funding_source", "program", "proposal"
+        ),
+        filters,
+        {
+            "ministry": "ministry_id", "sector": "ministry__sector_id", "year": "fiscal_year",
+            "funding_source": "funding_source_id", "program": "program_id",
+        },
+    ).order_by("-fiscal_year", "ministry__name", "title")
+    return [
+        {
+            "title": a.title,
+            "ministry": a.ministry.name,
+            "fiscal_year": a.fiscal_year,
+            "funding_source": a.funding_source.name,
+            "programme": a.program.title if a.program else None,
+            "project": a.proposal.code if a.proposal else None,
+            "allocated": a.amount,
+            "committed": a.committed_total,
+            "spent": a.spent_total,
+            "available": a.amount - a.committed_total - a.spent_total,
+            "execution_rate": round(float(a.spent_total / a.amount * 100), 1) if a.amount else None,
+        }
+        for a in with_totals(lines)
+    ]
+
+
+def project_rows(user, filters, extra=None):
+    """Projects active in ``filters["year"]``, if given. Their money is that of
+    all years, or of the chosen year."""
+    year = filters.get("year")
+    projects = _filtered(
+        approved_projects(user, year),
+        filters,
+        {
+            "ministry": "ministry_id", "sector": "ministry__sector_id", "program": "program_id",
+        },
+    ).filter(extra or Q())
+    if year:
+        projects = projects.filter(active_in(year))
+    if "funding_source" in filters:
+        lines = scope_queryset_to_user(BudgetAllocation.objects.all(), user).filter(
+            funding_source=filters["funding_source"]
+        )
+        projects = projects.filter(pk__in=lines.values("proposal"))
+    return [
+        {
+            "id": p.pk,
+            "code": p.code,
+            "title": p.title,
+            "ministry": p.ministry.name,
+            "municipality": p.municipality.name if p.municipality else None,
+            "programme": p.program.title if p.program else None,
+            "stage": p.get_stage_display() or None,
+            "physical_progress": p.physical_progress,
+            "start": p.actual_start or p.planned_start,
+            "end": p.actual_end or p.planned_end,
+            "allocated": p.allocated_total,
+            "committed": p.committed_total,
+            "spent": p.spent_total,
+        }
+        for p in projects.order_by("code")
+    ]
+
+
+def _projects(user, filters):
+    return [{k: v for k, v in row.items() if k != "id"} for row in project_rows(user, filters)]
+
+
 INDICATOR_FILTERS = ("ministry", "sector", "framework", "year", "quarter")
 
 REPORTS: dict[str, ReportDef] = {
@@ -235,7 +314,7 @@ REPORTS: dict[str, ReportDef] = {
                 ("latest_period", "Latest period"),
                 ("progress_pct", "Progress %"),
             ],
-            builder=_indicators_progress,
+            builder=indicator_progress_rows,
             filters=INDICATOR_FILTERS,
         ),
         ReportDef(
@@ -282,12 +361,14 @@ REPORTS: dict[str, ReportDef] = {
                 ("code", "Code"),
                 ("title", "Title"),
                 ("ministry", "Ministry"),
-                ("status", "Status"),
+                ("status", "Current status"),
+                ("year", "Year submitted (drafts: created)"),
                 ("estimated_cost", "Estimated Cost"),
                 ("priority_score", "Priority"),
             ],
             builder=_project_proposals,
-            filters=("ministry", "sector"),
+            filters=("ministry", "sector", "year"),
+            year_is="in",
         ),
         ReportDef(
             key="budget-execution",
@@ -304,6 +385,50 @@ REPORTS: dict[str, ReportDef] = {
             ],
             builder=_budget_execution,
             filters=("ministry", "sector", "year"),
+            year_is="in",
+        ),
+        ReportDef(
+            key="budget-lines",
+            name="Budget lines",
+            description="Every allocation with its funding source, commitments and spending.",
+            columns=[
+                ("title", "Budget line"),
+                ("ministry", "Ministry"),
+                ("fiscal_year", "Fiscal Year"),
+                ("funding_source", "Funding source"),
+                ("programme", "Programme"),
+                ("project", "Project"),
+                ("allocated", "Allocated"),
+                ("committed", "Committed"),
+                ("spent", "Spent"),
+                ("available", "Available"),
+                ("execution_rate", "Execution %"),
+            ],
+            builder=_budget_lines,
+            filters=("ministry", "sector", "year", "funding_source", "program"),
+            year_is="in",
+        ),
+        ReportDef(
+            key="projects",
+            name="Projects",
+            description="Approved projects with their stage, progress, dates and money. A year keeps the projects active in it.",
+            columns=[
+                ("code", "Code"),
+                ("title", "Title"),
+                ("ministry", "Ministry"),
+                ("municipality", "Municipality"),
+                ("programme", "Programme"),
+                ("stage", "Current stage"),
+                ("physical_progress", "Physical progress %"),
+                ("start", "Start"),
+                ("end", "End"),
+                ("allocated", "Allocated"),
+                ("committed", "Committed"),
+                ("spent", "Spent"),
+            ],
+            builder=_projects,
+            filters=("ministry", "sector", "year", "funding_source", "program"),
+            year_is="in",
         ),
     ]
 }
