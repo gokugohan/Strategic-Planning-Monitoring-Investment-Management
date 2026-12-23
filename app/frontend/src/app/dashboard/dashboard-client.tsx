@@ -19,7 +19,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [unread, setUnread] = useState(0);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(false); // wide screens: hidden by the user
+  const [menuOpen, setMenuOpen] = useState(false); // small screens: open over the page
   const [userOpen, setUserOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
@@ -44,6 +45,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       .then((d) => setUnread(d.unread))
       .catch(() => setUnread(0));
   }, [user, pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   if (loading || !user) {
     return (
@@ -184,7 +192,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-wrapper">
-      <aside className={`app-sidebar ${collapsed ? "collapsed" : ""}`}>
+      {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
+      <aside
+        className={`app-sidebar ${collapsed ? "collapsed" : ""} ${menuOpen ? "open" : ""}`}
+        // Choosing a page (even the current one) closes the menu on small screens.
+        onClick={(e) => (e.target as HTMLElement).closest("a") && setMenuOpen(false)}
+      >
         <Link href="/dashboard" className="brand-link">
           {settings.logo || true ? (
             <img src={settings.logo || "/logo.png"} alt="Logo" style={{ height: "64px", width: "64px", objectFit: "contain", flexShrink: 0, marginBottom: "0.5rem" }} />
@@ -222,7 +235,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <nav className="app-navbar">
           <button
             className="navbar-icon-btn"
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={() =>
+              window.matchMedia("(max-width: 991px)").matches
+                ? setMenuOpen((o) => !o)
+                : setCollapsed((c) => !c)
+            }
             aria-label="Toggle sidebar"
           >
             <i className="bi bi-list" />
