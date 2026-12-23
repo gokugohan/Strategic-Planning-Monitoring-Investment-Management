@@ -87,3 +87,19 @@ def test_admin_can_create_reference_data(api_client, admin_user):
         ).status_code
         == 201
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("change,ends", [
+    ({"password": "Another-pass-26"}, True), ({"is_active": False}, True), ({"full_name": "New"}, False),
+])
+def test_password_reset_by_admin_ends_open_sessions(api_client, admin_user, planner_user, change, ends):
+    from rest_framework.test import APIClient
+
+    device = APIClient()
+    login = device.post("/api/auth/login/", {"email": planner_user.email, "password": "pass12345"})
+    assert login.status_code == 200
+    api_client.force_authenticate(admin_user)
+    resp = api_client.patch(f"/api/portal/users/{planner_user.pk}/", change, format="json")
+    assert resp.status_code == 200
+    assert device.post("/api/auth/refresh/").status_code == (401 if ends else 200)

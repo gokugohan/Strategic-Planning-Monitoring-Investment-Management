@@ -115,6 +115,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       header: t("admin.section"),
       items: [
         { href: "/dashboard/admin/users", label: t("nav.adminUsers"), icon: "bi-people" },
+        { href: "/dashboard/admin/permissions", label: "Roles & Permissions", icon: "bi-key" },
         {
           href: "/dashboard/admin/reference",
           label: t("nav.adminReference"),
