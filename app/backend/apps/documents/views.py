@@ -1,4 +1,5 @@
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from django.db.models import Max, Q
 from django.http import FileResponse
 from drf_spectacular.utils import extend_schema
@@ -91,16 +92,19 @@ class DocumentViewSet(ScopedModelViewSet):
         upload_ser = DocumentVersionUploadSerializer(data=request.data)
         upload_ser.is_valid(raise_exception=True)
         upload = upload_ser.validated_data["file"]
-        next_version = (document.versions.aggregate(m=Max("version"))["m"] or 0) + 1
-        DocumentVersion.objects.create(
-            document=document,
-            version=next_version,
-            file=upload,
-            original_filename=upload.name,
-            content_type=getattr(upload, "content_type", "") or "",
-            size=upload.size,
-            uploaded_by=request.user,
-        )
+        with transaction.atomic():
+            # Locked, so two people uploading at once get different numbers.
+            Document.objects.select_for_update().get(pk=document.pk)
+            last = DocumentVersion.all_objects.filter(document=document).aggregate(m=Max("version"))
+            DocumentVersion.objects.create(
+                document=document,
+                version=(last["m"] or 0) + 1,
+                file=upload,
+                original_filename=upload.name,
+                content_type=getattr(upload, "content_type", "") or "",
+                size=upload.size,
+                uploaded_by=request.user,
+            )
         # Re-fetch so the prefetched 'versions' cache reflects the new version.
         document = self.get_queryset().get(pk=document.pk)
         return Response(DocumentSerializer(document, context={"request": request}).data, status=201)

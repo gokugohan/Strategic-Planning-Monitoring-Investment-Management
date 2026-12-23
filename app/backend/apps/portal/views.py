@@ -2,6 +2,8 @@
 gated to system admins (Spec §8.1/§7.1). Public read endpoints live in their
 own apps; this app owns the write/management surface for admins."""
 
+from django.http import FileResponse, Http404
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -115,6 +117,22 @@ class SystemSettingsPublicView(APIView):
         settings = SystemSettings.load()
         serializer = SystemSettingsSerializer(settings, context={"request": request})
         return Response(serializer.data)
+
+
+class SystemSettingsImageView(APIView):
+    """The portal's logo or browser icon, shown before anyone signs in."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [PortalSettingsThrottle]
+
+    @extend_schema(responses={(200, "image/*"): bytes})
+    def get(self, request, name):
+        image = getattr(SystemSettings.load(), name)
+        if not image:
+            raise Http404
+        response = FileResponse(image.open("rb"))
+        response["Cache-Control"] = "public, max-age=86400"
+        return response
 
 
 class SystemSettingsAdminView(APIView):

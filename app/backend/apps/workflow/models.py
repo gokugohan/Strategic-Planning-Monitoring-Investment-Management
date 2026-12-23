@@ -3,8 +3,8 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
+from apps.common.managers import AllObjectsManager, SoftDeleteManager
 from apps.common.models import SoftDeleteModel, TimeStampedModel
-from apps.common.managers import SoftDeleteManager, AllObjectsManager
 
 
 class WorkflowDefinition(SoftDeleteModel):

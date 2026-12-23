@@ -5,6 +5,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.models import User
+from apps.common.uploads import check_upload
 from apps.rbac.models import Role
 
 
@@ -128,3 +129,18 @@ class SystemSettingsSerializer(serializers.ModelSerializer):
             "support_email",
             "maintenance_mode",
         ]
+
+    def to_representation(self, obj):
+        """The images are in private storage, so browsers get them through the API."""
+        data = super().to_representation(obj)
+        for name in ("logo", "favicon"):
+            if getattr(obj, name):
+                path = f"/api/portal/settings/public/{name}/?v={obj.updated_at.timestamp():.0f}"
+                request = self.context.get("request")
+                data[name] = request.build_absolute_uri(path) if request else path
+        return data
+
+    def validate_logo(self, value):
+        return check_upload(value, {"png", "jpg", "jpeg"}, 2) if value else value
+
+    validate_favicon = validate_logo

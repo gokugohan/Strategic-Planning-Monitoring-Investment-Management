@@ -1,5 +1,7 @@
 from django.utils.deprecation import MiddlewareMixin
+
 from .signals import set_current_request_context
+
 
 class AuditMiddleware(MiddlewareMixin):
     """
