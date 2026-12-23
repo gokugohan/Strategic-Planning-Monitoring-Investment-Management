@@ -98,6 +98,16 @@ npm run check:texts   # every text in English, Portuguese and Tetum
 npm run build
 ```
 
+The browser tests (`frontend/e2e`, Playwright) sign in, change the language, take a
+proposal through its review, enter and approve a value and collect offline. They write
+records, so run them only against a back end with throwaway data, never your
+development database. The `browser` job in `checks.yml` shows how to start one on port
+8011 with a production build of the pages on 3011. Then, from `app/frontend`:
+
+```bash
+npm run test:e2e      # uses the Chrome installed; E2E_CHANNEL=msedge for Edge
+```
+
 New texts go in `frontend/src/lib/text/`, with all three languages.
 
 ## 📚 Guides
