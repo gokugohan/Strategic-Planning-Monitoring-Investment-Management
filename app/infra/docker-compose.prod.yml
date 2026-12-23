@@ -154,7 +154,7 @@ services:
 
   seaweedfs:
     <<: *service
-    image: chrislusf/seaweedfs:4.56
+    image: chrislusf/seaweedfs:4.58
     networks: [data]
     entrypoint: ["/bin/sh", "-c"]
     command:
