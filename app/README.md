@@ -65,6 +65,12 @@ The `seed_demo` command generates a default administrator account. You can log i
 - **Email:** `admin@spimis.tl`
 - **Password:** `password`
 
+## 🔐 Users, Roles & Permissions
+
+* **Users:** Admin → Users. Resetting a password or deactivating a user signs them out on every device.
+* **Permissions:** Admin → Roles & Permissions. Defaults are in `backend/apps/rbac/matrix.py`; changes made on the page are stored in the database, need a reason and appear in the audit log.
+* **Before going live:** `DJANGO_SETTINGS_MODULE=config.settings.prod`, HTTPS, a new random `DJANGO_SECRET_KEY`, `MFA_REQUIRED_FOR_ADMINS=true`, and no demo accounts.
+
 ## 🛠️ Status & Features
 
 Currently implementing **Phase 1, Iteration 1** of the SPIMIS roadmap. 
