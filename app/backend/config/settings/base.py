@@ -2,6 +2,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -51,6 +52,7 @@ LOCAL_APPS = [
     "apps.notifications",
     "apps.portal",
     "apps.admin_tools",
+    "apps.backups",
 ]
 
 MIDDLEWARE = [
@@ -148,6 +150,17 @@ S3_BUCKET = env("S3_BUCKET", default="spimis-documents")
 S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://seaweedfs:8333")
 S3_ACCESS_KEY = env("S3_ACCESS_KEY", default="spimis")
 S3_SECRET_KEY = env("S3_SECRET_KEY", default="spimis-secret")
+
+# Automated backups (apps.backups): database dump + document copies under
+# BACKUP_DIR, which should be separate (and ideally off-site) storage.
+BACKUP_DIR = env("BACKUP_DIR", default="/backups")
+BACKUP_HOUR = env.int("BACKUP_HOUR", default=1)  # local time (TIME_ZONE)
+BACKUP_MINUTE = env.int("BACKUP_MINUTE", default=30)
+BACKUP_KEEP_DAILY = env.int("BACKUP_KEEP_DAILY", default=14)
+BACKUP_KEEP_WEEKLY = env.int("BACKUP_KEEP_WEEKLY", default=8)
+BACKUP_KEEP_MONTHLY = env.int("BACKUP_KEEP_MONTHLY", default=12)
+BACKUP_TIMEOUT = env.int("BACKUP_TIMEOUT", default=3600)  # seconds per dump or restore
+BACKUP_MAX_AGE_HOURS = env.int("BACKUP_MAX_AGE_HOURS", default=26)  # older = unhealthy
 
 # Uploaded documents: size limit and allowed file types (evidence, reports, maps).
 DOCUMENT_MAX_UPLOAD_MB = env.int("DOCUMENT_MAX_UPLOAD_MB", default=25)
@@ -285,16 +298,23 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # is admin-configurable and there is no pickle file committed to the repo.
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
+# The only place schedules are defined. Use fixed clock times (crontab), not
+# intervals: an interval starts over whenever beat restarts, so it may never fire.
 CELERY_BEAT_SCHEDULE = {
-    # Weekly email digest of indicator progress to national planners.
+    # Monday 07:00: email digest of indicator progress to national planners.
     "weekly-indicator-progress-email": {
         "task": "apps.reporting.tasks.email_progress_report",
-        "schedule": 604800,  # every 7 days (seconds)
+        "schedule": crontab(day_of_week=1, hour=7, minute=0),
     },
-    # Daily check for proposals stuck in review for more than 7 days.
+    # Daily 07:00: proposals stuck in review for more than 7 days.
     "daily-stalled-proposal-reminders": {
         "task": "apps.proposals.tasks.remind_stalled_proposals",
-        "schedule": 86400,   # every 24 hours (seconds)
+        "schedule": crontab(hour=7, minute=0),
         "kwargs": {"days": 7},
+    },
+    # Nightly backup of the database and documents.
+    "nightly-backup": {
+        "task": "apps.backups.tasks.scheduled_backup",
+        "schedule": crontab(hour=BACKUP_HOUR, minute=BACKUP_MINUTE),
     },
 }

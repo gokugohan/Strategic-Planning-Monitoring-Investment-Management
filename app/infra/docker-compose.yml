@@ -61,6 +61,7 @@ services:
       - .env
     volumes:
       - ../backend:/app
+      - backups:/backups
     ports:
       - "8001:8000"
     depends_on:
@@ -78,6 +79,9 @@ services:
       - .env
     volumes:
       - ../backend:/app
+      # Backups: in production mount separate (ideally off-site, encrypted)
+      # storage here, e.g. a NAS share, instead of a local Docker volume.
+      - backups:/backups
     depends_on:
       db:
         condition: service_healthy
@@ -100,3 +104,4 @@ services:
 volumes:
   db_data:
   seaweedfs_data:
+  backups:
