@@ -1,11 +1,10 @@
-import threading
+
 from django.db import models
 
 
 class SoftDeleteQuerySet(models.QuerySet):
     def delete(self, deleted_by=None):
         """Soft-delete all records in this queryset."""
-        from django.utils import timezone
         for obj in self:
             obj.delete(deleted_by=deleted_by)
 
