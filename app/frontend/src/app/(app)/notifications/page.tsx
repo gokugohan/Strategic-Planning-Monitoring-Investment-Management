@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -24,18 +24,22 @@ const LEVEL_BORDER: Record<string, string> = {
 };
 
 export default function NotificationsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  async function load() {
-    const data = await apiFetch<Paginated<NotificationRow>>("/api/notifications/");
+  const load = useCallback(async () => {
+    const data = await apiFetch<Paginated<NotificationRow>>(`/api/notifications/?lang=${locale}`);
     setItems(data.results);
-  }
+  }, [locale]);
 
   useEffect(() => {
-    load().finally(() => setLoading(false));
-  }, []);
+    setFailed(false);
+    load()
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
+  }, [load]);
 
   async function markRead(id: number) {
     await apiFetch(`/api/notifications/${id}/mark_read/`, { method: "POST" });
@@ -58,6 +62,8 @@ export default function NotificationsPage() {
 
       {loading ? (
         <p className="text-secondary small">{t("common.loading")}</p>
+      ) : failed ? (
+        <div className="alert alert-warning py-2 small">{t("notifications.failed")}</div>
       ) : items.length === 0 ? (
         <p className="text-secondary small">{t("notifications.empty")}</p>
       ) : (
@@ -73,17 +79,26 @@ export default function NotificationsPage() {
                 <div>
                   <p className="fw-medium mb-1">
                     {n.title}
-                    {!n.is_read && <span className="badge bg-primary ms-2">new</span>}
+                    {!n.is_read && <span className="badge bg-primary ms-2">{t("notifications.new")}</span>}
                   </p>
-                  {n.message && <p className="text-secondary small mb-1">{n.message}</p>}
+                  {n.message && (
+                    <p className="text-secondary small mb-1 text-break" style={{ whiteSpace: "pre-line" }}>
+                      {n.message}
+                    </p>
+                  )}
                   <p className="text-secondary small mb-0">
-                    {new Date(n.created_at).toLocaleString()}
+                    {new Date(n.created_at).toLocaleString("en-GB", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
                   </p>
                 </div>
                 {!n.is_read && (
                   <button
                     className="btn btn-sm btn-link text-decoration-none"
                     onClick={() => markRead(n.id)}
+                    title={t("notifications.markRead")}
+                    aria-label={t("notifications.markRead")}
                   >
                     ✓
                   </button>

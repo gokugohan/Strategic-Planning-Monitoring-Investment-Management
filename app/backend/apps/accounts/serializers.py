@@ -21,6 +21,7 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "email",
             "full_name",
+            "language",
             "ministry",
             "ministry_name",
             "region",

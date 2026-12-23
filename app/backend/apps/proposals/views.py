@@ -101,9 +101,14 @@ class ProjectProposalViewSet(ScopedModelViewSet):
             comment = payload.validated_data["comment"].strip()
             notify(
                 proposal.created_by,
-                title=f"Proposal {proposal.code}: {state.name}",
-                message=f"'{proposal.title}' moved to {state.name}."
-                + (f"\n\nReviewer's comment: {comment}" if comment else ""),
+                template="proposal_status_comment" if comment else "proposal_status",
+                values={
+                    "code": proposal.code,
+                    "title": proposal.title,
+                    "state": state.name,
+                    "state_code": state.code,
+                    "comment": comment,
+                },
                 level=_level_for_state(state),
                 category="workflow",
                 url="/appraisal/proposals",

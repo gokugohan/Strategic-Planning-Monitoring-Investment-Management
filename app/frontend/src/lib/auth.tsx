@@ -20,6 +20,7 @@ import {
   type LoginResult,
   type User,
 } from "./api";
+import { useI18n } from "./i18n";
 import { clearCachedIndicators } from "./offlineQueue";
 import {
   isSignOutPending,
@@ -77,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const [offline, setOffline] = useState(false);
+  const { locale, applyLocale, unsavedChoice } = useI18n();
   // Signing in or out makes the answer to an earlier question out of date.
   const turn = useRef(0);
 
@@ -137,6 +139,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return result;
   }, []);
+
+  // The language belongs to the account, so notifications and e-mails use it and
+  // it follows the person to other devices. One just chosen here is saved first.
+  useEffect(() => {
+    if (!user || offline) return;
+    if (!unsavedChoice.current && user.language) {
+      if (user.language !== locale) applyLocale(user.language);
+      return;
+    }
+    unsavedChoice.current = false;
+    if (user.language === locale) return;
+    setUser({ ...user, language: locale });
+    apiFetch("/api/auth/me/", {
+      method: "PATCH",
+      body: JSON.stringify({ language: locale }),
+    }).catch(() => {
+      unsavedChoice.current = true; // tried again at the next change
+    });
+  }, [user, offline, locale, applyLocale, unsavedChoice]);
 
   const signIn = useCallback(
     async (email: string, password: string) => adopt(await apiLogin(email, password)),

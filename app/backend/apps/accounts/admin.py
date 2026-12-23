@@ -16,7 +16,7 @@ class UserAdmin(BaseUserAdmin):
     filter_horizontal = ["roles", "groups", "user_permissions"]
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Profile", {"fields": ("full_name", "ministry", "region")}),
+        ("Profile", {"fields": ("full_name", "language", "ministry", "region")}),
         (
             "Roles & permissions",
             {

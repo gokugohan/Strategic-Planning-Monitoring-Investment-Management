@@ -8,6 +8,8 @@ export interface User {
   id: number;
   email: string;
   full_name: string;
+  /** Language of the portal, notifications and e-mails; blank until chosen. */
+  language: import("./i18n").Locale | "";
   ministry: number | null;
   ministry_name: string | null;
   role_codes: string[];

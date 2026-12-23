@@ -5,7 +5,9 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
+  type MutableRefObject,
   type ReactNode,
 } from "react";
 
@@ -30,6 +32,12 @@ const messages: Record<Locale, Dict> = {
   en: {
     ...PROPOSAL_TEXT.en,
     ...COLLECT_TEXT.en,
+    "notifications.title": "Notifications",
+    "notifications.markAllRead": "Mark all as read",
+    "notifications.empty": "No notifications.",
+    "notifications.new": "new",
+    "notifications.markRead": "Mark as read",
+    "notifications.failed": "The notifications could not be loaded.",
     "app.name": "SPIMIS",
     "app.tagline": "Strategic Planning, Monitoring & Investment Management",
     "nav.signOut": "Sign out",
@@ -115,10 +123,6 @@ const messages: Record<Locale, Dict> = {
     "documents.download": "Download",
     "documents.newVersion": "New version",
     "documents.empty": "No documents yet.",
-    "notifications.title": "Notifications",
-    "notifications.markAllRead": "Mark all read",
-    "notifications.empty": "No notifications.",
-    "notifications.unread": "unread",
     "map.title": "Project Map",
     "map.empty": "No geo-tagged projects yet.",
     "flow.title": "Project lifecycle",
@@ -186,6 +190,12 @@ const messages: Record<Locale, Dict> = {
   pt: {
     ...PROPOSAL_TEXT.pt,
     ...COLLECT_TEXT.pt,
+    "notifications.title": "Notificações",
+    "notifications.markAllRead": "Marcar todas como lidas",
+    "notifications.empty": "Não há notificações.",
+    "notifications.new": "nova",
+    "notifications.markRead": "Marcar como lida",
+    "notifications.failed": "Não foi possível carregar as notificações.",
     "login.title": "Iniciar sessão no SPIMIS",
     "login.email": "Endereço de email",
     "login.password": "Palavra-passe",
@@ -223,6 +233,12 @@ const messages: Record<Locale, Dict> = {
   tet: {
     ...PROPOSAL_TEXT.tet,
     ...COLLECT_TEXT.tet,
+    "notifications.title": "Notifikasaun",
+    "notifications.markAllRead": "Marka hotu hanesan lee ona",
+    "notifications.empty": "Laiha notifikasaun.",
+    "notifications.new": "foun",
+    "notifications.markRead": "Marka hanesan lee ona",
+    "notifications.failed": "La konsege hatama notifikasaun sira.",
     "login.title": "Tama ba SPIMIS",
     "login.email": "Enderesu email",
     "login.password": "Liafuan-pasee",
@@ -262,6 +278,10 @@ const messages: Record<Locale, Dict> = {
 interface I18nState {
   locale: Locale;
   setLocale: (l: Locale) => void;
+  /** Use the language of the person's account; not a new choice to save. */
+  applyLocale: (l: Locale) => void;
+  /** True while a language chosen here is not yet saved to an account. */
+  unsavedChoice: MutableRefObject<boolean>;
   /** Text for ``key``; ``{name}`` parts are filled from ``vars``. */
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
@@ -281,11 +301,19 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       document.documentElement.lang = saved;
     }
   }, []);
-  const setLocale = useCallback((l: Locale) => {
+  const unsavedChoice = useRef(false);
+  const applyLocale = useCallback((l: Locale) => {
     setLocaleState(l);
     window.localStorage.setItem(LOCALE_KEY, l);
     document.documentElement.lang = l;
   }, []);
+  const setLocale = useCallback(
+    (l: Locale) => {
+      unsavedChoice.current = true;
+      applyLocale(l);
+    },
+    [applyLocale],
+  );
   const t = useCallback(
     (key: string, vars?: Record<string, string | number>) => {
       const text = messages[locale][key] ?? messages.en[key] ?? key;
@@ -294,7 +322,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [locale],
   );
   return (
-    <I18nContext.Provider value={{ locale, setLocale, t }}>
+    <I18nContext.Provider value={{ locale, setLocale, applyLocale, unsavedChoice, t }}>
       {children}
     </I18nContext.Provider>
   );

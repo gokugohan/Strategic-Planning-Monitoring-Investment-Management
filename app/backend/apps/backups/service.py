@@ -184,11 +184,11 @@ def _admins():
     )
 
 
-def _alert(backup: Backup, title: str, message: str):
+def _alert(backup: Backup, template: str, detail: str):
     from apps.notifications.services import notify
 
     notify(
-        _admins(), title, message, level="error", category="backup",
+        _admins(), template=template, values={"name": backup.name, "detail": detail}, level="error", category="backup",
         url="/admin/backups", related=backup, email=True,
     )
 
@@ -256,12 +256,12 @@ def run_backup(trigger=Backup.Trigger.SCHEDULED, user=None, backup: Backup | Non
         backup.error = str(exc)[:4000] or exc.__class__.__name__
         backup.finished_at = timezone.now()
         backup.save()
-        _alert(backup, "Backup failed", f"Backup {name} failed: {backup.error}")
+        _alert(backup, "backup_failed", backup.error)
         return backup
 
     verify(backup)
     if not backup.verify_ok:
-        _alert(backup, "Backup failed verification", f"Backup {name}: {backup.verify_detail}")
+        _alert(backup, "backup_unverified", backup.verify_detail)
     prune()
     return backup
 

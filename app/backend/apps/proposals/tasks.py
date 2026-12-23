@@ -28,22 +28,25 @@ def remind_stalled_proposals(days=7):
         updated_at__lt=cutoff,
     ).select_related("current_state")
 
-    reviewers = list(User.objects.filter(roles__code__in=REVIEWER_ROLES).distinct())
+    reviewers = list(User.objects.filter(is_active=True, roles__code__in=REVIEWER_ROLES).distinct())
     count = 0
     for instance in stalled:
         proposal = instance.content_object
         if proposal is None:
             continue
         recipients = set(reviewers)
-        if proposal.created_by:
+        if proposal.created_by and proposal.created_by.is_active:
             recipients.add(proposal.created_by)
         notify(
             list(recipients),
-            title=f"Reminder: {proposal.code} awaiting action",
-            message=(
-                f"'{proposal.title}' has been in {instance.current_state.name} "
-                f"since {instance.updated_at.date()}."
-            ),
+            template="proposal_reminder",
+            values={
+                "code": proposal.code,
+                "title": proposal.title,
+                "state": instance.current_state.name,
+                "state_code": instance.current_state.code,
+                "since": timezone.localdate(instance.updated_at),
+            },
             level="warning",
             category="deadline",
             url="/appraisal/proposals",
