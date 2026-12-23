@@ -88,17 +88,17 @@ class ProjectSerializer(serializers.ModelSerializer):
     def _milestones(self, obj):
         return list(obj.milestones.all())  # prefetched in the view
 
-    def get_financial_progress(self, obj):
+    def get_financial_progress(self, obj) -> float | None:
         """Spent as a share of what is allocated, or of the estimated cost if
         nothing is allocated yet."""
         spent = getattr(obj, "spent_total", None) or 0
         base = getattr(obj, "allocated_total", None) or obj.estimated_cost
         return _pct(spent, base)
 
-    def get_schedule(self, obj):
+    def get_schedule(self, obj) -> dict:
         return schedule_status(obj, self._milestones(obj), _today())
 
-    def get_next_milestone(self, obj):
+    def get_next_milestone(self, obj) -> dict | None:
         pending = [m for m in self._milestones(obj) if m.completed_on is None]
         if not pending:
             return None
@@ -156,10 +156,10 @@ class ProjectMilestoneSerializer(_ProjectChildSerializer):
             "completed_late",
         ]
 
-    def get_overdue(self, obj):
+    def get_overdue(self, obj) -> bool:
         return obj.is_overdue(_today())
 
-    def get_completed_late(self, obj):
+    def get_completed_late(self, obj) -> bool:
         return obj.was_late()
 
     def validate_completed_on(self, value):
@@ -190,7 +190,7 @@ class ProgressReportSerializer(_ProjectChildSerializer):
         ]
         read_only_fields = ["recorded_by", "created_at"]
 
-    def get_recorded_by_name(self, obj):
+    def get_recorded_by_name(self, obj) -> str | None:
         return actor_name(obj.recorded_by)
 
     def validate_report_date(self, value):

@@ -67,7 +67,7 @@ def describe(rule: Rule | None) -> str:
     return f"{', '.join(ACTION_NAMES[a] for a in rule.actions)} ({where}{own})"
 
 
-class RuleInput(serializers.Serializer):
+class RolePermissionInput(serializers.Serializer):
     actions = serializers.CharField(allow_blank=True, max_length=3)
     scope = serializers.ChoiceField([MINISTRY, NATIONAL])
     own_only = serializers.BooleanField(default=False)
@@ -79,7 +79,7 @@ class RuleInput(serializers.Serializer):
 
 
 class RolePermissionsInput(serializers.Serializer):
-    rules = serializers.DictField(child=RuleInput(), allow_empty=False)
+    rules = serializers.DictField(child=RolePermissionInput(), allow_empty=False)
     reason = serializers.CharField(max_length=500)
 
     def validate_rules(self, rules):

@@ -50,13 +50,13 @@ class UserSerializer(serializers.ModelSerializer):
             "permissions",
         ]
 
-    def get_permissions(self, obj):
+    def get_permissions(self, obj) -> dict:
         return permissions_for(obj)
 
-    def get_mfa_required(self, obj):
+    def get_mfa_required(self, obj) -> bool:
         return mfa_required_for(obj)
 
-    def get_role_codes(self, obj):
+    def get_role_codes(self, obj) -> list[str]:
         return sorted(obj.role_codes)
 
 
