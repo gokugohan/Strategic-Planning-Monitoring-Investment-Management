@@ -12,4 +12,10 @@ urlpatterns = [
     path("open-data/", open_data.catalogue, name="open-data"),
     path("open-data/indicators/", open_data.indicators, name="open-data-indicators"),
     path("open-data/values/", open_data.values, name="open-data-values"),
+    path("open-data/dashboard/", open_data.dashboard, name="open-data-dashboard"),
+    path(
+        "open-data/indicators/<slug:code>/",
+        open_data.indicator_detail,
+        name="open-data-indicator",
+    ),
 ]
