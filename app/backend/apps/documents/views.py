@@ -13,7 +13,7 @@ from apps.common.models import AuditLog
 from apps.common.signals import record_event
 from apps.rbac.matrix import CREATE
 from apps.rbac.permissions import ScopedModelViewSet, assert_can_write_ministry
-from apps.rbac.scoping import in_region
+from apps.rbac.scoping import FINANCIAL_REVIEWER, documents_under_review, in_region
 
 from .models import Document, DocumentVersion
 from .serializers import (
@@ -40,6 +40,7 @@ class DocumentViewSet(ScopedModelViewSet):
         qs = super().get_queryset()
         if self.request.method in SAFE_METHODS:
             qs = self._with_shared_goal_documents(qs)
+            qs = self._with_documents_under_review(qs)
         # ?entity_type=app_label.model&entity_id=N: documents linked to a record
         entity_type = self.request.query_params.get("entity_type", "")
         entity_id = self.request.query_params.get("entity_id", "")
@@ -67,6 +68,16 @@ class DocumentViewSet(ScopedModelViewSet):
             object_id__in=goals_visible_to(user, as_partner=False).values("pk"),
         )
         return self.queryset.filter(Q(pk__in=scoped.values("pk")) | shared)
+
+    def _with_documents_under_review(self, readable):
+        """A financial officer reads the documents of the proposals of other
+        ministries that wait for the financial review."""
+        user = self.request.user
+        if user.has_national_scope or FINANCIAL_REVIEWER not in user.role_codes:
+            return readable
+        return self.queryset.filter(
+            Q(pk__in=readable.values("pk")) | documents_under_review(user)
+        )
 
     def get_serializer_class(self):
         if self.action == "create":

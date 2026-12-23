@@ -12,6 +12,10 @@ follows the same rules:
 * **Municipality.** An account with a municipality reads, of the records tied
   to a place, only those of that municipality. Plans and national figures, which
   have no place, stay readable but cannot be changed (see ``in_region``).
+
+One exception, for the proposal pages only (``reviewable_proposals``): a
+financial officer also reads the proposals of other ministries while these wait
+for the financial review.
 """
 
 from django.contrib.contenttypes.models import ContentType
@@ -40,6 +44,43 @@ def scope_queryset_to_user(qs, user, ministry_field="ministry"):
             allowed |= Q(pk__in=funded(qs.model, user).values("pk"))
         qs = qs.filter(allowed)
     return _limited(qs, user)
+
+
+# --- financial review ----------------------------------------------------------
+
+FINANCIAL_REVIEWER = "financial_officer"
+
+
+def reviewable_proposals(qs, user):
+    """``qs`` of proposals for the pages where they are read and reviewed: what
+    the user may read anyway and, for a financial officer, those of any ministry
+    that now wait for a step of that role. Reports and totals keep to
+    ``scope_queryset_to_user``, and nothing here allows a change."""
+    from apps.workflow.models import WorkflowTransition
+
+    own = scope_queryset_to_user(qs, user)
+    if FINANCIAL_REVIEWER not in user.role_codes or user.has_national_scope:
+        return own
+    waiting = WorkflowTransition.objects.filter(
+        required_roles__contains=[FINANCIAL_REVIEWER],
+        maker_allowed=False,
+        target_state__is_approved=False,
+    )
+    in_review = qs.model.objects.filter(
+        workflow__current_state__in=waiting.values("source_state")
+    )
+    return qs.filter(
+        Q(pk__in=own.values("pk")) | Q(pk__in=_limited(in_review, user).values("pk"))
+    )
+
+
+def documents_under_review(user) -> Q:
+    """Documents attached to a proposal from ``reviewable_proposals``."""
+    from apps.proposals.models import ProjectProposal
+
+    return _attached_to(
+        ProjectProposal, reviewable_proposals(ProjectProposal.objects.all(), user)
+    )
 
 
 # --- funding ------------------------------------------------------------------

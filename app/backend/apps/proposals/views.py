@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from apps.common.years import YEAR, chosen_year
 from apps.notifications.services import notify
 from apps.rbac.permissions import ScopedModelViewSet
-from apps.rbac.scoping import is_hidden_from_donor
+from apps.rbac.scoping import is_hidden_from_donor, reviewable_proposals
 from apps.workflow.engine import (
     TransitionError,
     lock_for_edit,
@@ -60,6 +60,14 @@ class ProjectProposalViewSet(ScopedModelViewSet):
     filterset_fields = ["ministry", "program", "municipality"]
     search_fields = ["code", "title", "description"]
     ordering_fields = ["created_at", "priority_score", "title"]
+
+    # Where a proposal is read and reviewed; the map and the totals are not.
+    review_actions = ("list", "retrieve", "transition", "history", "appraise")
+
+    def get_queryset(self):
+        if self.action in self.review_actions:
+            return reviewable_proposals(self.queryset.all(), self.request.user)
+        return super().get_queryset()
 
     def filter_queryset(self, queryset):
         """``year`` on the list: first submitted in it (a draft: created)."""
