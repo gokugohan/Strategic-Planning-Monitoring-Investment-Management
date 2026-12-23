@@ -2,6 +2,7 @@
 
 from rest_framework.exceptions import ValidationError
 
+from apps.indicators.progress import as_of  # noqa: F401 - used with these filters
 from apps.planning.models import Framework
 
 from .words import say
@@ -62,26 +63,6 @@ def describe(filters, names: dict, year_is="until") -> str:
         if key in filters:
             parts.append(f"{say(key.replace('_', ' '))}: {say(label)}")
     return "; ".join(parts) or say("all data")
-
-
-def as_of(values, filters):
-    """Values recorded for periods up to the chosen year (and quarter).
-
-    An annual value covers the whole year, so it counts only once the year is
-    complete: without a quarter, or with Q4.
-    """
-    year, quarter = filters.get("year"), filters.get("quarter")
-    if year is None:
-        return list(values)
-
-    def keep(v):
-        if v.period_year != year:
-            return v.period_year < year
-        if v.period_quarter is None:
-            return quarter in (None, 4)
-        return quarter is None or v.period_quarter <= quarter
-
-    return [v for v in values if keep(v)]
 
 
 def sentence(text: str) -> str:

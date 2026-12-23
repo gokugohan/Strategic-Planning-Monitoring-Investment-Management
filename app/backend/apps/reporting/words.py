@@ -226,6 +226,25 @@ WORDS = {
     "Female": ("Feminino", "Feto"),
     "With disability": ("Com deficiência", "Ho defisiénsia"),
     "Without disability": ("Sem deficiência", "La ho defisiénsia"),
+    # Comparison of two years
+    "Item": ("Elemento", "Elementu"),
+    "Difference": ("Diferença", "Diferensa"),
+    "Change %": ("Variação %", "Mudansa %"),
+    "Result": ("Resultado", "Rezultadu"),
+    "Value {year}": ("Valor {year}", "Valór {year}"),
+    "Period of the value {year}": ("Período do valor {year}", "Valór nia períodu {year}"),
+    "Target {year}": ("Meta {year}", "Meta {year}"),
+    "Achievement % {year}": ("Realização % {year}", "Realizasaun % {year}"),
+    "Better": ("Melhor", "Di'ak liu"),
+    "Worse": ("Pior", "Aat liu"),
+    "No change": ("Sem alteração", "La iha mudansa"),
+    "Changed": ("Alterado", "Muda"),
+    "No data to compare": ("Sem dados para comparar", "La iha dadus atu kompara"),
+    "No newer value": ("Sem valor mais recente", "La iha valór foun liu"),
+    "Year against quarter: not judged": (
+        "Ano face a trimestre: sem avaliação", "Tinan kompara ho trimestre: la avalia",
+    ),
+    "Comparison of {a} and {b}": ("Comparação de {a} e {b}", "Komparasaun {a} ho {b}"),
 }
 
 

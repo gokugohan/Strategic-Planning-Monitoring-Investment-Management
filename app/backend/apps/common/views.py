@@ -1,8 +1,7 @@
 from collections import Counter
 
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Count, Exists, IntegerField, OuterRef, Subquery
-from django.db.models.functions import Coalesce, Length
+from django.db.models import Count
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
@@ -11,14 +10,16 @@ from rest_framework.response import Response
 
 from apps.budget.models import BudgetAllocation
 from apps.budget.totals import totals_of
+from apps.common.years import YEAR, chosen_year
 from apps.datacollection.models import IndicatorValue, ReviewStatus
 from apps.datacollection.review import values_to_review
 from apps.indicators.models import Indicator
 from apps.planning.models import Framework, StrategicGoal
 from apps.proposals.models import ProjectProposal
 from apps.proposals.publication import texts_to_publish
+from apps.proposals.years import with_year
 from apps.rbac.permissions import scope_queryset_to_user
-from apps.reporting.reports import REPORTS
+from apps.reporting.reports import REPORTS, goal_results
 from apps.workflow.engine import review_state_ids
 from apps.workflow.models import WorkflowInstance
 
@@ -38,21 +39,31 @@ def health(request):
     )
 
 
-@extend_schema(responses={200: dict})
+@extend_schema(parameters=[YEAR], responses={200: dict})
 @api_view(["GET"])
 def dashboard_summary(request):
-    """Cross-module dashboard metrics, scoped to the caller's ministry."""
+    """Cross-module dashboard metrics, scoped to the caller's ministry.
+
+    With a year: the proposals first submitted in it and the budget of that
+    fiscal year. The numbers of goals and indicators, the status of a proposal
+    and the open tasks have no history: they are always today's."""
     user = request.user
+    year = chosen_year(request)
 
     goals = scope_queryset_to_user(StrategicGoal.objects.all(), user)
     indicators = scope_queryset_to_user(Indicator.objects.all(), user)
     proposals = scope_queryset_to_user(ProjectProposal.objects.all(), user)
     allocations = scope_queryset_to_user(BudgetAllocation.objects.all(), user)
+    of_year = proposals
+    if year:
+        of_year = with_year(proposals).filter(year=year)
+        allocations = allocations.filter(fiscal_year=year)
+    counted_ids = set(of_year.values_list("pk", flat=True))
 
     counts = {
         "strategic_goals": goals.count(),
         "indicators": indicators.count(),
-        "proposals": proposals.count(),
+        "proposals": len(counted_ids),
         "allocations": allocations.count(),
     }
 
@@ -76,7 +87,8 @@ def dashboard_summary(request):
     for inst in instances:
         state = inst.current_state
         state_by_obj[inst.object_id] = state
-        counter[state.code] += 1
+        if inst.object_id in counted_ids:
+            counter[state.code] += 1
         labels[state.code] = state.name
     proposals_by_state = [
         {"state": code, "label": labels[code], "count": n} for code, n in counter.most_common()
@@ -200,30 +212,20 @@ def dashboard_summary(request):
 
 
 @extend_schema(
-    parameters=[OpenApiParameter("framework", enum=Framework.values, required=True)],
+    parameters=[OpenApiParameter("framework", enum=Framework.values, required=True), YEAR],
     responses={200: dict},
 )
 @api_view(["GET"])
 def dashboard_goals(request):
-    """The goals of one framework, with how many of their indicators have data."""
+    """The goals of one framework, with how many of their indicators have data
+    and their average achievement: the figures of the Strategic Goals report."""
     framework = request.query_params.get("framework")
     if framework not in Framework.values:
         raise ValidationError({"framework": f"Use one of: {', '.join(Framework.values)}."})
-    indicators = scope_queryset_to_user(Indicator.objects.all(), request.user).filter(
-        goal=OuterRef("pk")
-    )
-    with_data = indicators.filter(
-        Exists(IndicatorValue.objects.filter(indicator=OuterRef("pk"), dimension="", status=ReviewStatus.APPROVED
-        ))
-    )
-    goals = (
-        scope_queryset_to_user(StrategicGoal.objects.filter(framework=framework), request.user)
-        .select_related("ministry")
-        .annotate(
-            indicator_count=_count(indicators), with_data=_count(with_data),
-        )
-        .order_by(Length("code"), "code")
-    )
+    filters = {"framework": framework}
+    if year := chosen_year(request):
+        filters["year"] = year
+    goals = goal_results(request.user, filters)
     return Response({
         "framework": framework,
         "goals": [
@@ -234,15 +236,8 @@ def dashboard_goals(request):
                 "status": g.status,
                 "target_year": g.target_year,
                 "ministry": g.ministry.name if g.ministry else None,
-                "indicator_count": g.indicator_count,
-                "with_data": g.with_data,
+                **results,
             }
-            for g in goals
+            for g, results in sorted(goals, key=lambda found: (len(found[0].code), found[0].code))
         ],
     })
-
-
-def _count(queryset):
-    """COUNT(*) of a correlated subquery; 0 when it is empty."""
-    counted = queryset.order_by().values("goal").annotate(n=Count("pk")).values("n")
-    return Coalesce(Subquery(counted, output_field=IntegerField()), 0)

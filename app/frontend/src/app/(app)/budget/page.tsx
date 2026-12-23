@@ -1,16 +1,18 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
+import { useYear, withYear } from "@/lib/year";
 import { Commitments, useCommitments } from "@/components/Commitments";
 import { DataTableHeader } from "@/components/DataTableHeader";
 import { Pager } from "@/components/Pager";
 import { ProgrammeField } from "@/components/ProgrammeField";
 import { ResourceManager } from "@/components/ResourceManager";
+import { YearSelect } from "@/components/YearSelect";
 
 interface Ministry {
   id: number;
@@ -93,6 +95,7 @@ export default function BudgetPage() {
   const [source, setSource] = useState<number | "">("");
   const [programme, setProgramme] = useState<number | "">("");
 
+  const [year, setYear] = useYear();
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [proposal, setProposal] = useState<number | "">("");
   const [tab, setTab] = useState<"allocations" | "ceilings">("allocations");
@@ -115,9 +118,12 @@ export default function BudgetPage() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterMinistry, pageSize]);
+  }, [debouncedSearch, filterMinistry, pageSize, year]);
+
+  const request = useRef(0); // a slow answer for an earlier choice is dropped
 
   async function loadAllocations(p = page) {
+    const mine = ++request.current;
     setLoading(true);
     try {
       const ps = pageSize === "all" ? 1000 : pageSize;
@@ -128,11 +134,13 @@ export default function BudgetPage() {
       if (filterMinistry !== "") {
         url += `&ministry=${filterMinistry}`;
       }
+      url = withYear(url, year, "fiscal_year");
       const data = await apiFetch<Paginated<Allocation>>(url);
+      if (mine !== request.current) return;
       setAllocations(data.results);
       setTotalCount(data.count);
     } finally {
-      setLoading(false);
+      if (mine === request.current) setLoading(false);
     }
   }
 
@@ -150,7 +158,7 @@ export default function BudgetPage() {
   useEffect(() => {
     loadAllocations(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterMinistry, pageSize]);
+  }, [page, debouncedSearch, filterMinistry, pageSize, year]);
 
   // Only approved proposals can receive a budget.
   useEffect(() => {
@@ -234,7 +242,7 @@ export default function BudgetPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-4">
+      <div className="d-flex align-items-center justify-content-between mb-3">
         <h1 className="h3 fw-semibold mb-0">{t("budget.title")}</h1>
         {canCreate && tab === "allocations" && (
           <button onClick={toggleForm} className="btn btn-primary">
@@ -244,6 +252,15 @@ export default function BudgetPage() {
       </div>
 
       {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
+
+      <YearSelect
+        year={year}
+        onChange={(next) => {
+          setPage(1);
+          setYear(next);
+        }}
+        note={t("A year shows the budget, commitments and expenses of that fiscal year only.")}
+      />
 
       <ul className="nav nav-pills gap-1 mb-3">
         {(["allocations", "ceilings"] as const).map((key) => (
@@ -268,6 +285,7 @@ export default function BudgetPage() {
           title={t("Ministry ceilings")}
           subtitle={t("The most a ministry can be allocated in a year. Allocations above it are refused.")}
           endpoint="/api/budget-ceilings/"
+          query={year ? `&fiscal_year=${year}` : ""}
           readOnly={!can("budget_config", "edit")}
           nameOf={(row) => `${row.ministry_name} ${row.fiscal_year}`}
           columns={[
@@ -424,7 +442,7 @@ export default function BudgetPage() {
             {t("common.loading")}
           </div>
         ) : allocations.length === 0 ? (
-          <div className="card-body text-secondary small">{t("budget.empty")}</div>
+          <div className="card-body text-secondary small">{year ? t("No budget lines for {year}.", { year }) : t("budget.empty")}</div>
         ) : (
           <>
             <div className="table-responsive">

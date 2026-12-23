@@ -3,11 +3,11 @@ from datetime import date
 from django.db.models import Count, Prefetch, Q
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.common.history import HistoryMixin
+from apps.common.years import YEAR, chosen_year
 from apps.indicators.models import Indicator, IndicatorStatus
 from apps.indicators.progress import indicator_row, indicator_summary
 from apps.rbac.matrix import CREATE, EDIT
@@ -211,22 +211,16 @@ class ProgramViewSet(ScopedModelViewSet):
 @permission_classes([IsAuthenticated, HasInternalAccess])
 def dashboard_programmes(request):
     """Government Programmes dashboard: results chain, budget and execution by sector."""
-    raw = request.query_params.get("year")
-    if not raw:
-        year = default_year(request.user)
-    elif raw.isdecimal() and 2000 <= int(raw) <= 2100:
-        year = int(raw)
-    else:
-        raise ValidationError({"year": ["Enter a year between 2000 and 2100."]})
+    year = chosen_year(request) or default_year(request.user)
     return Response(programme_dashboard(request.user, year))
 
 
-@extend_schema(responses={200: dict})
+@extend_schema(parameters=[YEAR], responses={200: dict})
 @api_view(["GET"])
 @permission_classes([IsAuthenticated, HasInternalAccess])
 def dashboard_sectors(request):
     """Sectoral dashboard: goals, targets and indicators per sector and framework."""
-    return Response(sector_dashboard(request.user))
+    return Response(sector_dashboard(request.user, chosen_year(request)))
 
 
 class _GoalChildViewSet(HistoryMixin, ScopedModelViewSet):
