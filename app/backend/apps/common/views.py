@@ -19,6 +19,7 @@ from apps.proposals.models import ProjectProposal
 from apps.proposals.publication import texts_to_publish
 from apps.proposals.years import with_year
 from apps.rbac.permissions import scope_queryset_to_user
+from apps.rbac.scoping import reviewable_proposals
 from apps.reporting.reports import REPORTS, goal_results
 from apps.workflow.engine import review_state_ids
 from apps.workflow.models import WorkflowInstance
@@ -104,8 +105,12 @@ def dashboard_summary(request):
     }
 
     # ---- Lifecycle flow + "needs action" cues ----
-    waiting = review_state_ids()
-    review_pending = sum(1 for s in state_by_obj.values() if s.pk in waiting)
+    # With those of other ministries that a financial officer is asked to review.
+    review_pending = WorkflowInstance.objects.filter(
+        content_type=ct,
+        object_id__in=reviewable_proposals(ProjectProposal.objects.all(), user).values("pk"),
+        current_state__in=review_state_ids(),
+    ).count()
     approved_ids = [oid for oid, s in state_by_obj.items() if s.is_approved]
     funded_ids = set(
         BudgetAllocation.objects.filter(proposal_id__in=approved_ids).values_list(
