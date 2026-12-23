@@ -140,7 +140,7 @@ services:
 
   redis:
     <<: *service
-    image: redis:7-alpine
+    image: redis:8-alpine
     networks: [data]
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
