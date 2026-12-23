@@ -20,7 +20,9 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,  # inherit all base settings
     "DEFAULT_THROTTLE_CLASSES": [],
-    "DEFAULT_THROTTLE_RATES": {},
+    "DEFAULT_THROTTLE_RATES": {
+        "user": None, "portal_settings": None, "sign_in": None, "failed_sign_in": None,
+    },
 }
 
 # No Redis in unit tests.

@@ -7,6 +7,7 @@ from rest_framework.decorators import action
 
 from apps.accounts import mfa
 from apps.accounts.models import User
+from apps.accounts.throttles import PortalSettingsThrottle
 from apps.accounts.views import revoke_all_refresh_tokens
 from apps.budget.models import FundingSource
 from apps.budget.serializers import FundingSourceSerializer
@@ -105,6 +106,7 @@ class SystemSettingsPublicView(APIView):
     """Public read-only endpoint for portal branding/settings."""
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
+    throttle_classes = [PortalSettingsThrottle]
 
     def get(self, request, *args, **kwargs):
         settings = SystemSettings.load()

@@ -13,6 +13,7 @@ import threading
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_save
 from django.dispatch import receiver
+from rest_framework.throttling import BaseThrottle
 
 from .models import AuditLog
 
@@ -40,15 +41,17 @@ def set_current_request_context(request=None, user=None, ip=None, user_agent='')
     _local.ip = ip
     _local.user_agent = user_agent or ''
 
+def client_ip(request):
+    """The caller's address. X-Forwarded-For counts only as far as our own
+    proxies wrote it (TRUSTED_PROXY_COUNT): the rest can be made up."""
+    return BaseThrottle().get_ident(request)
+
 def _get_ip():
     if getattr(_local, 'ip', None):
         return _local.ip
     request = getattr(_local, 'request', None)
     if request:
-        forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-        if forwarded:
-            return forwarded.split(',')[0].strip()
-        return request.META.get('REMOTE_ADDR')
+        return client_ip(request)
     return None
 
 def _get_ua():
@@ -224,8 +227,7 @@ def _on_login(sender, request, user, **kwargs):
     ip = None
     ua = ''
     if request:
-        forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-        ip = forwarded.split(',')[0].strip() if forwarded else request.META.get('REMOTE_ADDR')
+        ip = client_ip(request)
         ua = request.META.get('HTTP_USER_AGENT', '')
     entry = AuditLog(
         actor=user,
@@ -244,8 +246,7 @@ def _on_login_failed(sender, credentials, request, **kwargs):
     ip = None
     ua = ''
     if request:
-        forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-        ip = forwarded.split(',')[0].strip() if forwarded else request.META.get('REMOTE_ADDR')
+        ip = client_ip(request)
         ua = request.META.get('HTTP_USER_AGENT', '')
     entry = AuditLog(
         actor=None,
