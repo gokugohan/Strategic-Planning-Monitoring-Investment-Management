@@ -97,6 +97,23 @@ def require_own_password(request, user) -> None:
         raise PasswordChangeRequired()
 
 
+class UnderMaintenance(exceptions.APIException):
+    status_code = 503
+    default_detail = "The system is under maintenance. Please try again later."
+    default_code = "maintenance"
+
+
+def require_open_system(request, user) -> None:
+    """In maintenance mode only administrators can work; others can still
+    reach their own account and sign out."""
+    from apps.portal.models import SystemSettings
+
+    if request.path.startswith(REFRESH_PATH) or not SystemSettings.maintenance_on():
+        return
+    if not (user.is_superuser or "system_admin" in user.role_codes):
+        raise UnderMaintenance()
+
+
 class JWTCookieAuthentication(JWTAuthentication):
     """Bearer header first (API clients), then the httpOnly access cookie."""
 
@@ -106,6 +123,7 @@ class JWTCookieAuthentication(JWTAuthentication):
             result = super().authenticate(request)
             if result:
                 require_own_password(request, result[0])
+                require_open_system(request, result[0])
             return result
         raw = request.COOKIES.get(ACCESS_COOKIE)
         if not raw:
@@ -119,4 +137,5 @@ class JWTCookieAuthentication(JWTAuthentication):
         check_origin(request)
         user = self.get_user(validated)
         require_own_password(request, user)
+        require_open_system(request, user)
         return user, validated

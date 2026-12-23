@@ -5,7 +5,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
-from apps.common.views import dashboard_sdg, dashboard_sdp, dashboard_summary, health
+from apps.common.views import dashboard_goals, dashboard_summary, health
 from apps.datacollection.views import dashboard_cross_cutting
 from apps.planning.views import dashboard_programmes, dashboard_sectors
 
@@ -13,8 +13,7 @@ urlpatterns = [
     path("console/", admin.site.urls),
     path("api/health/", health, name="health"),
     path("api/dashboard/summary/", dashboard_summary, name="dashboard-summary"),
-    path("api/dashboard/sdp/", dashboard_sdp, name="dashboard-sdp"),
-    path("api/dashboard/sdg/", dashboard_sdg, name="dashboard-sdg"),
+    path("api/dashboard/goals/", dashboard_goals, name="dashboard-goals"),
     path("api/dashboard/programmes/", dashboard_programmes, name="dashboard-programmes"),
     path("api/dashboard/sectors/", dashboard_sectors, name="dashboard-sectors"),
     path("api/dashboard/cross-cutting/", dashboard_cross_cutting, name="dashboard-cross-cutting"),
