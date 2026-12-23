@@ -8,8 +8,8 @@ from django.utils import timezone
 from apps.notifications.services import notify
 from apps.proposals.models import ProjectProposal
 from apps.rbac.scoping import FINANCIAL_REVIEWER, reviewable_proposals
-from apps.workflow.engine import allowed_roles, is_maker, next_steps
-from apps.workflow.models import WorkflowInstance
+from apps.workflow.engine import FINAL_APPROVER, allowed_roles, is_maker, next_steps
+from apps.workflow.models import WorkflowInstance, WorkflowTransition
 
 User = get_user_model()
 
@@ -22,29 +22,62 @@ def _can_act(instance, proposal):
     return {u for u in people if reviewable_proposals(mine, u).exists()}
 
 
-def ask_for_financial_review(proposal, actor):
-    """Tell the financial officers that ``proposal`` now waits for them. Not the
-    person who just moved it, nor its author, who may not review it."""
+def _roles_asked(state) -> set[str]:
+    """Roles whose work it is to move a proposal on from ``state``. Being able
+    to reject it or send it back is not enough. The Approver may stand in for
+    other reviewers, so is asked for the final approval, or if no one else is."""
+    onward = [
+        t for t in WorkflowTransition.objects.filter(source_state=state, maker_allowed=False)
+        .select_related("target_state")
+        if t.target_state.is_approved
+        or not (
+            t.target_state.is_final
+            or t.target_state.outgoing_transitions.filter(maker_allowed=True).exists()
+        )
+    ]
+    roles = {r for t in onward for r in allowed_roles(t)}
+    asked = roles & {"reviewer", FINANCIAL_REVIEWER}
+    if FINAL_APPROVER in roles and (not asked or any(t.target_state.is_approved for t in onward)):
+        asked.add(FINAL_APPROVER)
+    return asked
+
+
+def ask_for_review(proposal, actor, previous_state):
+    """Tell the reviewers, financial officers or Approvers that ``proposal`` now
+    waits for them; not again if it was already with the same role. Neither the
+    person who just moved it nor its author, who may not review it, is told."""
     instance = proposal.instance
-    if not any(FINANCIAL_REVIEWER in allowed_roles(t) for t in next_steps(instance)):
+    state = instance.current_state
+    roles = _roles_asked(state) - _roles_asked(previous_state)
+    if not roles:
         return
-    officers = {
+    people = {
         u for u in _can_act(instance, proposal)
-        if FINANCIAL_REVIEWER in u.role_codes and u != actor and not is_maker(instance, u)
+        if u.role_codes & roles and u != actor and not is_maker(instance, u)
     }
-    notify(
-        officers,
-        template="proposal_financial_review",
-        values={
-            "code": proposal.code,
-            "title": proposal.title,
-            "ministry": proposal.ministry.name,
-        },
-        category="workflow",
-        url="/appraisal/reviews",
-        related=proposal,
-        email=True,
-    )
+    deciding = next_steps(instance).filter(target_state__is_approved=True).exists()
+    approvers = {
+        u for u in people if deciding and FINAL_APPROVER in roles & u.role_codes
+    }
+    for recipients, template in (
+        (approvers, "proposal_final_approval"),
+        (people - approvers, "proposal_review"),
+    ):
+        notify(
+            recipients,
+            template=template,
+            values={
+                "code": proposal.code,
+                "title": proposal.title,
+                "ministry": proposal.ministry.name,
+                "state": state.name,
+                "state_code": state.code,
+            },
+            category="workflow",
+            url="/appraisal/reviews",
+            related=proposal,
+            email=True,
+        )
 
 
 @shared_task
