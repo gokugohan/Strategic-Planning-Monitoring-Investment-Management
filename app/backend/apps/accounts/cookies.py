@@ -33,31 +33,22 @@ def _cookie_kwargs(path: str) -> dict:
     }
 
 
-def _set_cookies(response, access: str, access_age: int, refresh: str, refresh_age: int | None):
-    response.set_cookie(ACCESS_COOKIE, access, max_age=access_age, **_cookie_kwargs(ACCESS_PATH))
-    response.set_cookie(REFRESH_COOKIE, refresh, max_age=refresh_age, **_cookie_kwargs(REFRESH_PATH))
-    return response
-
-
-def set_oidc_cookies(response, tokens: dict):
-    """Same cookies, holding Keycloak's tokens for as long as Keycloak says."""
-    return _set_cookies(
-        response,
-        tokens["access_token"], int(tokens["expires_in"]),
-        tokens["refresh_token"], int(tokens.get("refresh_expires_in") or 0) or None,
-    )
-
-
 def set_auth_cookies(response, refresh: RefreshToken | str, access: str | None = None):
     if isinstance(refresh, RefreshToken):
         access = access or str(refresh.access_token)
         refresh = str(refresh)
     jwt = settings.SIMPLE_JWT
-    return _set_cookies(
-        response,
-        access, int(jwt["ACCESS_TOKEN_LIFETIME"].total_seconds()),
-        refresh, int(jwt["REFRESH_TOKEN_LIFETIME"].total_seconds()),
+    response.set_cookie(
+        ACCESS_COOKIE, access,
+        max_age=int(jwt["ACCESS_TOKEN_LIFETIME"].total_seconds()),
+        **_cookie_kwargs(ACCESS_PATH),
     )
+    response.set_cookie(
+        REFRESH_COOKIE, refresh,
+        max_age=int(jwt["REFRESH_TOKEN_LIFETIME"].total_seconds()),
+        **_cookie_kwargs(REFRESH_PATH),
+    )
+    return response
 
 
 def clear_auth_cookies(response):
@@ -94,36 +85,20 @@ def check_origin(request) -> None:
 
 
 class JWTCookieAuthentication(JWTAuthentication):
-    """Bearer header first (API clients), then the httpOnly access cookie.
-
-    Tokens naming Keycloak as issuer are checked against Keycloak's public keys
-    (oidc.py); SPIMIS's own tokens only count while local login is enabled.
-    """
-
-    def _user_and_token(self, raw):
-        from . import oidc
-
-        token = raw.decode("latin-1") if isinstance(raw, bytes) else raw
-        if oidc.issued_by_keycloak(token):
-            return oidc.authenticate_access_token(token)
-        if not settings.LOCAL_LOGIN_ENABLED:
-            raise InvalidToken("Local sessions are disabled.")
-        validated = self.get_validated_token(raw)
-        return self.get_user(validated), validated
+    """Bearer header first (API clients), then the httpOnly access cookie."""
 
     def authenticate(self, request):
         header = self.get_header(request)
         if header is not None:
-            raw = self.get_raw_token(header)
-            return None if raw is None else self._user_and_token(raw)
+            return super().authenticate(request)
         raw = request.COOKIES.get(ACCESS_COOKIE)
         if not raw:
             return None
         try:
-            user, token = self._user_and_token(raw)
-        except exceptions.AuthenticationFailed:
+            validated = self.get_validated_token(raw)
+        except InvalidToken:
             # Expired/invalid cookie = anonymous. Public endpoints keep working;
             # protected ones still answer 401, which makes the client refresh.
             return None
         check_origin(request)
-        return user, token
+        return self.get_user(validated), validated

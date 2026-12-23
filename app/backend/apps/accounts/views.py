@@ -13,7 +13,6 @@ Login is two-step when two-factor authentication applies:
 Session tokens are only ever sent as httpOnly cookies (see cookies.py).
 """
 
-from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -21,7 +20,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.generics import RetrieveUpdateAPIView
-from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
@@ -29,8 +28,8 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from . import lockout, mfa, oidc
-from .cookies import REFRESH_COOKIE, clear_auth_cookies, set_auth_cookies, set_oidc_cookies
+from . import lockout, mfa
+from .cookies import REFRESH_COOKIE, clear_auth_cookies, set_auth_cookies
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -80,18 +79,7 @@ def _expired_token():
     )
 
 
-class LocalLoginOnly(BasePermission):
-    """Django's own password and 2FA steps: only while local login is enabled,
-    and never for a session that came from Keycloak, which then owns both."""
-
-    message = "Passwords and two-factor authentication are managed in Keycloak."
-
-    def has_permission(self, request, view):
-        return settings.LOCAL_LOGIN_ENABLED and not isinstance(request.auth, oidc.KeycloakClaims)
-
-
 class LoginView(PublicAuthView):
-    permission_classes = [LocalLoginOnly]
 
     @extend_schema(request=LoginSerializer)
     def post(self, request):
@@ -113,7 +101,6 @@ class LoginView(PublicAuthView):
 class MFAVerifyView(PublicAuthView):
     """Second login step: authenticator code or a recovery code."""
 
-    permission_classes = [LocalLoginOnly]
 
     @extend_schema(request=MFAPendingCodeSerializer)
     def post(self, request):
@@ -139,7 +126,7 @@ def _enrolment_user(request, mfa_token: str | None):
 
 
 class MFASetupView(APIView):
-    permission_classes = [LocalLoginOnly]  # logged-in user, or a valid setup token
+    permission_classes = [AllowAny]  # logged-in user, or a valid setup token
 
     @extend_schema(request=MFAPendingSerializer)
     def post(self, request):
@@ -158,7 +145,7 @@ class MFASetupView(APIView):
 
 
 class MFAEnableView(APIView):
-    permission_classes = [LocalLoginOnly]  # logged-in user, or a valid setup token
+    permission_classes = [AllowAny]  # logged-in user, or a valid setup token
 
     @extend_schema(request=MFAPendingCodeSerializer)
     def post(self, request):
@@ -187,13 +174,9 @@ class MFADisableView(APIView):
 
     @extend_schema(request=MFADisableSerializer)
     def post(self, request):
-        user = request.user
-        # A Keycloak session of a user with 2FA has already passed the second
-        # factor (cookies.py), and SPIMIS cannot check a Keycloak password.
-        via_keycloak = isinstance(request.auth, oidc.KeycloakClaims)
         s = MFADisableSerializer(data=request.data)
-        if not via_keycloak:
-            s.is_valid(raise_exception=True)
+        s.is_valid(raise_exception=True)
+        user = request.user
         if mfa.mfa_required_for(user):
             return Response(
                 {"detail": "Two-factor authentication is mandatory for your role."},
@@ -201,9 +184,6 @@ class MFADisableView(APIView):
             )
         if not user.mfa_enabled:
             return Response({"detail": "Two-factor authentication is not enabled."}, status=400)
-        if via_keycloak:
-            mfa.disable(user)
-            return Response({"user": UserSerializer(user).data})
         if not user.check_password(s.validated_data["password"]):
             return Response({"password": ["Wrong password."]}, status=status.HTTP_400_BAD_REQUEST)
         raise_if_locked(user.email)
@@ -216,7 +196,7 @@ class MFADisableView(APIView):
 class MFARecoveryCodesView(APIView):
     # Own-account endpoint: open to every signed-in user, including external
     # roles that the default HasInternalAccess would refuse.
-    permission_classes = [IsAuthenticated, LocalLoginOnly]
+    permission_classes = [IsAuthenticated]
     """Replace all recovery codes (requires a current code)."""
 
     @extend_schema(request=MFACodeSerializer)
@@ -242,39 +222,16 @@ class CookieTokenRefreshView(PublicAuthView):
         raw = request.COOKIES.get(REFRESH_COOKIE) or request.data.get("refresh")
         if not raw:
             return Response({"detail": "Not signed in."}, status=status.HTTP_401_UNAUTHORIZED)
-        if oidc.issued_by_keycloak(raw):
-            return self._refresh_keycloak(raw)
-        if not settings.LOCAL_LOGIN_ENABLED:
-            return self._expired()
         s = TokenRefreshSerializer(data={"refresh": raw})
         try:
             s.is_valid(raise_exception=True)
         except (TokenError, AuthenticationFailed):  # expired, revoked, or user disabled
-            return self._expired()
+            return clear_auth_cookies(
+                Response({"detail": "Session expired."}, status=status.HTTP_401_UNAUTHORIZED)
+            )
         data = s.validated_data
         response = Response({"detail": "ok"})
         return set_auth_cookies(response, data.get("refresh", raw), data["access"])
-
-    @staticmethod
-    def _expired():
-        return clear_auth_cookies(
-            Response({"detail": "Session expired."}, status=status.HTTP_401_UNAUTHORIZED)
-        )
-
-    def _refresh_keycloak(self, raw):
-        try:
-            tokens = oidc.refresh(raw)
-            # Also refuses users disabled in SPIMIS since the last refresh.
-            oidc.authenticate_access_token(tokens["access_token"])
-        except oidc.OIDCUnavailable:
-            # Not the user's fault: keep the cookies so the session can resume.
-            return Response(
-                {"detail": "The sign-in service is unavailable."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except (oidc.OIDCRejected, AuthenticationFailed, KeyError):
-            return self._expired()
-        return set_oidc_cookies(Response({"detail": "ok"}), tokens)
 
 
 class LogoutView(PublicAuthView):
@@ -285,9 +242,7 @@ class LogoutView(PublicAuthView):
 
     def post(self, request):
         raw = request.COOKIES.get(REFRESH_COOKIE)
-        if raw and oidc.issued_by_keycloak(raw):
-            oidc.end_session(raw)
-        elif raw:
+        if raw:
             try:
                 RefreshToken(raw).blacklist()
             except TokenError:
@@ -318,7 +273,7 @@ class MeView(RetrieveUpdateAPIView):
 
 
 class ChangePasswordView(APIView):
-    permission_classes = [IsAuthenticated, LocalLoginOnly]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(request=ChangePasswordSerializer, responses={200: None, 400: None})
     def post(self, request, *args, **kwargs):
