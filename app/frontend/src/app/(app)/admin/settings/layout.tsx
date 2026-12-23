@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Portal Settings",
+  title: "System Settings",
 };
 
 export default function SettingsLayout({
