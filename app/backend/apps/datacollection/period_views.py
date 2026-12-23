@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from apps.common.history import HistoryMixin, change_reason
 from apps.notifications.services import notify
 from apps.organization.models import Ministry
-from apps.rbac.matrix import EDIT, NATIONAL, WRITE_RULES, write_rule
+from apps.rbac.matrix import EDIT, NATIONAL, rules_in_force, write_rule
 from apps.rbac.permissions import RoleMatrixPermission
 
 from .models import EditGrant, MinistryReportingRule, ReportingPeriod
@@ -25,7 +25,7 @@ PAGE_URL = "/dashboard/reporting-periods"
 
 def ministry_reporters(ministry_ids):
     """Users who enter indicator values for these ministries."""
-    roles = [r for r, rule in WRITE_RULES["indicator_value"].items() if rule.scope != NATIONAL]
+    roles = [r for r, rule in rules_in_force("indicator_value").items() if rule.scope != NATIONAL]
     return list(
         User.objects.filter(
             is_active=True, ministry_id__in=ministry_ids, roles__code__in=roles
@@ -36,7 +36,7 @@ def ministry_reporters(ministry_ids):
 def period_administrators():
     return list(
         User.objects.filter(
-            is_active=True, roles__code__in=list(WRITE_RULES["reporting_period"])
+            is_active=True, roles__code__in=list(rules_in_force("reporting_period"))
         ).distinct()
     )
 

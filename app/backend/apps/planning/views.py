@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from apps.common.history import HistoryMixin
 from apps.indicators.models import Indicator, IndicatorStatus
 from apps.indicators.progress import indicator_row, indicator_summary
+from apps.rbac.matrix import CREATE, EDIT
 from apps.rbac.permissions import (
     HasInternalAccess,
     ScopedModelViewSet,
@@ -102,9 +103,9 @@ class StrategicGoalViewSet(ScopedModelViewSet):
         return Response(
             {
                 "goal": StrategicGoalSerializer(goal, context={"request": request}).data,
-                "can_edit": can_write_ministry(request.user, "planning", "edit", goal.ministry_id),
+                "can_edit": can_write_ministry(request.user, "planning", EDIT, goal.ministry_id),
                 "can_monitor": can_write_ministry(
-                    request.user, "goal_monitoring", "create", goal.ministry_id
+                    request.user, "goal_monitoring", CREATE, goal.ministry_id
                 ),
                 "chain": [
                     {

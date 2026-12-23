@@ -1,6 +1,8 @@
 from rest_framework.routers import DefaultRouter
 
 from django.urls import path
+from apps.rbac.role_permissions import RolePermissionsView, RolePermissionView
+
 from .views import (
     FundingSourceAdminViewSet,
     MinistryAdminViewSet,
@@ -23,6 +25,8 @@ router.register("funding-sources", FundingSourceAdminViewSet, basename="portal-f
 router.register("workflows", WorkflowAdminViewSet, basename="portal-workflow")
 
 urlpatterns = [
+    path("role-permissions/", RolePermissionsView.as_view(), name="portal-role-permissions"),
+    path("role-permissions/<slug:code>/", RolePermissionView.as_view(), name="portal-role-permission"),
     path("settings/", SystemSettingsAdminView.as_view(), name="portal-settings"),
     path("settings/public/", SystemSettingsPublicView.as_view(), name="portal-settings-public"),
 ] + router.urls

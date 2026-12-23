@@ -11,6 +11,7 @@ interface AuditLog {
   entity: string;
   entity_id: string;
   changes: Record<string, any>;
+  reason: string;
   ip_address: string;
   created_at: string;
 }
@@ -39,6 +40,15 @@ function AuditLogChanges({ changes }: { changes: Record<string, any> }) {
           <span className="fw-semibold text-secondary font-monospace bg-light px-1 rounded border">
             {field}
           </span>
+          {/* Role assignments: {added: [...]} or {removed: [...]} */}
+          {(["added", "removed"] as const).map(
+            (verb) =>
+              Array.isArray(diff?.[verb]) && (
+                <span key={verb}>
+                  {verb}: {diff[verb].join(", ")}
+                </span>
+              ),
+          )}
           {diff && diff.from !== undefined && (
             <span className="text-decoration-line-through text-danger px-1 rounded" style={{ background: "#fef2f2" }}>
               {diff.from === null ? "null" : String(diff.from)}
@@ -273,6 +283,9 @@ export default function AuditPage() {
                     </td>
                     <td className="bg-light bg-opacity-50">
                       <AuditLogChanges changes={log.changes} />
+                      {log.reason && (
+                        <div className="small text-body-secondary mt-1">Reason: {log.reason}</div>
+                      )}
                     </td>
                     <td>
                       {log.ip_address ? (
