@@ -1,3 +1,4 @@
+# ruff: noqa: F811 (imported fixtures are used as arguments)
 """A submitted proposal stays exactly as submitted unless a revision is requested."""
 
 import pytest
@@ -15,7 +16,7 @@ IN_FINANCIAL = [*IN_TECHNICAL, "technical_pass"]
 
 
 @pytest.fixture
-def people(make_user):  # noqa: F811
+def people(make_user):
     return {
         "author": make_user("author", "sector_planner"),
         "reviewer": make_user("rev", "reviewer"),
@@ -53,7 +54,7 @@ def attempts(api_client, user, pid):
     ],
     ids=["submitted", "technical", "financial", "approved", "rejected"],
 )
-def test_locked_for_everyone(api_client, people, step, moves):  # noqa: F811
+def test_locked_for_everyone(api_client, people, step, moves):
     pid = create(api_client, people["author"])
     advance(step, pid, *[(who(people, m), m) for m in moves])
     for name in ("author", "boss"):
@@ -65,7 +66,7 @@ def test_locked_for_everyone(api_client, people, step, moves):  # noqa: F811
     assert (proposal.title, proposal.estimated_cost, proposal.latitude) == ("Road", None, None)
 
 
-def test_open_as_draft_and_after_revision_request(api_client, people, step):  # noqa: F811
+def test_open_as_draft_and_after_revision_request(api_client, people, step):
     author = people["author"]
     pid = create(api_client, author)
     assert {r.status_code for r in attempts(api_client, author, pid).values()} == {200}
@@ -84,14 +85,14 @@ def test_draft_can_be_deleted_by_administrator(api_client, people):
     assert api_client.delete(f"{URL}{pid}/").status_code == 204
 
 
-def test_role_check_comes_before_the_lock(api_client, people, step):  # noqa: F811
+def test_role_check_comes_before_the_lock(api_client, people, step):
     pid = create(api_client, people["author"])
     advance(step, pid, (people["author"], "submit"))
     api_client.force_authenticate(people["approver"])
     assert api_client.patch(f"{URL}{pid}/", {"title": "x"}, format="json").status_code == 403
 
 
-def test_decision_on_an_outdated_copy_uses_the_real_state(api_client, people, step):  # noqa: F811
+def test_decision_on_an_outdated_copy_uses_the_real_state(api_client, people, step):
     """Two people acting at once: the second sees the state the first one left."""
     pid = create(api_client, people["author"])
     advance(step, pid, (people["author"], "submit"))
@@ -102,7 +103,7 @@ def test_decision_on_an_outdated_copy_uses_the_real_state(api_client, people, st
     assert ProjectProposal.objects.get(pk=pid).instance.current_state.code == "rejected"
 
 
-def test_console_locks_submitted_proposals(api_client, client, people, step):  # noqa: F811
+def test_console_locks_submitted_proposals(api_client, client, people, step):
     pid = create(api_client, people["author"])
     client.force_login(people["boss"])
     page = f"/console/proposals/projectproposal/{pid}/"
@@ -118,9 +119,7 @@ def can_edit(api_client, user, pid):
     return api_client.get(f"{URL}{pid}/").data["can_edit"]
 
 
-def test_can_edit_flag_matches_what_the_api_accepts(
-    api_client, make_user, people, step
-):  # noqa: F811
+def test_can_edit_flag_matches_what_the_api_accepts(api_client, make_user, people, step):
     clerk = make_user("clerk", "data_provider")
     users = [clerk, *people.values()]
     for author, code in ((people["author"], "A"), (clerk, "B")):

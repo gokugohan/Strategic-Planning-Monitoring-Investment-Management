@@ -76,6 +76,10 @@ class WorkflowTransition(TimeStampedModel):
             "Leave off for review and approval steps: another person must do those."
         ),
     )
+    comment_required = models.BooleanField(
+        default=False,
+        help_text="The person must say why (rejections, revision requests).",
+    )
 
     class Meta:
         ordering = ["definition", "source_state", "name"]

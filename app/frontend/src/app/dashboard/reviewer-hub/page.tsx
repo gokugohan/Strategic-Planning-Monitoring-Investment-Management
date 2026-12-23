@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 interface Transition {
   code: string;
   name: string;
+  comment_required: boolean;
 }
 
 interface LogEntry {
@@ -290,14 +291,28 @@ export default function ReviewerHubPage() {
                       <i className="bi bi-play-circle me-1" /> Available Actions
                     </h3>
                     <div className="mb-3">
-                      <label className="form-label small fw-medium">Reviewer Comment (optional)</label>
+                      <label className="form-label small fw-medium" htmlFor="review-comment">
+                        Reviewer Comment
+                      </label>
                       <textarea
+                        id="review-comment"
+                        aria-describedby="review-comment-help"
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                         className="form-control form-control-sm"
                         rows={2}
                         placeholder="Add a note to accompany this action..."
                       />
+                      {selected.available_transitions.some((tr) => tr.comment_required) && (
+                        <div id="review-comment-help" className="form-text">
+                          Required for:{" "}
+                          {selected.available_transitions
+                            .filter((tr) => tr.comment_required)
+                            .map((tr) => tr.name)
+                            .join(", ")}
+                          . The author will see this comment.
+                        </div>
+                      )}
                     </div>
                     <div className="d-flex flex-wrap gap-2">
                       {selected.available_transitions.map((tr) => {
@@ -312,7 +327,9 @@ export default function ReviewerHubPage() {
                           <button
                             key={tr.code}
                             className={`btn ${btnClass}`}
-                            disabled={busyTransition !== null}
+                            disabled={
+                              busyTransition !== null || (tr.comment_required && !comment.trim())
+                            }
                             onClick={() => doTransition(selected, tr.code)}
                           >
                             {busyTransition === tr.code ? (

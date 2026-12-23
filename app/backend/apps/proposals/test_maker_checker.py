@@ -29,9 +29,11 @@ def make_user(seeded_roles, ministries):
 
 @pytest.fixture
 def step(api_client):
-    def do(user, pid, code):
+    def do(user, pid, code, comment="Because."):
         api_client.force_authenticate(user)
-        return api_client.post(f"{URL}{pid}/transition/", {"transition": code}, format="json")
+        return api_client.post(
+            f"{URL}{pid}/transition/", {"transition": code, "comment": comment}, format="json"
+        )
 
     return do
 

@@ -96,7 +96,12 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
 
     def get_available_transitions(self, obj):
         return [
-            {"code": t.code, "name": t.name, "target_state": t.target_state.code}
+            {
+                "code": t.code,
+                "name": t.name,
+                "target_state": t.target_state.code,
+                "comment_required": t.comment_required,
+            }
             for t in self._transitions(obj)[0]
         ]
 

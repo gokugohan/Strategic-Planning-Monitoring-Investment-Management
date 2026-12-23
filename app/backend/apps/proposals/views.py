@@ -98,10 +98,12 @@ class ProjectProposalViewSet(ScopedModelViewSet):
         # Notify the proposal author of the new status (skip if author is the actor).
         state = instance.current_state
         if proposal.created_by_id and proposal.created_by_id != request.user.id:
+            comment = payload.validated_data["comment"].strip()
             notify(
                 proposal.created_by,
                 title=f"Proposal {proposal.code}: {state.name}",
-                message=f"'{proposal.title}' moved to {state.name}.",
+                message=f"'{proposal.title}' moved to {state.name}."
+                + (f"\n\nReviewer's comment: {comment}" if comment else ""),
                 level=_level_for_state(state),
                 category="workflow",
                 url="/dashboard/proposals",
