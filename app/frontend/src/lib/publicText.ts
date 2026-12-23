@@ -31,6 +31,7 @@ const en = {
   target: "Target",
   achievement: "Achievement",
   expected: "Expected by now",
+  yearlyTargets: "Targets by year",
   trend: "Values over time",
   breakdown: "Latest breakdown",
   group: "Group",
@@ -43,7 +44,7 @@ const en = {
   openDataText: "All published figures can be downloaded for reuse:",
   methodTitle: "How the status is decided",
   method:
-    "Achievement is how far the latest figure has moved from the baseline toward the target. It is compared with how much of the time from the baseline year to the target year has passed: at that pace or within 10 points of it is on track, within 25 points is at risk, further behind is off track.",
+    "Achievement is how far the latest figure has moved from the baseline toward the target of its year, or the next one. It is compared with how much of the time from the baseline year to the target year has passed: at that pace or within 10 points of it is on track, within 25 points is at risk, further behind is off track.",
   checked: "Only figures from reporting periods that have been checked and locked are shown.",
   hidden: "Hidden",
   totalsHidden: "The figures are too small to publish.",
@@ -85,6 +86,7 @@ const pt: Record<Key, string> = {
   target: "Meta",
   achievement: "Realização",
   expected: "Esperado até agora",
+  yearlyTargets: "Metas por ano",
   trend: "Valores ao longo do tempo",
   breakdown: "Desagregação mais recente",
   group: "Grupo",
@@ -97,7 +99,7 @@ const pt: Record<Key, string> = {
   openDataText: "Todos os números publicados podem ser descarregados para reutilização:",
   methodTitle: "Como o estado é definido",
   method:
-    "A realização mostra quanto o último valor avançou da linha de base em direção à meta. É comparada com a parte do tempo já decorrida entre o ano de base e o ano da meta: a esse ritmo ou a menos de 10 pontos está no bom caminho, a menos de 25 pontos está em risco, mais atrás está atrasado.",
+    "A realização mostra quanto o último valor avançou da linha de base em direção à meta do seu ano, ou à seguinte. É comparada com a parte do tempo já decorrida entre o ano de base e o ano da meta: a esse ritmo ou a menos de 10 pontos está no bom caminho, a menos de 25 pontos está em risco, mais atrás está atrasado.",
   checked: "Só são mostrados números de períodos de relatório já verificados e fechados.",
   hidden: "Oculto",
   totalsHidden: "Os números são demasiado pequenos para publicar.",
@@ -137,6 +139,7 @@ const tet: Record<Key, string> = {
   target: "Meta",
   achievement: "Realizasaun",
   expected: "Espera to'o agora",
+  yearlyTargets: "Meta tuir tinan",
   trend: "Valór tuir tempu",
   breakdown: "Dezagregasaun ikus",
   group: "Grupu",
@@ -149,7 +152,7 @@ const tet: Record<Key, string> = {
   openDataText: "Ema hotu bele hasai númeru hotu ne'ebé publika ona atu uza fali:",
   methodTitle: "Oinsá determina estadu",
   method:
-    "Realizasaun hatudu valór ikus la'o ona hira husi liña baze ba meta. Ida-ne'e kompara ho tempu ne'ebé liu ona husi tinan baze to'o tinan meta: tuir ritmu ne'e ka kuran pontu 10 mak iha dalan loos, kuran pontu 25 mak iha risku, kuran liu mak tarde ona.",
+    "Realizasaun hatudu valór ikus la'o ona hira husi liña baze ba meta tinan ne'e nian, ka meta tuirmai. Ida-ne'e kompara ho tempu ne'ebé liu ona husi tinan baze to'o tinan meta: tuir ritmu ne'e ka kuran pontu 10 mak iha dalan loos, kuran pontu 25 mak iha risku, kuran liu mak tarde ona.",
   checked: "Hatudu de'it númeru husi períodu relatóriu ne'ebé verifika no taka ona.",
   hidden: "Subar",
   totalsHidden: "Númeru sira ki'ik liu atu publika.",
@@ -203,6 +206,10 @@ export interface PublicIndicator {
   baseline_year: number | null;
   target: number | null;
   target_year: number | null;
+  /** The target above is that of the latest value's year; this is the last one. */
+  final_target: number | null;
+  final_target_year: number | null;
+  yearly_targets: string;
   latest: number | null;
   latest_period: string | null;
   /** Some totals are too small to publish. */

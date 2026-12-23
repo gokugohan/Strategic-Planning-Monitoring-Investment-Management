@@ -82,6 +82,8 @@ WORDS = {
     "Achievement": ("Realização", "Realizasaun"),
     "Period": ("Período", "Períodu"),
     "Entered": ("Introduzido", "Hatama"),
+    "Final target": ("Meta final", "Meta finál"),
+    "Yearly targets": ("Metas anuais", "Meta tinan-tinan"),
     "Source": ("Fonte", "Fonte"),
     "Group": ("Grupo", "Grupu"),
     "Responsible ministry": ("Ministério responsável", "Ministériu responsavel"),

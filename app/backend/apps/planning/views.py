@@ -112,7 +112,7 @@ class StrategicGoalViewSet(ScopedModelViewSet):
             )
             .filter(Q(goal=goal) | Q(program_id__in=programme_ids))
             .select_related("ministry")
-            .prefetch_related(readable_values(request.user))
+            .prefetch_related("targets", readable_values(request.user))
             .order_by("code")
         )
         rows = [indicator_row(i) for i in indicators]

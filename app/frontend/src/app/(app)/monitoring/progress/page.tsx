@@ -17,6 +17,7 @@ interface ProgressRow {
   unit: string;
   baseline_value: string | null;
   target_value: string | null;
+  target_year: number | null;
   latest_value: string | null;
   latest_period: string | null;
   progress_pct: number | null;
@@ -136,7 +137,7 @@ export default function MEPage() {
                         )}
                       </td>
                       <td className="text-secondary">{num(r.baseline_value)}</td>
-                      <td className="text-secondary">{num(r.target_value)}</td>
+                      <td className="text-secondary">{num(r.target_value)}{r.target_year ? ` (${r.target_year})` : ""}</td>
                       <td className="text-secondary">
                         {num(r.latest_value)}
                         {r.latest_period ? ` (${r.latest_period})` : ""}

@@ -13,6 +13,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -21,6 +22,7 @@ import {
 } from "recharts";
 
 import ExportButtons from "@/components/export/ExportButtons";
+import { useYearlyTargets, YearlyTargets } from "@/components/YearlyTargets";
 import { ApiError, apiFetch, downloadFile, type Paginated } from "@/lib/api";
 import { useCan, type Scope } from "@/lib/permissions";
 import { useI18n } from "@/lib/i18n";
@@ -178,6 +180,7 @@ export default function IndicatorDetailPage() {
 
   const [indicator, setIndicator] = useState<Indicator | null>(null);
   const [values, setValues] = useState<Value[]>([]);
+  const { targets, reload: reloadTargets } = useYearlyTargets(id);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -474,7 +477,7 @@ export default function IndicatorDetailPage() {
                   {num(indicator.baseline_value)}
                   {indicator.baseline_year ? ` (${indicator.baseline_year})` : ""}
                 </dd>
-                <dt className="col-5 fw-normal text-secondary">{t("Target")}</dt>
+                <dt className="col-5 fw-normal text-secondary">{t(targets.length ? "Final target" : "Target")}</dt>
                 <dd className="col-7">
                   {num(indicator.target_value)}
                   {indicator.target_year ? ` (${indicator.target_year})` : ""}
@@ -550,10 +553,16 @@ export default function IndicatorDetailPage() {
                       {target !== null && (
                         <ReferenceLine y={target} ifOverflow="extendDomain" stroke="var(--bs-emphasis-color)" strokeDasharray="6 4" label={{ value: t("Target {a}", { a: num(indicator.target_value) }), position: baselineAbove ? "insideBottomRight" : "insideTopRight", fontSize: 11, fill: "var(--bs-emphasis-color)" }} />
                       )}
+                      {targets.filter((r) => years.includes(r.year)).map((r) => (
+                        <ReferenceDot key={r.id} x={r.year + 0.5} y={Number(r.value)} ifOverflow="extendDomain" r={5} fill="var(--bs-body-bg)" stroke="var(--bs-emphasis-color)" strokeDasharray="2 2" strokeWidth={2} />
+                      ))}
                       <Line type="linear" dataKey="value" stroke="var(--bs-primary)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: "var(--bs-body-bg)" }} activeDot={{ r: 5 }} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </figure>
+              )}
+              {targets.some((r) => years.includes(r.year)) && (
+                <p className="small text-secondary mt-2 mb-0">{t("Dotted circles: the target of the year.")}</p>
               )}
               {notPlotted > 0 && (
                 <p className="small text-secondary mt-2 mb-0">
@@ -571,6 +580,15 @@ export default function IndicatorDetailPage() {
           {notice}
         </div>
       )}
+
+      <YearlyTargets
+        indicator={indicator.id}
+        unit={indicator.unit}
+        targets={targets}
+        canEdit={mayAct(scope("indicator", "edit"), indicator.ministry, ownMinistry)}
+        canDelete={mayAct(scope("indicator", "delete"), indicator.ministry, ownMinistry)}
+        onChanged={() => Promise.all([load(), reloadTargets()])}
+      />
 
       <div className="card mb-3">
         <div className="card-header bg-transparent">

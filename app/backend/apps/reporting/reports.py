@@ -12,11 +12,12 @@ from apps.budget.models import BudgetAllocation
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Frequency, Indicator, IndicatorStatus
 from apps.indicators.progress import (
+    achievement,
     counted,
     indicator_summary,
     latest_total,
     period_label,
-    progress_pct,
+    target_for,
 )
 from apps.planning.models import StrategicGoal
 from apps.proposals.models import ProjectProposal
@@ -62,7 +63,7 @@ def _indicators(user, filters):
     qs = scope_queryset_to_user(
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry", "goal")
-        .prefetch_related(readable_values(user)),
+        .prefetch_related("targets", readable_values(user)),
         user,
     )
     return _filtered(qs, filters, INDICATOR_FIELDS).order_by("code")
@@ -72,6 +73,7 @@ def _indicators_progress(user, filters):
     rows = []
     for ind in _indicators(user, filters):
         latest = latest_total(ind, as_of(ind.values.all(), filters))
+        target = target_for(ind, latest and latest.period_year)
         rows.append(
             {
                 "code": ind.code,
@@ -80,11 +82,11 @@ def _indicators_progress(user, filters):
                 "unit": ind.unit,
                 "baseline": ind.baseline_value,
                 "baseline_year": ind.baseline_year,
-                "target": ind.target_value,
-                "target_year": ind.target_year,
+                "target": target.value,
+                "target_year": target.year,
                 "latest": latest.value if latest else None,
                 "latest_period": period_label(latest) if latest else None,
-                "progress_pct": progress_pct(ind, latest.value if latest else None),
+                "progress_pct": achievement(ind, latest),
             }
         )
     return rows
@@ -131,7 +133,7 @@ def _strategic_goals(user, filters):
         by_goal[ind.goal_id].append(
             {
                 "latest_value": latest and latest.value,
-                "achievement": progress_pct(ind, latest.value if latest else None),
+                "achievement": achievement(ind, latest),
             }
         )
     rows = []

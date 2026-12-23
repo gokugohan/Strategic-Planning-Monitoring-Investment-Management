@@ -59,6 +59,10 @@ apague os dados do navegador antes disso.
 **Muitos valores.** Na mesma página, transfira o modelo, preencha-o e carregue-o. As
 linhas com erro são indicadas com o motivo.
 
+**Metas anuais.** Na página de um indicador, os responsáveis de M&A e os planeadores nacionais
+introduzem a meta de cada ano com o documento que a definiu. Um valor é medido em relação
+à meta do seu ano, ou à seguinte; sem metas anuais, em relação à meta final.
+
 ## Rever valores
 
 **Revisão de dados** mostra o que outros introduziram, ao lado do último valor aprovado.
