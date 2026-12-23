@@ -113,6 +113,7 @@ class SystemSettingsPublicView(APIView):
     authentication_classes = []
     throttle_classes = [PortalSettingsThrottle]
 
+    @extend_schema(responses=SystemSettingsSerializer)
     def get(self, request, *args, **kwargs):
         settings = SystemSettings.load()
         serializer = SystemSettingsSerializer(settings, context={"request": request})
@@ -125,7 +126,9 @@ class SystemSettingsImageView(APIView):
     authentication_classes = []
     throttle_classes = [PortalSettingsThrottle]
 
-    @extend_schema(responses={(200, "image/*"): bytes})
+    @extend_schema(
+        operation_id="portal_settings_image", responses={(200, "image/*"): bytes}
+    )
     def get(self, request, name):
         image = getattr(SystemSettings.load(), name)
         if not image:
@@ -139,11 +142,13 @@ class SystemSettingsAdminView(APIView):
     """Admin read/write endpoint for portal branding/settings."""
     permission_classes = [IsSystemAdmin]
 
+    @extend_schema(responses=SystemSettingsSerializer)
     def get(self, request, *args, **kwargs):
         settings = SystemSettings.load()
         serializer = SystemSettingsSerializer(settings, context={"request": request})
         return Response(serializer.data)
 
+    @extend_schema(request=SystemSettingsSerializer, responses=SystemSettingsSerializer)
     def put(self, request, *args, **kwargs):
         settings = SystemSettings.load()
         serializer = SystemSettingsSerializer(settings, data=request.data, partial=True, context={"request": request})
@@ -151,6 +156,7 @@ class SystemSettingsAdminView(APIView):
         serializer.save()
         return Response(serializer.data)
 
+    @extend_schema(request=SystemSettingsSerializer, responses=SystemSettingsSerializer)
     def patch(self, request, *args, **kwargs):
         return self.put(request, *args, **kwargs)
 

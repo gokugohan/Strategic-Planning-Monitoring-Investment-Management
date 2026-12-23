@@ -46,7 +46,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["role_codes", "ministry_name", "created_at", "mfa_enabled", "must_change_password"]
 
-    def get_role_codes(self, obj):
+    def get_role_codes(self, obj) -> list[str]:
         return sorted(obj.role_codes)
 
     def validate_password(self, value):

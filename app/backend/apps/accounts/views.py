@@ -89,7 +89,7 @@ def _expired_token():
 
 class LoginView(PublicAuthView):
 
-    @extend_schema(request=LoginSerializer)
+    @extend_schema(request=LoginSerializer, responses={200: dict})
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -109,8 +109,7 @@ class LoginView(PublicAuthView):
 class MFAVerifyView(PublicAuthView):
     """Second login step: authenticator code or a recovery code."""
 
-
-    @extend_schema(request=MFAPendingCodeSerializer)
+    @extend_schema(request=MFAPendingCodeSerializer, responses={200: dict})
     def post(self, request):
         s = MFAPendingCodeSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -136,7 +135,7 @@ def _enrolment_user(request, mfa_token: str | None):
 class MFASetupView(SignInLimits, APIView):
     permission_classes = [AllowAny]  # logged-in user, or a valid setup token
 
-    @extend_schema(request=MFAPendingSerializer)
+    @extend_schema(request=MFAPendingSerializer, responses={200: dict})
     def post(self, request):
         s = MFAPendingSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -155,7 +154,7 @@ class MFASetupView(SignInLimits, APIView):
 class MFAEnableView(SignInLimits, APIView):
     permission_classes = [AllowAny]  # logged-in user, or a valid setup token
 
-    @extend_schema(request=MFAPendingCodeSerializer)
+    @extend_schema(request=MFAPendingCodeSerializer, responses={200: dict})
     def post(self, request):
         s = MFAPendingSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -180,7 +179,7 @@ class MFADisableView(APIView):
     permission_classes = [IsAuthenticated]
     """Turn 2FA off (password + current code). Not allowed where 2FA is mandatory."""
 
-    @extend_schema(request=MFADisableSerializer)
+    @extend_schema(request=MFADisableSerializer, responses={200: dict})
     def post(self, request):
         s = MFADisableSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -207,7 +206,7 @@ class MFARecoveryCodesView(APIView):
     permission_classes = [IsAuthenticated]
     """Replace all recovery codes (requires a current code)."""
 
-    @extend_schema(request=MFACodeSerializer)
+    @extend_schema(request=MFACodeSerializer, responses={200: dict})
     def post(self, request):
         s = MFACodeSerializer(data=request.data)
         s.is_valid(raise_exception=True)
@@ -241,6 +240,7 @@ class CookieTokenRefreshView(PublicAuthView):
     # Checks no password; a per-address limit would sign out shared offices.
     throttle_classes = []
 
+    @extend_schema(request=None, responses={200: dict})
     def post(self, request):
         raw = request.COOKIES.get(REFRESH_COOKIE) or request.data.get("refresh")
         if not raw:
@@ -264,6 +264,7 @@ class LogoutView(PublicAuthView):
     # Checks no password; a per-address limit would sign out shared offices.
     throttle_classes = []
 
+    @extend_schema(request=None, responses={204: None})
     def post(self, request):
         raw = request.COOKIES.get(REFRESH_COOKIE)
         if raw:
