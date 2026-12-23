@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ApiError, apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -27,7 +27,10 @@ interface Proposal {
   id: number;
   code: string;
   title: string;
+  description: string;
+  ministry: number;
   ministry_name: string;
+  municipality: number | null;
   municipality_name: string | null;
   estimated_cost: string | null;
   priority_score: number | null;
@@ -36,6 +39,23 @@ interface Proposal {
   is_approved: boolean;
   available_transitions: Transition[];
   needs_other_reviewer: boolean;
+  can_edit: boolean;
+}
+
+interface LogEntry {
+  id: number;
+  actor_email: string | null;
+  comment: string;
+  created_at: string;
+}
+
+/** The server's own explanation (e.g. "code: already exists"), if it sent one. */
+function serverMessage(e: unknown): string {
+  if (!(e instanceof ApiError) || !e.data || typeof e.data !== "object") return "";
+  return Object.values(e.data as Record<string, unknown>)
+    .flat()
+    .filter((m) => typeof m === "string")
+    .join(" ");
 }
 
 function stateBadgeClass(code: string | null, approved: boolean): string {
@@ -52,7 +72,12 @@ export default function ProposalsPage() {
   // Opening the form preselects the user's own ministry (the only choice for
   // ministry-scoped roles).
   const toggleForm = () => {
-    setShowForm((s) => !s);
+    if (showForm) {
+      closeForm();
+      return;
+    }
+    setNotice("");
+    setShowForm(true);
     if (ministry === "" && ownMinistry !== null) setMinistry(ownMinistry);
   };
   const { t } = useI18n();
@@ -63,7 +88,12 @@ export default function ProposalsPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  // The proposal being edited; null while creating a new one.
+  const [editing, setEditing] = useState<Proposal | null>(null);
+  const [revision, setRevision] = useState<LogEntry | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // Pagination & Filter state
   const [page, setPage] = useState(1);
@@ -136,7 +166,55 @@ export default function ProposalsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, debouncedSearch, filterMinistry, pageSize]);
 
-  async function onCreate(e: React.FormEvent) {
+  function closeForm() {
+    setShowForm(false);
+    setEditing(null);
+    setRevision(null);
+    setCode("");
+    setTitle("");
+    setMinistry("");
+    setMunicipality("");
+    setCost("");
+    setPriority("");
+    setDescription("");
+  }
+
+  async function openEdit(id: number) {
+    setError("");
+    setNotice("");
+    setBusyId(id);
+    try {
+      // Read it again: the list may be older than the last change.
+      const p = await apiFetch<Proposal>(`/api/project-proposals/${id}/`);
+      const logs =
+        p.current_state_code === "revision_requested"
+          ? await apiFetch<LogEntry[]>(`/api/project-proposals/${id}/history/`)
+          : [];
+      setCode(p.code);
+      setTitle(p.title);
+      setMinistry(p.ministry);
+      setMunicipality(p.municipality ?? "");
+      setCost(p.estimated_cost ?? "");
+      setPriority(p.priority_score?.toString() ?? "");
+      setDescription(p.description);
+      setRevision(logs[0] ?? null); // newest first
+      setEditing(p);
+      setShowForm(true);
+    } catch (e) {
+      setError(serverMessage(e) || "Failed to open the proposal.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // The form is above the list: bring it into view when a row's Edit is used.
+  useEffect(() => {
+    if (!editing) return;
+    formRef.current?.scrollIntoView({ block: "center" });
+    formRef.current?.querySelector<HTMLInputElement>("#proposal-title")?.focus({ preventScroll: true });
+  }, [editing]);
+
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (ministry === "") {
@@ -145,8 +223,8 @@ export default function ProposalsPage() {
     }
     setSaving(true);
     try {
-      await apiFetch("/api/project-proposals/", {
-        method: "POST",
+      await apiFetch(`/api/project-proposals/${editing ? `${editing.id}/` : ""}`, {
+        method: editing ? "PATCH" : "POST",
         body: JSON.stringify({
           code,
           title,
@@ -157,18 +235,22 @@ export default function ProposalsPage() {
           description,
         }),
       });
-      setCode("");
-      setTitle("");
-      setMinistry("");
-      setMunicipality("");
-      setCost("");
-      setPriority("");
-      setDescription("");
-      setShowForm(false);
-      const newLastPage = Math.ceil((totalCount + 1) / actualPageSize);
-      setPage(newLastPage);
-    } catch {
-      setError("Failed to create proposal (check the code is unique).");
+      closeForm();
+      if (editing) {
+        setNotice(t("proposals.saved"));
+        await loadProposals(page);
+        return;
+      }
+      // Newest first, so the new proposal is on page 1.
+      if (page === 1) await loadProposals(1);
+      else setPage(1);
+    } catch (e) {
+      setError(
+        serverMessage(e) ||
+          (editing
+            ? "Failed to save the proposal."
+            : "Failed to create proposal (check the code is unique)."),
+      );
     } finally {
       setSaving(false);
     }
@@ -177,11 +259,13 @@ export default function ProposalsPage() {
   async function runTransition(id: number, transition: string) {
     setBusyId(id);
     setError("");
+    setNotice("");
     try {
       await apiFetch(`/api/project-proposals/${id}/transition/`, {
         method: "POST",
         body: JSON.stringify({ transition }),
       });
+      if (editing?.id === id) closeForm(); // it may be locked now
       await loadProposals(page);
     } catch (e) {
       const detail = e instanceof ApiError ? (e.data as { detail?: string } | null)?.detail : "";
@@ -219,14 +303,42 @@ export default function ProposalsPage() {
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {notice && (
+        <div className="alert alert-success py-2 small" role="status">
+          {notice}
+        </div>
+      )}
 
       {showForm && (
-        <form onSubmit={onCreate} className="card mb-4">
+        <form ref={formRef} onSubmit={onSubmit} className="card mb-4">
           <div className="card-body">
+            {editing && (
+              <h2 className="h6 fw-semibold mb-3">
+                {t("proposals.editTitle")}: {editing.code}
+              </h2>
+            )}
+            {editing?.current_state_code === "revision_requested" && (
+              <div className="alert alert-warning py-2 small">
+                <div className="fw-semibold">
+                  {t("proposals.reviewerComment")}
+                  {revision && (
+                    <span className="fw-normal">
+                      {" "}
+                      · {revision.actor_email ? `${revision.actor_email} · ` : ""}
+                      {new Date(revision.created_at).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
+                <div style={{ whiteSpace: "pre-wrap" }}>
+                  {revision?.comment || t("proposals.noComment")}
+                </div>
+              </div>
+            )}
             <div className="row g-3">
               <div className="col-12 col-md-3">
-                <label className="form-label">{t("proposals.field.code")}</label>
+                <label className="form-label" htmlFor="proposal-code">{t("proposals.field.code")}</label>
                 <input
+                  id="proposal-code"
                   required
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
@@ -235,8 +347,9 @@ export default function ProposalsPage() {
                 />
               </div>
               <div className="col-12 col-md-9">
-                <label className="form-label">{t("proposals.field.title")}</label>
+                <label className="form-label" htmlFor="proposal-title">{t("proposals.field.title")}</label>
                 <input
+                  id="proposal-title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -245,8 +358,9 @@ export default function ProposalsPage() {
               </div>
 
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("proposals.field.ministry")}</label>
+                <label className="form-label" htmlFor="proposal-ministry">{t("proposals.field.ministry")}</label>
                 <select
+                  id="proposal-ministry"
                   value={ministry}
                   onChange={(e) => setMinistry(e.target.value ? Number(e.target.value) : "")}
                   className="form-select"
@@ -261,8 +375,9 @@ export default function ProposalsPage() {
                 </select>
               </div>
               <div className="col-12 col-md-6">
-                <label className="form-label">{t("proposals.field.municipality")}</label>
+                <label className="form-label" htmlFor="proposal-municipality">{t("proposals.field.municipality")}</label>
                 <select
+                  id="proposal-municipality"
                   value={municipality}
                   onChange={(e) =>
                     setMunicipality(e.target.value ? Number(e.target.value) : "")
@@ -279,8 +394,9 @@ export default function ProposalsPage() {
               </div>
 
               <div className="col-6 col-md-4">
-                <label className="form-label">{t("proposals.field.cost")}</label>
+                <label className="form-label" htmlFor="proposal-cost">{t("proposals.field.cost")}</label>
                 <input
+                  id="proposal-cost"
                   type="number"
                   step="any"
                   value={cost}
@@ -289,8 +405,9 @@ export default function ProposalsPage() {
                 />
               </div>
               <div className="col-6 col-md-4">
-                <label className="form-label">{t("proposals.field.priority")}</label>
+                <label className="form-label" htmlFor="proposal-priority">{t("proposals.field.priority")}</label>
                 <input
+                  id="proposal-priority"
                   type="number"
                   min="0"
                   max="100"
@@ -301,19 +418,34 @@ export default function ProposalsPage() {
               </div>
 
               <div className="col-12">
-                <label className="form-label">{t("proposals.field.description")}</label>
+                <label className="form-label" htmlFor="proposal-description">{t("proposals.field.description")}</label>
                 <textarea
+                  id="proposal-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="form-control"
-                  rows={2}
+                  rows={editing ? 6 : 2}
                 />
               </div>
 
               <div className="col-12">
                 <button type="submit" disabled={saving} className="btn btn-primary">
-                  {saving ? t("common.loading") : t("proposals.create")}
+                  {saving
+                    ? t("common.loading")
+                    : editing
+                      ? t("common.save")
+                      : t("proposals.create")}
                 </button>
+                {editing && (
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    disabled={saving}
+                    className="btn btn-outline-secondary ms-2"
+                  >
+                    {t("common.cancel")}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -387,12 +519,25 @@ export default function ProposalsPage() {
                       </td>
                       <td>
                         <div className="d-flex flex-wrap gap-1">
+                          {p.can_edit && (
+                            <button
+                              disabled={busyId === p.id}
+                              onClick={() => openEdit(p.id)}
+                              className="btn btn-sm btn-outline-secondary"
+                              aria-label={`${t("proposals.edit")} ${p.code}`}
+                            >
+                              <i className="bi bi-pencil me-1" />
+                              {t("proposals.edit")}
+                            </button>
+                          )}
                           {p.needs_other_reviewer && (
                             <span className="text-secondary small">
                               {t("proposals.otherReviewer")}
                             </span>
                           )}
-                          {p.available_transitions.length === 0 && !p.needs_other_reviewer ? (
+                          {p.available_transitions.length === 0 &&
+                          !p.needs_other_reviewer &&
+                          !p.can_edit ? (
                             <span className="text-secondary small">—</span>
                           ) : (
                             p.available_transitions.map((tr) => (

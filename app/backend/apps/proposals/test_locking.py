@@ -111,3 +111,28 @@ def test_console_locks_submitted_proposals(api_client, client, people, step):  #
     assert b'name="_save"' not in client.get(f"{page}change/").content
     assert client.post(f"{page}change/", {"title": "x"}).status_code == 403
     assert client.post(f"{page}delete/", {"post": "yes"}).status_code == 403
+
+
+def can_edit(api_client, user, pid):
+    api_client.force_authenticate(user)
+    return api_client.get(f"{URL}{pid}/").data["can_edit"]
+
+
+def test_can_edit_flag_matches_what_the_api_accepts(
+    api_client, make_user, people, step
+):  # noqa: F811
+    clerk = make_user("clerk", "data_provider")
+    users = [clerk, *people.values()]
+    for author, code in ((people["author"], "A"), (clerk, "B")):
+        pid = create(api_client, author, code)
+        for submitted in (False, True):
+            if submitted:
+                advance(step, pid, (author, "submit"))
+            for user in users:
+                flag = can_edit(api_client, user, pid)
+                resp = api_client.patch(f"{URL}{pid}/", {"title": "Road"}, format="json")
+                assert flag == (resp.status_code == 200), (user.email, submitted, resp.data)
+                assert not (submitted and flag)
+    # Colleagues with the data provider role edit only what they created.
+    assert not can_edit(api_client, clerk, create(api_client, people["author"], "C"))
+    assert can_edit(api_client, clerk, create(api_client, clerk, "D"))

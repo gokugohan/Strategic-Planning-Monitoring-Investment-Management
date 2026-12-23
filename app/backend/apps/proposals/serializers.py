@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from apps.workflow.engine import role_transitions, submitted_instance_ids
+from apps.rbac.matrix import EDIT, MINISTRY, write_rule
+from apps.workflow.engine import role_transitions, submitted_instance_ids, with_author
 
 from .models import ProjectProposal
 
@@ -16,6 +17,7 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
     is_approved = serializers.SerializerMethodField()
     available_transitions = serializers.SerializerMethodField()
     needs_other_reviewer = serializers.SerializerMethodField()
+    can_edit = serializers.SerializerMethodField()
     # Coordinates as JSON numbers (DRF renders decimals as strings by default).
     latitude = serializers.DecimalField(
         max_digits=9, decimal_places=6, coerce_to_string=False,
@@ -49,6 +51,7 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "is_approved",
             "available_transitions",
             "needs_other_reviewer",
+            "can_edit",
             "created_by",
             "created_at",
             "updated_at",
@@ -96,6 +99,28 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             {"code": t.code, "name": t.name, "target_state": t.target_state.code}
             for t in self._transitions(obj)[0]
         ]
+
+    def get_can_edit(self, obj) -> bool:
+        """Role, ministry and ownership allow it, and it is not locked."""
+        request = self.context.get("request")
+        if not request:
+            return False
+        user = request.user
+        if "_edit_rule" not in self.context:
+            self.context["_edit_rule"] = write_rule(user, "proposal", EDIT)
+        rule = self.context["_edit_rule"]
+        if (
+            rule is None
+            or (rule.scope == MINISTRY and obj.ministry_id != user.ministry_id)
+            or (rule.own_only and obj.created_by_id != user.pk)
+        ):
+            return False
+        inst = obj.instance
+        memo = self.context.setdefault("_with_author_memo", {})
+        key = inst and (inst.definition_id, inst.current_state_id)
+        if key not in memo:
+            memo[key] = with_author(inst)
+        return memo[key]
 
     def get_needs_other_reviewer(self, obj) -> bool:
         """The user's role could review this, but it is their own submission."""
