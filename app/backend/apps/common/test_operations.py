@@ -134,3 +134,15 @@ def test_production_refuses_example_values(change, word):
         text=True,
     )
     assert (word in run.stderr and run.returncode != 0) if word else run.returncode == 0, run.stderr
+
+
+@pytest.mark.django_db
+@pytest.mark.filterwarnings("error::django.core.paginator.UnorderedObjectListWarning")
+@pytest.mark.parametrize(
+    "path",
+    ["portal/users", "strategic-goals", "indicators", "budget-ceilings", "budget-allocations",
+     "project-proposals", "projects", "indicator-values", "documents", "notifications", "audit-logs"],
+)
+def test_lists_have_a_fixed_order(api_client, admin_user, path):
+    api_client.force_authenticate(admin_user)
+    assert api_client.get(f"/api/{path}/").status_code == 200
