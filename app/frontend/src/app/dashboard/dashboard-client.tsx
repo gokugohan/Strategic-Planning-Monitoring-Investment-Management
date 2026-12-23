@@ -145,6 +145,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           label: "Recycle Bin",
           icon: "bi-trash",
         },
+        {
+          href: "/dashboard/admin/backups",
+          label: "Backups",
+          icon: "bi-cloud-arrow-up",
+        },
       ],
     });
   }
