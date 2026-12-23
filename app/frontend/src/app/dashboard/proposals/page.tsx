@@ -639,11 +639,10 @@ export default function ProposalsPage() {
           ref={dialogRef}
           onClose={() => setAsking(null)}
           aria-labelledby="reason-heading"
-          className="card border-0 shadow p-0"
-          style={{ width: "min(32rem, calc(100vw - 2rem))", margin: "auto" }}
+          className="app-dialog shadow"
         >
           <form
-            className="card-body"
+            className="p-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (!reason.trim()) return;
