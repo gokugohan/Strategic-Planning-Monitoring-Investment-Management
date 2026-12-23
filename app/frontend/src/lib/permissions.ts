@@ -20,6 +20,7 @@ export type Resource =
   | "budget_entry"
   | "document"
   | "project_monitoring"
+  | "goal_monitoring"
   | "reporting_period";
 
 export type Scope = "national" | "ministry" | null;

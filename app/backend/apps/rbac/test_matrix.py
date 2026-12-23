@@ -18,7 +18,7 @@ from apps.datacollection.models import IndicatorValue
 from apps.documents.models import Document
 from apps.indicators.models import Indicator
 from apps.organization.models import Ministry
-from apps.planning.models import Program, StrategicGoal
+from apps.planning.models import GoalMilestone, GoalProgressUpdate, Program, StrategicGoal
 from apps.proposals.models import ProgressReport, ProjectMilestone, ProjectProposal
 from apps.rbac.models import Role
 from apps.workflow.engine import start_workflow
@@ -66,6 +66,9 @@ EXPECTED = {
         "me_officer": ("CE", M, False),
         "data_provider": ("C", M, False),
     },
+    # Milestones and progress updates of goals (goal_monitoring)
+    "goal_milestone": {**ADMINS, "sector_planner": ("CED", M, False), "me_officer": ("CE", M, False)},
+    "goal_update": {**ADMINS, "sector_planner": ("CED", M, False), "me_officer": ("CE", M, False)},
 }
 
 
@@ -120,6 +123,10 @@ def world(db):
                 project=project, report_date=date(2026, 1, 1), stage="design",
                 physical_progress=5, summary="S", recorded_by=author,
             ),
+            "goal_milestone": GoalMilestone.objects.create(goal=goal, title="M", due_date=date(2027, 1, 1)),
+            "goal_update": GoalProgressUpdate.objects.create(
+                goal=goal, report_date=date(2026, 1, 1), status="on_track", summary="S", recorded_by=author
+            ),
             "document": Document.objects.create(title="D", ministry=m, uploaded_by=author)
             if hasattr(Document, "uploaded_by")
             else Document.objects.create(title="D", ministry=m),
@@ -147,6 +154,8 @@ ENDPOINT = {
     "document": "/api/documents/",
     "milestone": "/api/project-milestones/",
     "progress_report": "/api/progress-reports/",
+    "goal_milestone": "/api/goal-milestones/",
+    "goal_update": "/api/goal-updates/",
 }
 EDIT_FIELD = {
     "goal": {"title": "Edited"},
@@ -160,6 +169,8 @@ EDIT_FIELD = {
     "document": {"title": "Edited"},
     "milestone": {"title": "Edited"},
     "progress_report": {"summary": "Edited"},
+    "goal_milestone": {"title": "Edited"},
+    "goal_update": {"summary": "Edited"},
 }
 
 
@@ -185,6 +196,10 @@ def _create_payload(resource, world, side):
         "progress_report": {
             "project": world[side]["project"].pk, "report_date": "2026-02-01",
             "stage": "design", "physical_progress": 10, "summary": "New",
+        },
+        "goal_milestone": {"goal": world[side]["goal"].pk, "title": "New", "due_date": "2027-03-01"},
+        "goal_update": {
+            "goal": world[side]["goal"].pk, "report_date": "2026-02-01", "status": "at_risk", "summary": "New",
         },
         "document": {
             "title": "New doc", "ministry": m,
@@ -349,6 +364,7 @@ def test_me_reports_permissions_matching_matrix(api_client, world, role):
         "indicator_value": "indicator_value", "proposal": "proposal",
         "budget_ceiling": "budget_config", "allocation": "budget_entry", "document": "document",
         "milestone": "project_monitoring", "progress_report": "project_monitoring",
+        "goal_milestone": "goal_monitoring", "goal_update": "goal_monitoring",
     }
     scope_name = {N: "national", M: "ministry"}
     for res, key in mapping.items():
