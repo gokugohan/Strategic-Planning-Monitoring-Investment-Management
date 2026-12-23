@@ -33,6 +33,23 @@ TEMPLATES = {
             "Proposta “{title}” agora iha estadu: {state}.\n\nKomentáriu hosi avaliadór: {comment}",
         ),
     },
+    "proposal_financial_review": {
+        "en": (
+            "Proposal {code}: your financial review is needed",
+            "Proposal “{title}” ({ministry}) is waiting for the financial review."
+            " Open the Reviewer Hub to review it.",
+        ),
+        "pt": (
+            "Proposta {code}: é necessária a sua análise financeira",
+            "A proposta “{title}” ({ministry}) aguarda a análise financeira."
+            " Abra a Área de Análise para a analisar.",
+        ),
+        "tet": (
+            "Proposta {code}: presiza ita-nia análize finanseira",
+            "Proposta “{title}” ({ministry}) hein hela análize finanseira."
+            " Loke Fatin Análize atu halo análize.",
+        ),
+    },
     "proposal_reminder": {
         "en": (
             "Reminder: proposal {code} is waiting for action",
