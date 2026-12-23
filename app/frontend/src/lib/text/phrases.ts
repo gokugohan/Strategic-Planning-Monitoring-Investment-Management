@@ -4,6 +4,47 @@
 export const PHRASES: Record<string, [pt: string, tet: string]> = {
   " · Budget ceiling {a}": [" · Limite do orçamento {a}", " · Limite orsamentu {a}"],
   " · Target year {target_year}": [" · Ano da meta {target_year}", " · Tinan meta nian {target_year}"],
+  "No funding source is linked to your account yet, so no partner data is shown. Ask an administrator to link it.": [
+    "Ainda não há nenhuma fonte de financiamento ligada à sua conta, por isso não são mostrados dados de parceiro. Peça a um administrador que a ligue.",
+    "Seidauk iha fonte finansiamentu ne'ebé liga ba ita-nia konta, tanba ne'e dadus parseiru nian la mosu. Husu administradór atu liga.",
+  ],
+  "You see the projects, budget and indicators funded by: {sources}.": [
+    "Vê os projetos, o orçamento e os indicadores financiados por: {sources}.",
+    "Ita haree projetu, orsamentu no indikadór ne'ebé finansia hosi: {sources}.",
+  ],
+  "Your account is limited to {region}. National plans and figures are shown for reference.": [
+    "A sua conta está limitada a {region}. Os planos e valores nacionais são mostrados para referência.",
+    "Ita-nia konta limita ba {region}. Planu no númeru nasionál sira hatudu de'it nu'udar referénsia.",
+  ],
+  "Showing only your ministry's data.": [
+    "Mostra apenas os dados do seu ministério.",
+    "Hatudu de'it dadus ita-nia ministériu nian.",
+  ],
+  "Your account can only change data of its own municipality.": [
+    "A sua conta só pode alterar dados do seu próprio município.",
+    "Ita-nia konta bele muda de'it dadus munisípiu rasik nian.",
+  ],
+  "Attach the document to a project of your own municipality.": [
+    "Junte o documento a um projeto do seu próprio município.",
+    "Tau dokumentu ba projetu ida iha ita-nia munisípiu rasik.",
+  ],
+  "Funded portfolio": ["Carteira financiada", "Portfóliu ne'ebé finansia"],
+  "Only {region}": ["Só {region}", "{region} de'it"],
+  "No funding source: sees no partner data": [
+    "Sem fonte de financiamento: não vê dados de parceiro",
+    "Laiha fonte finansiamentu: la haree dadus parseiru nian",
+  ],
+  "Funding sources": ["Fontes de financiamento", "Fonte finansiamentu sira"],
+  "A development partner sees only what these sources fund. Without one it sees no partner data.": [
+    "Um parceiro de desenvolvimento vê só o que estas fontes financiam. Sem nenhuma, não vê dados de parceiro.",
+    "Parseiru dezenvolvimentu haree de'it buat ne'ebé fonte sira-ne'e finansia. Se laiha, la haree dadus parseiru nian.",
+  ],
+  "Limited to municipality": ["Limitado ao município", "Limita ba munisípiu"],
+  "No limit": ["Sem limite", "Laiha limite"],
+  "The person sees and changes only projects, budget and values of this municipality. National plans can be read but not changed. Does not apply to system administrators.": [
+    "A pessoa vê e altera só projetos, orçamento e valores deste município. Os planos nacionais podem ser lidos, mas não alterados. Não se aplica a administradores do sistema.",
+    "Ema ne'e haree no muda de'it projetu, orsamentu no valór munisípiu ne'e nian. Planu nasionál bele lee maibé labele muda. La vale ba administradór sistema.",
+  ],
   "(lead)": ["(responsável)", "(responsavel)"],
   "32 × 32 or 64 × 64 pixels. Without one, the logo is used.": [
     "32 × 32 ou 64 × 64 píxeis. Sem ícone, usa-se o logótipo.",
@@ -421,7 +462,6 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
     "Gestão completa da plataforma, configuração, utilizadores e funções.",
     "Jestaun plataforma tomak, konfigurasaun, uzuáriu no papél.",
   ],
-  "Funding sources": ["Fontes de financiamento", "Fonte finansiamentu sira"],
   "Gap": ["Diferença", "Diferensa"],
   "Give roles to people": ["Atribuir funções a pessoas", "Fó papél ba ema"],
   "Goal monitoring": ["Acompanhamento de objetivos", "Akompañamentu objetivu"],
@@ -636,7 +676,6 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
     "La iha indikadór atu hatama iha períodu ne'e.",
   ],
   "No indicators linked.": ["Sem indicadores ligados.", "La iha indikadór ligadu."],
-  "No limit": ["Sem limite", "La iha limite"],
   "No mail server is configured, so e-mails are not delivered.": [
     "Não há servidor de correio configurado, por isso os e-mails não são entregues.",
     "La iha servidór e-mail konfiguradu, tan ne'e e-mail la to'o.",

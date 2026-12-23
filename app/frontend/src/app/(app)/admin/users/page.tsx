@@ -15,6 +15,9 @@ interface PortalUser {
   full_name: string;
   ministry: number | null;
   ministry_name: string | null;
+  region: number | null;
+  region_name: string | null;
+  funding_sources: number[];
   roles: number[];
   role_codes: string[];
   is_active: boolean;
@@ -25,7 +28,7 @@ interface Role {
   id: number;
   code: string;
 }
-interface Ministry {
+interface Named {
   id: number;
   name: string;
 }
@@ -36,6 +39,8 @@ const EMPTY = {
   email: "",
   full_name: "",
   ministry: "",
+  region: "",
+  funding_sources: [] as number[],
   roles: [] as number[],
   password: "",
   is_active: true,
@@ -47,7 +52,9 @@ export default function AdminUsersPage() {
   const { user: me } = useAuth();
   const [data, setData] = useState<Paginated<PortalUser> | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
-  const [ministries, setMinistries] = useState<Ministry[]>([]);
+  const [ministries, setMinistries] = useState<Named[]>([]);
+  const [municipalities, setMunicipalities] = useState<Named[]>([]);
+  const [sources, setSources] = useState<Named[]>([]);
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState({ search: "", ministry: "", is_active: "" });
   const [failed, setFailed] = useState(false);
@@ -78,7 +85,9 @@ export default function AdminUsersPage() {
   useEffect(() => {
     Promise.all([
       apiFetch<Paginated<Role>>("/api/portal/roles/?page_size=100").then((d) => setRoles(d.results)),
-      apiFetch<Paginated<Ministry>>("/api/portal/ministries/?page_size=200").then((d) => setMinistries(d.results)),
+      apiFetch<Paginated<Named>>("/api/portal/ministries/?page_size=200").then((d) => setMinistries(d.results)),
+      apiFetch<Paginated<Named>>("/api/portal/municipalities/?page_size=200").then((d) => setMunicipalities(d.results)),
+      apiFetch<Paginated<Named>>("/api/portal/funding-sources/?page_size=200").then((d) => setSources(d.results)),
     ]).catch(() => setFailed(true));
   }, []);
 
@@ -104,8 +113,15 @@ export default function AdminUsersPage() {
   function save(e: FormEvent) {
     e.preventDefault();
     if (!form) return;
-    const { id, password, ministry, ...rest } = form;
-    const body = { ...rest, ministry: ministry ? Number(ministry) : null, ...(password && { password }) };
+    const { id, password, ministry, region, ...rest } = form;
+    const body = {
+      ...rest,
+      ministry: ministry ? Number(ministry) : null,
+      region: region ? Number(region) : null,
+      // A source kept without the role would silently apply when it is given back.
+      funding_sources: isPartner(rest.roles) ? rest.funding_sources : [],
+      ...(password && { password }),
+    };
     run(
       () =>
         apiFetch(id ? `/api/portal/users/${id}/` : "/api/portal/users/", {
@@ -116,6 +132,10 @@ export default function AdminUsersPage() {
     );
   }
 
+  const partnerRole = roles.find((r) => r.code === "donor_viewer")?.id;
+  const isPartner = (ids: number[]) => partnerRole !== undefined && ids.includes(partnerRole);
+  const toggled = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]);
+
   const openForm = (u?: PortalUser) => {
     setError("");
     setForm(
@@ -125,6 +145,8 @@ export default function AdminUsersPage() {
             email: u.email,
             full_name: u.full_name,
             ministry: u.ministry ? String(u.ministry) : "",
+            region: u.region ? String(u.region) : "",
+            funding_sources: u.funding_sources,
             roles: u.roles,
             password: "",
             is_active: u.is_active,
@@ -207,8 +229,25 @@ export default function AdminUsersPage() {
                         <div className="fw-medium">{u.full_name || "—"}</div>
                         <div className="small text-secondary">{u.email}</div>
                       </td>
-                      <td>{u.ministry_name ?? "—"}</td>
-                      <td>{u.role_codes.map((code) => t(`role.${code}`)).join(", ") || "—"}</td>
+                      <td>
+                        {u.ministry_name ?? "—"}
+                        {u.region_name && <div className="small text-secondary">{t("Only {region}", { region: u.region_name })}</div>}
+                      </td>
+                      <td>
+                        {u.role_codes.map((code) => t(`role.${code}`)).join(", ") || "—"}
+                        {u.role_codes.includes("donor_viewer") && (
+                          u.funding_sources.length ? (
+                            <div className="small text-secondary">
+                              {sources.filter((s) => u.funding_sources.includes(s.id)).map((s) => s.name).join(", ")}
+                            </div>
+                          ) : (
+                            <div className="small text-warning-emphasis">
+                              <i className="bi bi-exclamation-triangle me-1" aria-hidden />
+                              {t("No funding source: sees no partner data")}
+                            </div>
+                          )
+                        )}
+                      </td>
                       <td>
                         <span className={`badge ${u.is_active ? "badge-soft-success" : "badge-soft-secondary"}`}>
                           {t(u.is_active ? "c.active" : "c.inactive")}
@@ -294,19 +333,48 @@ export default function AdminUsersPage() {
                     type="checkbox"
                     className="form-check-input"
                     checked={form.roles.includes(r.id)}
-                    onChange={() =>
-                      setForm({
-                        ...form,
-                        roles: form.roles.includes(r.id)
-                          ? form.roles.filter((id) => id !== r.id)
-                          : [...form.roles, r.id],
-                      })
-                    }
+                    onChange={() => setForm({ ...form, roles: toggled(form.roles, r.id) })}
                   />
                   <label className="form-check-label" htmlFor={`role-${r.id}`}>{t(`role.${r.code}`)}</label>
                 </div>
               ))}
             </fieldset>
+            {isPartner(form.roles) && (
+              <fieldset className="mb-3" aria-describedby="user-sources-help">
+                <legend className="form-label fs-6">{t("Funding sources")}</legend>
+                {sources.map((s) => (
+                  <div key={s.id} className="form-check">
+                    <input
+                      id={`source-${s.id}`}
+                      type="checkbox"
+                      className="form-check-input"
+                      checked={form.funding_sources.includes(s.id)}
+                      onChange={() => setForm({ ...form, funding_sources: toggled(form.funding_sources, s.id) })}
+                    />
+                    <label className="form-check-label" htmlFor={`source-${s.id}`}>{s.name}</label>
+                  </div>
+                ))}
+                <div id="user-sources-help" className="form-text">
+                  {t("A development partner sees only what these sources fund. Without one it sees no partner data.")}
+                </div>
+              </fieldset>
+            )}
+            <div className="mb-3">
+              <label className="form-label" htmlFor="user-form-region">{t("Limited to municipality")}</label>
+              <select
+                id="user-form-region"
+                className="form-select"
+                aria-describedby="user-region-help"
+                value={form.region}
+                onChange={(e) => setForm({ ...form, region: e.target.value })}
+              >
+                <option value="">{t("No limit")}</option>
+                {municipalities.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+              <div id="user-region-help" className="form-text">
+                {t("The person sees and changes only projects, budget and values of this municipality. National plans can be read but not changed. Does not apply to system administrators.")}
+              </div>
+            </div>
             <div className="mb-3">
               <label className="form-label" htmlFor="user-password">
                 {t(form.id ? "New password (empty: no change)" : "First password")}

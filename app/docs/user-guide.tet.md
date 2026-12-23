@@ -23,7 +23,9 @@ tuir lian ne'e.
 ## Buka dalan
 
 Menu tuir servisu: planeamentu, aprovasaun, orsamentu, implementasaun, monitorizasaun no
-avaliasaun. Ita haree dadus ita-nia ministériu nian; papél nasionál haree hotu. Painél
+avaliasaun. Ita haree dadus ita-nia ministériu nian; papél nasionál haree hotu.
+Parseiru dezenvolvimentu haree buat ne'ebé nia finansia. Se ita-nia konta limita ba
+munisípiu ida, liña ida iha pájina nia leten hatudu ida-ne'e. Painél
 hatudu, iha **Presiza asaun**, buat ne'ebé hein ita.
 
 ## Proposta projetu

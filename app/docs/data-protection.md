@@ -24,8 +24,10 @@ before publishing an indicator as open data.
 
 ## Who can see it
 
-- Ministry roles see their own ministry; national roles, development partners and
-  auditors read all ministries. Documents follow the same rule.
+- Ministry roles see their own ministry; national roles and auditors read all
+  ministries. A development partner reads only what its linked funding sources pay
+  for, and an account can be limited to one municipality. Documents follow the same
+  rules.
 - Only administrators and auditors see the audit log.
 - The public pages show only indicators marked as open data: definition and approved
   values of locked periods. They hold no personal data.

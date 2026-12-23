@@ -12,6 +12,12 @@ export interface User {
   language: import("./i18n").Locale | "";
   ministry: number | null;
   ministry_name: string | null;
+  /** Set when the account is limited to one municipality. */
+  region: number | null;
+  region_code: string | null;
+  region_name: string | null;
+  /** What a development partner's account reads. */
+  funding_source_names: string[];
   role_codes: string[];
   has_national_scope: boolean;
   is_staff: boolean;

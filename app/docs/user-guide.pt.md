@@ -22,7 +22,8 @@ relatórios exportados seguem essa língua.
 
 O menu segue o trabalho: planeamento, aprovação, orçamento, implementação,
 monitorização e avaliação. Vê os dados do seu ministério; as funções nacionais veem
-todos. O painel mostra, em **Requer ação**, o que espera por si.
+todos. Um parceiro de desenvolvimento vê o que financia. Se a sua conta estiver limitada a
+um município, uma linha no topo da página indica-o. O painel mostra, em **Requer ação**, o que espera por si.
 
 ## Propostas de projeto
 

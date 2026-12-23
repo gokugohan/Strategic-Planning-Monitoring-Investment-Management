@@ -15,6 +15,7 @@ from apps.indicators.models import Frequency, Indicator, IndicatorStatus
 from apps.indicators.progress import counted, latest_total, period_label, progress_pct
 from apps.planning.models import Program
 from apps.rbac.permissions import scope_queryset_to_user
+from apps.rbac.scoping import readable_values
 
 from .filters import as_of, describe, sentence, until
 from .pdf import build, fit_widths, para, table, trend_chart
@@ -45,7 +46,7 @@ def indicators_for(user, filters):
     qs = scope_queryset_to_user(
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector", "goal", "program")
-        .prefetch_related("values")
+        .prefetch_related(readable_values(user))
         .order_by("code"),
         user,
     )
@@ -245,7 +246,12 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
         *chain,
         ("Status", say(programme.get_status_display())),
         ("Target year", programme.target_year or "—"),
-        ("Budget ceiling", money(programme.budget_ceiling) if programme.budget_ceiling else "—"),
+        (
+            "Budget ceiling",
+            money(programme.budget_ceiling)
+            if programme.budget_ceiling and not user.reads_as_donor(programme.ministry_id)
+            else "—",
+        ),
     ]
     story += [
         para(programme.description, "muted"),

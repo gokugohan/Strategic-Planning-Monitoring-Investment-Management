@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { formatDate, useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { proposalErrorKey } from "@/lib/proposalErrors";
@@ -62,6 +63,7 @@ function stateBadgeClass(code: string | null, approved: boolean): string {
 
 export default function ProposalsPage() {
   const { can, ministryChoices, ownMinistry } = useCan();
+  const { user } = useAuth();
   const canCreate = can("proposal", "create");
   // Opening the form preselects the user's own ministry (the only choice for
   // ministry-scoped roles).
@@ -72,6 +74,7 @@ export default function ProposalsPage() {
     }
     setNotice("");
     setShowForm(true);
+    if (user?.region) setMunicipality(user.region);
     if (ministry === "" && ownMinistry !== null) setMinistry(ownMinistry);
   };
   const { t, locale } = useI18n();
@@ -376,6 +379,7 @@ export default function ProposalsPage() {
                 <select
                   id="proposal-municipality"
                   value={municipality}
+                  disabled={Boolean(user?.region)}
                   onChange={(e) =>
                     setMunicipality(e.target.value ? Number(e.target.value) : "")
                   }

@@ -19,7 +19,9 @@ and exported reports follow this language.
 ## Finding your way
 
 The menu follows the work: planning, approval, budget, implementation, monitoring,
-evaluation. You see the data of your ministry; national roles see all. The dashboard
+evaluation. You see the data of your ministry; national roles see all. A
+development partner sees what it funds. If your account is limited to a municipality,
+a line at the top of the page says so. The dashboard
 lists under **Needs action** what is waiting for you.
 
 ## Project proposals

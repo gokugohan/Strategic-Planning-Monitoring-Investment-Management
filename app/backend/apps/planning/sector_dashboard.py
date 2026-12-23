@@ -11,6 +11,7 @@ from collections import defaultdict
 from apps.indicators.models import Indicator, IndicatorStatus
 from apps.indicators.progress import indicator_row, indicator_summary
 from apps.rbac.permissions import scope_queryset_to_user
+from apps.rbac.scoping import readable_values
 
 from .models import Framework, StrategicGoal
 
@@ -26,7 +27,7 @@ def sector_dashboard(user) -> dict:
     indicators = scope_queryset_to_user(
         Indicator.objects.filter(status=IndicatorStatus.ACTIVE)
         .select_related("ministry__sector")
-        .prefetch_related("values")
+        .prefetch_related(readable_values(user))
         .order_by("code"),
         user,
     )

@@ -2,11 +2,12 @@ from django.db import transaction as db_transaction
 from django.db.models import Count, Sum
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.response import Response
 
 from apps.notifications.services import notify
 from apps.rbac.permissions import ScopedModelViewSet
+from apps.rbac.scoping import is_hidden_from_donor
 from apps.workflow.engine import (
     TransitionError,
     lock_for_edit,
@@ -121,6 +122,8 @@ class ProjectProposalViewSet(ScopedModelViewSet):
     @action(detail=True, methods=["get"])
     def history(self, request, pk=None):
         proposal = self.get_object()
+        if is_hidden_from_donor(request.user, proposal):
+            raise PermissionDenied("Your role does not allow this action.")
         instance = proposal.instance
         logs = instance.logs.all() if instance else []
         return Response(WorkflowTransitionLogSerializer(logs, many=True).data)

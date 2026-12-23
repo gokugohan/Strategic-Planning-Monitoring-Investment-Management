@@ -205,17 +205,27 @@ def trend_chart(
     return drawing
 
 
+def _scope_text(user) -> str:
+    """Whose data the report holds, for the page footer."""
+    if user.has_national_scope:
+        parts = [say("all ministries")]
+    else:
+        parts = [user.ministry.name] if user.scope_ministry_id else []
+        if user.is_donor:
+            sources = ", ".join(user.funding_sources.values_list("name", flat=True))
+            parts.append(say("funded by {sources}", sources=sources or "—"))
+    if user.limited_region:
+        parts.append(user.limited_region.name)
+    return " · ".join(parts) or say("no ministry")
+
+
 def build(title: str, user, story: list, filename: str, wide=False) -> tuple[bytes, str]:
     """Render ``story`` with the SPIMIS header and footer on every page."""
     from apps.portal.models import SystemSettings
 
     settings = SystemSettings.load()
     when = timezone.localtime().strftime("%d/%m/%Y %H:%M")
-    scope = (
-        say("all ministries")
-        if (user.has_national_scope or user.is_superuser)
-        else (user.ministry.name if user.ministry_id else say("no ministry"))
-    )
+    scope = _scope_text(user)
     who = user.full_name or user.email
     size = landscape(A4) if wide else A4
 

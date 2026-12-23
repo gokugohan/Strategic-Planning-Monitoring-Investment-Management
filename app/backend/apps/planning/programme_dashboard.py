@@ -178,7 +178,9 @@ def programme_dashboard(user, year: int) -> dict:
                         "status_display": p.get_status_display(),
                         "target_year": p.target_year,
                         "budget_ceiling": (
-                            None if p.budget_ceiling is None else str(p.budget_ceiling)
+                            None
+                            if p.budget_ceiling is None or user.reads_as_donor(p.ministry_id)
+                            else str(p.budget_ceiling)
                         ),
                         **branch(p.pk),
                     }

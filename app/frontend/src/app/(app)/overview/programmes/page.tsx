@@ -153,7 +153,7 @@ export default function ProgrammesPage() {
         </div>
       </div>
 
-      {!data.national && (
+      {!data.national && ownMinistry && (
         <p className="small text-secondary">
           <i className="bi bi-info-circle me-1" aria-hidden="true" />
           {t("Showing only your ministry's programmes, indicators and budget lines. Budget held by another ministry is not included.")}
