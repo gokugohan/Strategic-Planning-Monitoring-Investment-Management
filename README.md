@@ -88,3 +88,14 @@ A restore runs in one transaction: if anything fails, the database is left as it
 | Specifications and requirements | Kept by the project team, not part of this repository |
 
 People with an account can read the API description at `/api/schema/swagger-ui/`.
+
+## License
+
+Copyright © 2026 Helder Chebre
+
+The code of SPIMIS is free software under the [GNU Affero General Public License, version 3](./LICENSE) (AGPL-3.0-only). You may use, study, change and share it. If you share a changed version, or let others use one over a network, you must give them its source code under the same license. There is no warranty.
+
+Not covered by this license:
+
+- the logo and the photo on the sign-in page (`logo.png`, `icon.svg` and `login-photo.jpg` in `app/frontend/public`, and the picture in `app/docs/images`): all rights reserved
+- the published figures, which belong to the institutions named as their sources
