@@ -20,12 +20,13 @@ from apps.datacollection.models import IndicatorValue
 from apps.documents.models import Document
 from apps.indicators.models import Indicator
 from apps.organization.models import Ministry, Municipality, Sector
+from apps.planning.models import Framework, Objective, Outcome, StrategicGoal
 from apps.proposals.models import ProjectProposal
 from apps.workflow.models import WorkflowDefinition, WorkflowInstance, WorkflowState
 
 from .models import OfficialRecord
 
-SECTIONS = ("indicators", "budget", "projects")
+SECTIONS = ("goals", "indicators", "budget", "projects")
 FILE = Path(__file__).parent / "data" / "timor_leste.json"
 
 # Not content: they change without anybody editing the record.
@@ -65,6 +66,8 @@ def _live(record: OfficialRecord | None):
 
 def _entries(section: str) -> list[tuple[str, dict]]:
     data = dataset()
+    if section == "goals":
+        return [(f"goal:{g['code']}", g) for g in data["goals"]]
     if section == "indicators":
         return [(f"indicator:{i['code']}", i) for i in data["indicators"]]
     if section == "budget":
@@ -74,6 +77,9 @@ def _entries(section: str) -> list[tuple[str, dict]]:
 
 def _in_the_way(section: str) -> set[str]:
     """Entries whose place is taken by a live record with the same code or year."""
+    if section == "goals":
+        codes = StrategicGoal.objects.filter(framework=Framework.SDP).values_list("code", flat=True)
+        return {f"goal:{c}" for c in codes}
     if section == "indicators":
         codes = Indicator.objects.values_list("code", flat=True)
         return {f"indicator:{c}" for c in codes}
@@ -103,7 +109,12 @@ def status() -> dict[str, dict[str, str]]:
 
 # --- References under the pages ----------------------------------------------
 
-MODELS = {"indicators": Indicator, "budget": BudgetCeiling, "projects": ProjectProposal}
+MODELS = {
+    "goals": StrategicGoal,
+    "indicators": Indicator,
+    "budget": BudgetCeiling,
+    "projects": ProjectProposal,
+}
 
 
 def _cited(section: str, entry: dict) -> list[dict]:
@@ -130,15 +141,21 @@ def _cited(section: str, entry: dict) -> list[dict]:
 def references(sections=SECTIONS, object_id: int | None = None) -> list[dict]:
     """The documents behind the official figures that are in the system now.
 
-    With ``object_id``, of that one record and with the exact place."""
+    With ``object_id``, of that one record and with the exact place; a goal also
+    shows its indicators, so their documents follow."""
     found: dict[tuple, dict] = {}
+    if object_id is not None and list(sections) == ["goals"]:
+        sections = ["goals", "indicators"]
     for section in sections:
         model = MODELS[section]
         records = OfficialRecord.objects.filter(
             content_type=ContentType.objects.get_for_model(model)
         )
         if object_id is not None:
-            records = records.filter(object_id=object_id)
+            of_goal = Indicator.objects.filter(goal_id=object_id).values("pk")
+            records = records.filter(
+                object_id__in=of_goal if "goals" in sections and section == "indicators" else [object_id]
+            )
         live = set(model.objects.values_list("pk", flat=True))
         keys = {r.key for r in records if r.object_id in live}
         for key, entry in _entries(section):
@@ -157,27 +174,40 @@ def references(sections=SECTIONS, object_id: int | None = None) -> list[dict]:
 # --- Loading ----------------------------------------------------------------
 
 
+def _set_goal(record: OfficialRecord, indicator: Indicator, goal: StrategicGoal | None):
+    """Links by this module are not a change by a person."""
+    indicator.goal = goal
+    indicator.save(update_fields=["goal", "updated_at"])
+    record.loaded["goal_id"] = str(indicator.goal_id)
+    record.save(update_fields=["loaded"])
+
+
 class _Loader:
     def __init__(self, user):
         self.user = user
         self.records = {r.key: r for r in OfficialRecord.objects.select_related("content_type")}
         self.added, self.kept = Counter(), Counter()
+        self.new: list[OfficialRecord] = []
         self.institutions = {i["code"]: i for i in dataset()["institutions"]}
         self.ministries: dict[str, Ministry] = {}
 
     def remember(self, key: str, obj, **extra):
         obj.refresh_from_db()  # as the database keeps it, e.g. 4.0000 for 4
-        self.records[key], _ = OfficialRecord.objects.update_or_create(
+        self.records[key] = OfficialRecord(
             key=key,
-            defaults={
-                "content_type": ContentType.objects.get_for_model(obj),
-                "object_id": obj.pk,
-                "loaded": _content(obj),
-                "loaded_by": self.user,
-                **extra,
-            },
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.pk,
+            loaded=_content(obj),
+            loaded_by=self.user,
+            **extra,
         )
+        self.new.append(self.records[key])
         return obj
+
+    def save_records(self):
+        """All at once; an old line about a record that is gone is replaced."""
+        OfficialRecord.objects.filter(key__in=[r.key for r in self.new]).delete()
+        OfficialRecord.objects.bulk_create(self.new)
 
     def ministry(self, code: str) -> Ministry:
         if code in self.ministries:
@@ -214,6 +244,57 @@ class _Loader:
                 source_type=FundingSource.SourceType.GOVERNMENT,
             ),
         )
+
+    def goals(self, key: str, g: dict):
+        source = _source(g["source"])
+        cite = f"Source: {source['publisher']}, {source['title']}, page "
+        goal = StrategicGoal.objects.create(
+            framework=Framework.SDP,
+            code=g["code"],
+            title=g["title"],
+            description=f"{g['description']}\n{cite}{g['page']}.",
+            ministry=self.ministry(g["institution"]),
+            target_year=g["target_year"],
+            created_by=self.user,
+        )
+        others = {c["institution"] for c in g["chapters"]} - {g["institution"]}
+        goal.supporting_ministries.set([self.ministry(code) for code in sorted(others)])
+        self.remember(key, goal)
+        # The lists show the newest first, so the last chapter goes in first.
+        for c in reversed(g["chapters"]):
+            shared = {
+                "ministry": self.ministry(c["institution"]),
+                "target_year": c["target_year"],
+                "created_by": self.user,
+            }
+            outcome = self.remember(
+                f"outcome:{c['code']}",
+                Outcome.objects.create(
+                    goal=goal,
+                    code=c["code"],
+                    title=c["title"],
+                    description=f"{cite}{c['page']}.",
+                    **shared,
+                ),
+            )
+            for n, target in reversed(list(enumerate(c["targets"], 1))):
+                objective = Objective.objects.create(
+                    outcome=outcome,
+                    title=target["text"],
+                    description=f"{cite}{target['page']}.",
+                    **shared,
+                )
+                self.remember(f"objective:{c['code']}.{n}", objective)
+                self.added["targets"] += 1
+
+    def link_indicators(self):
+        """Puts the official indicators under the official goals, whichever came
+        first. An indicator that a person put under a goal stays there."""
+        for i in dataset()["indicators"]:
+            record = self.records.get(f"indicator:{i['code']}")
+            goal = _live(self.records.get(f"goal:{i['goal']}"))
+            if goal and (indicator := _live(record)) and indicator.goal_id is None:
+                _set_goal(record, indicator, goal)
 
     def indicators(self, key: str, i: dict):
         source, target = _source(i["source"]), i["target"] or {}
@@ -313,12 +394,15 @@ def load(user, sections=SECTIONS) -> dict:
     loader = _Loader(user)
     now = status()
     for section in sections:
-        for key, entry in _entries(section):
+        entries = _entries(section)
+        for key, entry in reversed(entries) if section == "goals" else entries:
             if now[section][key] == "absent":
                 getattr(loader, section)(key, entry)
                 loader.added[section] += 1
             else:
                 loader.kept[section] += 1
+    loader.save_records()
+    loader.link_indicators()
     return {"added": dict(loader.added), "kept": dict(loader.kept)}
 
 
@@ -326,39 +410,38 @@ def load(user, sections=SECTIONS) -> dict:
 
 # Records that rest on others go first. Institutions are left for the end.
 ORDER = {
+    "goals": ["objective", "outcome", "goal"],
     "indicators": ["value", "indicator"],
     "budget": ["expenditure", "allocation", "ceiling"],
     "projects": ["project"],
 }
 
 
-def _in_use(obj) -> bool:
-    """Whether another record, also one in the recycle bin, refers to it."""
-    for rel in obj._meta.related_objects:
-        if rel.related_model is WorkflowInstance:
-            continue
-        if rel.related_model._base_manager.filter(**{rel.field.name: obj}).exists():
-            return True
-    kind = ContentType.objects.get_for_model(obj)
-    return Document.all_objects.filter(content_type=kind, object_id=obj.pk).exists()
+def _in_use(model, ids: list[int]) -> set[int]:
+    """Those that another record, also one in the recycle bin, refers to."""
+    used = set()
+    for rel in model._meta.related_objects:
+        if rel.related_model is not WorkflowInstance:
+            field = rel.field.name
+            rows = rel.related_model._base_manager.filter(**{f"{field}__in": ids})
+            used.update(rows.values_list(field, flat=True))
+    kind = ContentType.objects.get_for_model(model)
+    files = Document.all_objects.filter(content_type=kind, object_id__in=ids)
+    return used | set(files.values_list("object_id", flat=True))
 
 
-def _remove(record: OfficialRecord) -> str:
-    obj = _find(record)
+def _remove(record: OfficialRecord, obj, used: set[int]) -> str:
     if obj is None:
-        record.delete()
         return "gone"
     if record.previous_name:  # it was here before: give the name back
         if obj.name == record.loaded["name"]:
             obj.name = record.previous_name
             obj.save()
-        record.delete()
         return "renamed"
     in_bin = getattr(obj, "is_deleted", False)
-    if _in_use(obj) or (not in_bin and _content(obj) != record.loaded):
+    if obj.pk in used or (not in_bin and _content(obj) != record.loaded):
         return "kept"
     obj.hard_delete()
-    record.delete()
     return "removed"
 
 
@@ -367,18 +450,35 @@ def purge(sections=SECTIONS) -> dict:
     removed, kept = Counter(), Counter()
 
     def clear(kind: str, name: str):
-        rows = OfficialRecord.objects.filter(key__startswith=f"{kind}:").select_related("content_type")
+        rows = list(
+            OfficialRecord.objects.filter(key__startswith=f"{kind}:").select_related("content_type")
+        )
+        if not rows:
+            return
+        model = rows[0].content_type.model_class()  # one kind is one model
+        ids = [r.object_id for r in rows]
+        objects, used = model._base_manager.in_bulk(ids), _in_use(model, ids)
+        done = []
         for record in rows:
-            result = _remove(record)
+            result = _remove(record, objects.get(record.object_id), used)
             if result == "kept":
                 kept[name] += 1
-            elif result != "gone":
+                continue
+            done.append(record.pk)
+            if result != "gone":
                 removed[name] += 1
+        OfficialRecord.objects.filter(pk__in=done).delete()
 
+    if "goals" in sections:
+        for record in OfficialRecord.objects.filter(key__startswith="indicator:"):
+            indicator = _live(record)
+            if indicator and indicator.goal_id and str(indicator.goal_id) == record.loaded["goal_id"]:
+                _set_goal(record, indicator, None)
     for section in sections:
         for kind in ORDER[section]:
-            clear(kind, section if kind in ("indicator", "ceiling", "project") else f"{kind}s")
-    clear("funding", "funding")
+            clear(kind, section if kind in ("goal", "indicator", "ceiling", "project") else f"{kind}s")
+    if "budget" in sections:
+        clear("funding", "funding")
     # A corrected name stays while official data still uses the institution.
     if not OfficialRecord.objects.exclude(key__startswith="institution:").exists():
         clear("institution", "institutions")

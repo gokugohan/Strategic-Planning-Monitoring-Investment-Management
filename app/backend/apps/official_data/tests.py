@@ -9,6 +9,7 @@ from apps.common.models import AuditLog
 from apps.datacollection.models import IndicatorValue
 from apps.indicators.models import Indicator
 from apps.organization.models import Ministry
+from apps.planning.models import Objective, Outcome, StrategicGoal
 from apps.proposals.models import ProjectProposal
 
 from . import services
@@ -41,6 +42,14 @@ def test_every_figure_names_an_existing_source_and_place():
         assert i["target"] is None or i["target"]["source"] in sources
         for v in i["values"]:
             assert v["source"] in sources and v["locator"] and 2023 <= v["year"] <= 2026
+    targets = 0
+    for g in data["goals"]:
+        assert g["source"] in sources and g["institution"] in institutions
+        for c in g["chapters"]:
+            assert c["institution"] in institutions and c["page"] >= g["page"]
+            assert all(t["text"] and t["page"] >= c["page"] for t in c["targets"])
+            targets += len(c["targets"])
+    assert (len(data["goals"]), targets) == (4, 49)
     for b in data["budget"]:
         assert b["source"] in sources and b["page"] > 0 and b["institution"] in institutions
         assert 0 <= b["spent"] <= b["final"]
@@ -87,10 +96,14 @@ def test_load_and_purge_leave_the_system_as_it_was(admin):
     # A second time adds nothing.
     assert post(admin, "load")["result"]["added"] == {}
 
+    goal = StrategicGoal.objects.get(code="SDP-3")
+    assert goal.outcomes.count() == 6 and "page 69" in goal.description
+    assert Indicator.objects.get(code="TL-WATER").goal == goal
+
     answer = post(admin, "purge")
     assert answer["result"]["kept"] == {}
     assert not OfficialRecord.objects.exists()
-    for model in (Indicator, IndicatorValue, BudgetCeiling, BudgetAllocation, ProjectProposal):
+    for model in (StrategicGoal, Outcome, Objective, Indicator, IndicatorValue, BudgetCeiling, BudgetAllocation, ProjectProposal):
         assert not model.all_objects.exists(), model
     assert dict(Ministry.objects.values_list("code", "name")) == before
     assert AuditLog.objects.filter(action="delete").exists()
@@ -131,6 +144,9 @@ def test_purge_keeps_what_people_changed_or_built_upon(admin, admin_user):
 
 @pytest.mark.django_db
 def test_sections_are_separate(admin):
+    post(admin, "load", sections=["budget"])
+    assert post(admin, "purge", sections=["projects"])["result"] == {"removed": {}, "kept": {}}
+    post(admin, "purge")
     post(admin, "load", sections=["projects"])
     assert ProjectProposal.objects.exists() and not BudgetCeiling.objects.exists()
     resp = admin.post(f"{URL}load/", {"sections": ["users"]}, format="json")
@@ -151,6 +167,11 @@ def test_pages_name_the_documents_of_what_is_loaded(planner_user, admin):
     places = {(r["id"], r["locator"]) for r in admin.get(f"{url}indicators&id={growth.pk}").data}
     assert places == {("or-2026", "page 14, figure 2.2.2"), ("inetl-gdp-2025", "page 3, table I")}
 
+    goal = StrategicGoal.objects.get(code="SDP-3")
+    ids = [r["id"] for r in admin.get(f"{url}goals&id={goal.pk}").data]
+    assert ids[0] == "sdp-2011" and {"worldbank", "un-sdg"} <= set(ids)
+    assert goal.outcomes.first().title == "Roads and bridges"
+
     airport = ProjectProposal.objects.get(code="TL-SUAI-AIRPORT")
     [reference] = admin.get(f"{url}projects&id={airport.pk}").data
     assert reference["page"] == 47 and reference["url"].endswith(".pdf")
@@ -164,3 +185,22 @@ def test_pages_name_the_documents_of_what_is_loaded(planner_user, admin):
 @pytest.mark.django_db
 def test_references_need_a_sign_in(api_client):
     assert api_client.get("/api/references/?sections=budget").status_code == 401
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("first,second", [("goals", "indicators"), ("indicators", "goals")])
+def test_goals_and_indicators_find_each_other_and_part_again(admin, first, second):
+    post(admin, "load", sections=[first])
+    post(admin, "load", sections=[second])
+    own = StrategicGoal.objects.create(title="Own goal", ministry=Ministry.objects.get(code="moh"))
+    water = Indicator.objects.get(code="TL-WATER")
+    assert water.goal.code == "SDP-3"
+    Indicator.objects.filter(code="TL-FDI").update(goal=own)  # a person's choice
+
+    answer = post(admin, "purge", sections=["goals"])
+    assert answer["result"]["kept"] == {}
+    assert list(StrategicGoal.objects.all()) == [own]
+    water.refresh_from_db()
+    assert water.goal is None
+    status = answer["status"]["indicators"]
+    assert status["indicator:TL-WATER"] == "loaded" and status["indicator:TL-FDI"] == "changed"

@@ -9,12 +9,13 @@ import { SOURCE_STATUS, sourceAddress, sourceDate, type Reference } from "@/lib/
 // Which official figures a page can show. The first match counts; a number at the
 // end of the address is one record, whose exact page is then given.
 const PAGES: [address: RegExp, sections: string][] = [
+  [/^\/planning\/(?:strategy|results-chain|goals)(?:\/(\d+))?$/, "goals"],
   [/^\/planning\/indicators(?:\/(\d+))?$/, "indicators"],
   [/^\/monitoring\/progress$/, "indicators"],
   [/^\/budget$/, "budget"],
   [/^\/(?:implementation\/projects|appraisal\/proposals)(?:\/(\d+))?$/, "projects"],
   [/^\/evaluation\/map$/, "projects"],
-  [/^\/(?:overview|evaluation\/reports)(?:\/|$)/, "indicators,budget,projects"],
+  [/^\/(?:overview|evaluation\/reports)(?:\/|$)/, "goals,indicators,budget,projects"],
 ];
 
 /** The documents that the official figures on this page were taken from.

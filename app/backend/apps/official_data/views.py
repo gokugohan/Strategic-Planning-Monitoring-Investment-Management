@@ -14,7 +14,7 @@ def _answer(**extra):
 
 @extend_schema(
     parameters=[
-        OpenApiParameter("sections", str, description="indicators, budget, projects; with commas"),
+        OpenApiParameter("sections", str, description="goals, indicators, budget, projects; with commas"),
         OpenApiParameter("id", int, description="One record of a single section"),
     ],
     responses={200: dict(type="array", items={"type": "object"})},
@@ -27,7 +27,7 @@ def references(request):
     pk = request.query_params.get("id")
     known = not set(sections) - set(services.SECTIONS)
     if not known or (pk is not None and (not pk.isdecimal() or len(sections) != 1)):
-        return Response({"sections": ["Choose indicators, budget or projects."]}, status=400)
+        return Response({"sections": ["Choose goals, indicators, budget or projects."]}, status=400)
     return Response(services.references(sections, int(pk) if pk else None))
 
 
@@ -41,7 +41,7 @@ def _sections(request) -> list[str] | None:
 def _run(request, action):
     sections = _sections(request)
     if sections is None:
-        return Response({"sections": ["Choose indicators, budget or projects."]}, status=400)
+        return Response({"sections": ["Choose goals, indicators, budget or projects."]}, status=400)
     return _answer(result=action(sections))
 
 

@@ -3,6 +3,16 @@
  "retrieved": "2026-12-24",
  "sources": [
   {
+   "id": "sdp-2011",
+   "title": "Strategic Development Plan 2011–2030, version submitted to the National Parliament",
+   "publisher": "Government of Timor-Leste",
+   "published": "2011-07",
+   "url": "https://timor-leste.gov.tl/wp-content/uploads/2011/07/Timor-Leste-Strategic-Plan-2011-20301.pdf",
+   "sha256": "acca30591fd80143b061a6127781f77455702df3f3a998b85a6eb19770681209",
+   "status": "final",
+   "used_for": "Strategic goals, their parts and the targets, in the words of the plan."
+  },
+  {
    "id": "cge-2023",
    "title": "Conta Geral do Estado 2023 (General State Accounts)",
    "publisher": "Ministry of Finance of Timor-Leste",
@@ -289,6 +299,468 @@
    "source": "exec-2026-q2"
   }
  ],
+ "goals": [
+  {
+   "code": "SDP-2",
+   "title": "Social capital",
+   "institution": "mcas",
+   "description": "Maximising the overall health, education and quality of life of the Timorese people is central to building a fair and progressive nation.",
+   "page": 13,
+   "target_year": 2030,
+   "source": "sdp-2011",
+   "chapters": [
+    {
+     "code": "SDP-2.1",
+     "title": "Education and training",
+     "institution": "moe",
+     "page": 14,
+     "target_year": 2030,
+     "earlier": 16,
+     "targets": [
+      {
+       "text": "All children from the country’s 442 sucos will have access to a good quality pre-school or classroom located at a reasonably short distance from their homes",
+       "page": 32
+      },
+      {
+       "text": "All children will successfully complete a full course of quality basic education in order to progress to secondary education",
+       "page": 32
+      },
+      {
+       "text": "All children will have the opportunity to complete a full course of quality secondary education",
+       "page": 32
+      },
+      {
+       "text": "Graduates of the higher education system will have the advanced skills and knowledge needed to analyse, design, build and maintain the social and economic infrastructure of Timor-Leste",
+       "page": 32
+      },
+      {
+       "text": "All people who are over normal school age or who have not gone to school will have the opportunity and access to complete both basic and secondary education",
+       "page": 32
+      }
+     ]
+    },
+    {
+     "code": "SDP-2.2",
+     "title": "Health",
+     "institution": "moh",
+     "page": 33,
+     "target_year": 2030,
+     "earlier": 15,
+     "targets": [
+      {
+       "text": "There will be a district hospital in all 13 districts",
+       "page": 43
+      },
+      {
+       "text": "There will be a specialist hospital in Dili",
+       "page": 43
+      },
+      {
+       "text": "100% of health facilities will be fully equipped and staffed for management of chronic diseases",
+       "page": 43
+      },
+      {
+       "text": "100% of health services will be delivered from infrastructure that is functional, safe, environmentally friendly and sustainable",
+       "page": 43
+      },
+      {
+       "text": "There will be comprehensive high quality health services accessible to all Timorese people",
+       "page": 43
+      }
+     ]
+    },
+    {
+     "code": "SDP-2.3",
+     "title": "Social inclusion",
+     "institution": "msssi",
+     "page": 44,
+     "target_year": 2030,
+     "earlier": 12,
+     "targets": [
+      {
+       "text": "Timor-Leste will be a gender-fair society where human dignity and women’s rights are valued, protected and promoted by our laws and culture",
+       "page": 52
+      }
+     ]
+    },
+    {
+     "code": "SDP-2.4",
+     "title": "Environment",
+     "institution": "mta",
+     "page": 53,
+     "target_year": 2030,
+     "earlier": 9,
+     "targets": [
+      {
+       "text": "Timor-Leste will have an extensive network of land and marine national parks that protect representative samples of our biodiversity",
+       "page": 60
+      }
+     ]
+    },
+    {
+     "code": "SDP-2.5",
+     "title": "Culture and heritage",
+     "institution": "mjdac",
+     "page": 61,
+     "target_year": 2030,
+     "earlier": 7,
+     "targets": [
+      {
+       "text": "Regional Cultural Centres will be located in all 13 districts",
+       "page": 67
+      },
+      {
+       "text": "Around 5% of jobs in Timor-Leste will be in the creative industries sector",
+       "page": 67
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "SDP-3",
+   "title": "Infrastructure development",
+   "institution": "mpie",
+   "description": "Timor-Leste will invest in the core and productive infrastructure needed to sustain a growing, productive and connected nation.",
+   "page": 69,
+   "target_year": 2030,
+   "source": "sdp-2011",
+   "chapters": [
+    {
+     "code": "SDP-3.1",
+     "title": "Roads and bridges",
+     "institution": "mpw",
+     "page": 70,
+     "target_year": 2030,
+     "earlier": 10,
+     "targets": [
+      {
+       "text": "The National Ring Road will have been completed to provide a high standard highway right around the country capable of taking a full length container at an average speed of 60 km per hour",
+       "page": 76
+      },
+      {
+       "text": "New bridges will have been constructed to provide all-weather access on all national and district road routes",
+       "page": 76
+      }
+     ]
+    },
+    {
+     "code": "SDP-3.2",
+     "title": "Water and sanitation",
+     "institution": "mpw",
+     "page": 77,
+     "target_year": 2030,
+     "earlier": 6,
+     "targets": [
+      {
+       "text": "All sub-districts will have improved drainage systems",
+       "page": 84
+      },
+      {
+       "text": "All districts and sub-districts will have appropriate sewerage systems",
+       "page": 84
+      }
+     ]
+    },
+    {
+     "code": "SDP-3.3",
+     "title": "Electricity",
+     "institution": "mpw",
+     "page": 85,
+     "target_year": 2030,
+     "earlier": 8,
+     "targets": [
+      {
+       "text": "All households in Timor-Leste will have access to electricity either by the conventional expansion of the electricity system or through the use of renewable energy",
+       "page": 92
+      }
+     ]
+    },
+    {
+     "code": "SDP-3.4",
+     "title": "Sea ports",
+     "institution": "mtc",
+     "page": 93,
+     "target_year": 2020,
+     "earlier": 3,
+     "targets": [
+      {
+       "text": "The Tibar Port will be operating efficiently as the main Timor-Leste port facility",
+       "page": 96
+      },
+      {
+       "text": "The regional ports program will have developed port facilities at Kairabela and on the south coast around Beaço",
+       "page": 96
+      }
+     ]
+    },
+    {
+     "code": "SDP-3.5",
+     "title": "Airports",
+     "institution": "mtc",
+     "page": 97,
+     "target_year": 2020,
+     "earlier": 4,
+     "targets": [
+      {
+       "text": "Presidente Nicolau Lobato International Airport Masterplan will be a modern international standard airport with a capacity to handle one million passengers per year",
+       "page": 98
+      },
+      {
+       "text": "Timor-Leste will have a network of fully operational district aviation airports, including airports at Suai, Baucau, Oe-Cusse Ambeno, Lospalos, Maliana, Viqueque, Atauro and Same",
+       "page": 98
+      },
+      {
+       "text": "Baucau Airport will be operating as an alternative airport to Presidente Nicolau Lobato International Airport and as a military base",
+       "page": 98
+      }
+     ]
+    },
+    {
+     "code": "SDP-3.6",
+     "title": "Telecommunications",
+     "institution": "mtc",
+     "page": 99,
+     "target_year": 2020,
+     "earlier": 4,
+     "targets": [
+      {
+       "text": "All Timor-Leste will have access to reliable, affordable and high speed internet",
+       "page": 103
+      },
+      {
+       "text": "All students and health professionals will have portable internet access devices",
+       "page": 103
+      },
+      {
+       "text": "Timor-Leste will be part of the technology enabled world",
+       "page": 103
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "SDP-4",
+   "title": "Economic development",
+   "institution": "mcae",
+   "description": "Timor-Leste will build a modern, diversified economy based on the agriculture, tourism and petroleum industries, with a flourishing private sector and new opportunities for all our people.",
+   "page": 105,
+   "target_year": 2030,
+   "source": "sdp-2011",
+   "chapters": [
+    {
+     "code": "SDP-4.1",
+     "title": "Rural development",
+     "institution": "mdrhc",
+     "page": 107,
+     "target_year": 2030,
+     "earlier": 8,
+     "targets": [
+      {
+       "text": "The private sector will be the primary source of growth in incomes and employment in rural areas of Timor-Leste",
+       "page": 117
+      }
+     ]
+    },
+    {
+     "code": "SDP-4.2",
+     "title": "Agriculture",
+     "institution": "maf",
+     "page": 118,
+     "target_year": 2030,
+     "earlier": 18,
+     "targets": [
+      {
+       "text": "On-farm rice storage losses will have reduced from 20% to about 5%",
+       "page": 135
+      },
+      {
+       "text": "Timor-Leste will have at least four niche cash crop products that can be consistently exported",
+       "page": 135
+      }
+     ]
+    },
+    {
+     "code": "SDP-4.3",
+     "title": "Petroleum",
+     "institution": "mprm",
+     "page": 136,
+     "target_year": 2030,
+     "earlier": 9,
+     "targets": [
+      {
+       "text": "The Tasi Mane project will have been completed, establishing a dynamic and integrated petroleum industry connected by a highway on the south coast of Timor-Leste",
+       "page": 140
+      }
+     ]
+    },
+    {
+     "code": "SDP-4.4",
+     "title": "Tourism",
+     "institution": "mta",
+     "page": 141,
+     "target_year": 2030,
+     "earlier": 8,
+     "targets": [
+      {
+       "text": "Timor-Leste will have a well developed tourist industry attracting a large number of international visitors, contributing substantially to national and local community income and creating jobs throughout the nation",
+       "page": 150
+      }
+     ]
+    },
+    {
+     "code": "SDP-4.5",
+     "title": "Private sector investment",
+     "institution": "mci",
+     "page": 151,
+     "target_year": 2015,
+     "earlier": 0,
+     "targets": [
+      {
+       "text": "The Civil Code will be in force to support contract enforcement, a Land Law will give security of ownership and certainty in development and a Labour Law will have been passed to clearly define the legal rights and obligations of employers and employees",
+       "page": 155
+      },
+      {
+       "text": "Processes for business registration and licensing and obtaining a construction permit will be efficient",
+       "page": 155
+      },
+      {
+       "text": "The ‘one-stop-shop’ for business will be well established and operating effectively",
+       "page": 155
+      },
+      {
+       "text": "A National Development Bank will be operating, overseen by an independent board of directors. The Bank will be providing long-term finance on a commercial basis at competitive, but not concessional, interest rates",
+       "page": 155
+      },
+      {
+       "text": "The Timor-Leste Investment Agency will be established and contributing to the emergence of new industries and the diversification of the Timor-Leste economy",
+       "page": 155
+      },
+      {
+       "text": "The results of a comprehensive review to assess the benefits and risks of applying a special set of business laws and regulations in Special Economic Zones will have been implemented",
+       "page": 155
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "SDP-5",
+   "title": "Institutional framework",
+   "institution": "mpie",
+   "description": "Timor-Leste’s goal is to be a stable and secure nation that recognises the rule of law and provides access to justice for all our citizens.",
+   "page": 157,
+   "target_year": 2030,
+   "source": "sdp-2011",
+   "chapters": [
+    {
+     "code": "SDP-5.1",
+     "title": "Security",
+     "institution": "mi",
+     "page": 158,
+     "target_year": 2030,
+     "earlier": 5,
+     "targets": [
+      {
+       "text": "The security sector, including the PNTL, will be fully reformed and be operating with skilled and committed professionals supported by modern infrastructure and equipment, and governed by regulations that support the sector’s effectiveness, accountability and good governance",
+       "page": 162
+      }
+     ]
+    },
+    {
+     "code": "SDP-5.2",
+     "title": "Defence",
+     "institution": "md",
+     "page": 163,
+     "target_year": 2030,
+     "earlier": 10,
+     "targets": [
+      {
+       "text": "The naval competent of the F-FDTL will be well trained with the necessary infrastructure to control and protect our territorial waters and participate as a full partner in international naval exercises",
+       "page": 169
+      },
+      {
+       "text": "The F-FDTL will have the capacity to effectively address multiple military commitments simultaneously",
+       "page": 169
+      }
+     ]
+    },
+    {
+     "code": "SDP-5.3",
+     "title": "Foreign affairs",
+     "institution": "mnec",
+     "page": 170,
+     "target_year": 2030,
+     "earlier": 12,
+     "targets": [
+      {
+       "text": "Timor-Leste will have assumed a position of global peacemaker and mediator and be actively playing a role in preventing and ending conflicts",
+       "page": 175
+      },
+      {
+       "text": "PNTL and F-FDTL will have the capability to be fully utilised by the United Nations in its peacekeeping and peace forcing activities",
+       "page": 175
+      },
+      {
+       "text": "Timor-Leste will have at least 30 international embassies",
+       "page": 175
+      }
+     ]
+    },
+    {
+     "code": "SDP-5.4",
+     "title": "Justice",
+     "institution": "mj",
+     "page": 176,
+     "target_year": 2020,
+     "earlier": 6,
+     "targets": [
+      {
+       "text": "The services of the justice sector will be available in all districts and all Timorese will be able to access effective and efficient justice and legal services",
+       "page": 180
+      }
+     ]
+    },
+    {
+     "code": "SDP-5.5",
+     "title": "Public sector management and good governance",
+     "institution": "mae",
+     "page": 181,
+     "target_year": 2020,
+     "earlier": 6,
+     "targets": [
+      {
+       "text": "Legislation will have been introduced to the National Parliament to provide a right of citizens to access information held by the State that impacts upon them",
+       "page": 187
+      },
+      {
+       "text": "Modern information technology will have been adopted by the civil service to support joined-up government and e-government initiatives",
+       "page": 187
+      },
+      {
+       "text": "A review of the structure of the public sector will have been conducted to determine if there are benefits in establishing statutory authorities to exercise certain public functions on behalf of the State",
+       "page": 187
+      }
+     ]
+    },
+    {
+     "code": "SDP-5.6",
+     "title": "National Development Agency and Economic Policy and Investment Agency",
+     "institution": "mpie",
+     "page": 188,
+     "target_year": 2015,
+     "earlier": 0,
+     "targets": [
+      {
+       "text": "The Economic Policy and Investment Agency will be effectively undertaking a national economic planning function, an oversight and monitoring role and implementing large and complex government programs and projects",
+       "page": 190
+      }
+     ]
+    }
+   ]
+  }
+ ],
  "indicators": [
   {
    "code": "TL-GDP-NONOIL",
@@ -330,7 +802,8 @@
      "locator": "page 3, table I",
      "preliminary": true
     }
-   ]
+   ],
+   "goal": "SDP-4"
   },
   {
    "code": "TL-GDP-USD",
@@ -372,7 +845,8 @@
      "locator": "NY.GDP.MKTP.CD",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-4"
   },
   {
    "code": "TL-INFLATION",
@@ -414,7 +888,8 @@
      "locator": "FP.CPI.TOTL.ZG",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-4"
   },
   {
    "code": "TL-PETROLEUM-FUND",
@@ -456,7 +931,8 @@
      "locator": "page 45, table 2.5.2",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-4"
   },
   {
    "code": "TL-FDI",
@@ -498,7 +974,8 @@
      "locator": "BX.KLT.DINV.CD.WD",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-4"
   },
   {
    "code": "TL-POPULATION",
@@ -540,7 +1017,8 @@
      "locator": "SP.POP.TOTL",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": null
   },
   {
    "code": "TL-UNEMPLOYMENT",
@@ -582,7 +1060,8 @@
      "locator": "SL.UEM.TOTL.ZS",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-4"
   },
   {
    "code": "TL-U5-MORTALITY",
@@ -622,7 +1101,8 @@
      "locator": "SH.DYN.MORT",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-2"
   },
   {
    "code": "TL-MATERNAL-MORTALITY",
@@ -655,7 +1135,8 @@
      "locator": "SH.STA.MMRT",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-2"
   },
   {
    "code": "TL-WATER",
@@ -695,7 +1176,8 @@
      "locator": "SH.H2O.BASW.ZS",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-3"
   },
   {
    "code": "TL-SANITATION",
@@ -735,7 +1217,8 @@
      "locator": "SH.STA.BASS.ZS",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-3"
   },
   {
    "code": "TL-ELECTRICITY",
@@ -775,7 +1258,8 @@
      "locator": "EG.ELC.ACCS.ZS",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-3"
   },
   {
    "code": "TL-PRIMARY-COMPLETION",
@@ -808,7 +1292,8 @@
      "locator": "SE.PRM.CMPT.ZS",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-2"
   },
   {
    "code": "TL-WOMEN-PARLIAMENT",
@@ -850,7 +1335,8 @@
      "locator": "SG.GEN.PARL.ZS",
      "preliminary": false
     }
-   ]
+   ],
+   "goal": "SDP-2"
   }
  ],
  "budget": [

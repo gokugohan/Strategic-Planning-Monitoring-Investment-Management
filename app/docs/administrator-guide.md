@@ -114,8 +114,8 @@ the Approver for the final approval. A new name is shown as entered in every lan
 
 ## Official data
 
-**Official data** holds published figures of Timor-Leste for 2023 to 2026: indicators, the
-budget of each institution and large State contracts. Nothing enters the system until you say so.
+**Official data** holds published figures of Timor-Leste for 2023 to 2026: the goals of
+the Strategic Development Plan 2011–2030, indicators, the budget of each institution and large State contracts. Nothing enters the system until you say so.
 
 1. Read the page first: where each figure comes from, what it becomes, and what is missing.
 2. *Load everything into the system*, or one part. A record that is already there, for

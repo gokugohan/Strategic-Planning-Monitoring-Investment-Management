@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { errorText, num, usd } from "@/lib/programmes";
 import { SOURCE_STATUS, sourceAddress, sourceDate, type Source as Document } from "@/lib/references";
 
-type Section = "indicators" | "budget" | "projects";
+type Section = "goals" | "indicators" | "budget" | "projects";
 type State = "loaded" | "changed" | "taken" | "absent";
 
 interface Source extends Document {
@@ -29,6 +29,23 @@ interface Value {
   source: string;
   locator: string;
   preliminary: boolean;
+}
+interface Goal {
+  code: string;
+  title: string;
+  description: string;
+  institution: string;
+  source: string;
+  page: number;
+  chapters: {
+    code: string;
+    title: string;
+    institution: string;
+    page: number;
+    target_year: number;
+    earlier: number;
+    targets: { text: string; page: number }[];
+  }[];
 }
 interface Indicator {
   code: string;
@@ -73,6 +90,7 @@ interface Answer {
     retrieved: string;
     sources: Source[];
     institutions: Institution[];
+    goals: Goal[];
     indicators: Indicator[];
     budget: Budget[];
     projects: Project[];
@@ -92,6 +110,13 @@ const STATE: Record<State, [label: string, tone: string]> = {
 
 // What each part becomes, and the page where it is then found.
 const PARTS: { id: Section; title: string; becomes: string; href: string; place: string }[] = [
+  {
+    id: "goals",
+    title: "Strategic goals",
+    becomes: "Each part of the Strategic Development Plan as a goal, its chapters as outcomes and its targets as objectives. The indicators are linked to the goals by subject.",
+    href: "/planning/strategy",
+    place: "Strategic Planning",
+  },
   {
     id: "indicators",
     title: "Indicators",
@@ -116,6 +141,9 @@ const PARTS: { id: Section; title: string; becomes: string; href: string; place:
 ];
 
 const GAPS = [
+  "Every chapter shows the targets of its last stage. For some chapters that stage was 2015 or 2020. Earlier targets are only counted here, not loaded.",
+  "The plan does not say how far each target has come, so the goals start as drafts. The lead institution was chosen by subject and should be checked.",
+  "In August 2025 the Government announced a review of the plan, towards a new one for 2026 to 2035. No approved text was found.",
   "The final State Accounts of 2025 are not published yet. The figures of 2025 come from the report of the fourth quarter.",
   "The spending of 2026 covers January to June only.",
   "The budget covers the ministries and the Infrastructure Fund. Autonomous agencies, municipalities, the National Parliament and the courts are not included.",
@@ -330,6 +358,52 @@ export default function OfficialDataPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className="card mb-4" id="goals">
+        <div className="card-body">
+          <h2 className="h5">{t("Strategic goals")}</h2>
+          <p className="small text-secondary">
+            {t("In the words of the plan. Open a goal to see its chapters and targets.")}
+          </p>
+          {data.goals.map((g) => (
+            <details key={g.code} className="border-top py-3">
+              <summary>
+                <span className="fw-medium">{g.title}</span>{" "}
+                <StateBadge state={status.goals[`goal:${g.code}`]} />
+              </summary>
+              <p className="mt-2 mb-1" lang="en">{g.description}</p>
+              <div className="small text-secondary">{institution(g.institution)}</div>
+              <div className="small mb-3">
+                <SourceLink source={source(g.source)} page={g.page} />
+              </div>
+              {g.chapters.map((c) => (
+                <div key={c.code} className="mb-3 ps-3 border-start">
+                  <h3 className="h6 mb-0">{c.title}</h3>
+                  <div className="small text-secondary">
+                    {institution(c.institution)} · {t("Targets for {year}", { year: c.target_year })}
+                    {c.earlier > 0 && ` · ${t("{n} earlier targets not loaded", { n: c.earlier })}`}
+                  </div>
+                  <ul className="small mb-0" lang="en">
+                    {c.targets.map((x) => (
+                      <li key={x.text}>
+                        {x.text}{" "}
+                        <a
+                          href={sourceAddress({ url: source(g.source).url, page: x.page })}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-nowrap"
+                        >
+                          {t("page {n}", { n: x.page })}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </details>
+          ))}
         </div>
       </section>
 

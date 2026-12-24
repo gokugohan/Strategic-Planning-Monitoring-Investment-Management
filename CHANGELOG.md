@@ -3,6 +3,14 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.3.0 — 24 December 2026
+
+The real goals. No special care is needed when updating.
+
+- **Official data** also has the Strategic Development Plan 2011–2030: its 4 parts as goals,
+  22 chapters as outcomes and 49 targets as objectives, each with its page in the plan.
+- The official indicators are linked to these goals. The planning pages show the references.
+
 ## 1.2.0 — 24 December 2026
 
 Official figures of Timor-Leste. The update adds one database table, by the usual migration.
