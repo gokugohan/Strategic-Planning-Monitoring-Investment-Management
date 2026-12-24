@@ -11,6 +11,7 @@ from apps.indicators.models import Direction
 from apps.indicators.progress import period_label, standing
 from apps.rbac.permissions import scope_queryset_to_user
 
+from . import references
 from .reports import ReportDef, _filtered, _indicators
 from .words import say
 
@@ -66,12 +67,24 @@ def _result(direction, a, b) -> str:
     return "changed"
 
 
-def _budget(user, filters, year) -> dict:
-    lines = _filtered(
-        scope_queryset_to_user(BudgetAllocation.objects.filter(fiscal_year=year), user),
+def _lines(user, filters, *years):
+    return _filtered(
+        scope_queryset_to_user(BudgetAllocation.objects.filter(fiscal_year__in=years), user),
         filters,
         {"ministry": "ministry_id", "sector": "ministry__sector_id"},
     )
+
+
+def compared_sources(user, filters, comparison) -> list[dict]:
+    """The documents behind the official figures of a comparison."""
+    return references.by_id(
+        indicator=[i["id"] for i in comparison["indicators"]],
+        allocation=_lines(user, filters, *comparison["years"]).values_list("pk", flat=True),
+    )
+
+
+def _budget(user, filters, year) -> dict:
+    lines = _lines(user, filters, year)
     keys = ("allocated", "committed", "spent", "execution_rate")
     if not lines.exists():
         return dict.fromkeys(keys)

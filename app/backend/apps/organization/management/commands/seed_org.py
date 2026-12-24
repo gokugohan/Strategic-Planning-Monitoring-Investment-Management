@@ -25,10 +25,11 @@ MINISTRIES = [
     ("msssi", "Ministry of Social Solidarity and Inclusion", "social"),
 ]
 
-# 13 administrative areas of Timor-Leste (incl. RAEOA special region).
+# The 13 municipalities of Timor-Leste, with Ataúro (since 2022), and the RAEOA special region.
 MUNICIPALITIES = [
     ("aileu", "Aileu"),
     ("ainaro", "Ainaro"),
+    ("atauro", "Ataúro"),
     ("baucau", "Baucau"),
     ("bobonaro", "Bobonaro"),
     ("covalima", "Covalima"),

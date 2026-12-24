@@ -17,11 +17,13 @@ from apps.planning.models import Program
 from apps.rbac.permissions import scope_queryset_to_user
 from apps.rbac.scoping import readable_values
 
+from . import references
 from .filters import as_of, describe, sentence, until
 from .pdf import build, fit_widths, para, table, trend_chart
 from .words import say
 
 MAX_SHEETS = 500
+WIDTH = 180 * mm
 
 
 def num(value) -> str:
@@ -66,7 +68,8 @@ def _position(v):
     return v.period_year + ((v.period_quarter - 0.5) / 4 if v.period_quarter else 0.5)
 
 
-def indicator_sheet(ind, filters) -> list:
+def indicator_sheet(ind, filters, official) -> list:
+    """``official``: the keys of the loaded official indicators, by id."""
     values = as_of(counted(ind.values.all()), filters)
     if ind.frequency == Frequency.ANNUAL:  # quarterly rows here are entry errors
         values = [v for v in values if v.period_quarter is None]
@@ -180,6 +183,8 @@ def indicator_sheet(ind, filters) -> list:
                 right={3},
             ),
         ]
+    if ind.pk in official:
+        story += references.in_pdf(references.documents({official[ind.pk]}), WIDTH)
     return story
 
 
@@ -204,8 +209,9 @@ def indicator_sheets_pdf(user, filters, names) -> tuple[bytes, str]:
                 right={3},
             )
         )
+    official = references.loaded("indicator")
     for ind in indicators:
-        story += [PageBreak(), *indicator_sheet(ind, filters)]
+        story += [PageBreak(), *indicator_sheet(ind, filters, official)]
     single = len(indicators) == 1 and "indicator" in filters
     filename = f"indicator-sheet-{indicators[0].code}.pdf" if single else "indicator-sheets.pdf"
     return build(title, user, story, filename)
@@ -340,8 +346,11 @@ def programme_pdf(user, programme_id, filters) -> tuple[bytes, str]:
                 )
             )
         )
+    # The documents of an indicator are on its own sheet, those of the budget here.
+    story += references.in_pdf(references.by_id(allocation=[a.pk for a in lines]), WIDTH)
+    official = references.loaded("indicator")
     for ind in indicators:
-        story += [PageBreak(), *indicator_sheet(ind, sheet_filters)]
+        story += [PageBreak(), *indicator_sheet(ind, sheet_filters, official)]
     return build(
         f"{say('Programme report')} — {programme.title}", user, story, f"programme-{programme.pk}.pdf"
     )

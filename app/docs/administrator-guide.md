@@ -115,7 +115,9 @@ the Approver for the final approval. A new name is shown as entered in every lan
 ## Official data
 
 **Official data** holds published figures of Timor-Leste for 2023 to 2026: the goals of
-the Strategic Development Plan 2011–2030, indicators, the budget of each institution and large State contracts. Nothing enters the system until you say so.
+the Strategic Development Plan 2011–2030, indicators, the budget of each institution and large State contracts.
+Some indicators also have figures by sex, disability and municipality, for the page
+Inclusion & Parity. Nothing enters the system until you say so.
 
 1. Read the page first: where each figure comes from, what it becomes, and what is missing.
 2. *Load everything into the system*, or one part. A record that is already there, for
@@ -125,7 +127,8 @@ the Strategic Development Plan 2011–2030, indicators, the budget of each insti
    entered or changed stays, and so do records that other records use.
 
 Once loaded, the pages that show these figures end with **References**, for every user: the
-documents, and for a single indicator or project the exact page.
+documents, and for a single indicator or project the exact page. PDF and Excel reports end with
+them too. Figures that people entered have no reference.
 
 The demonstration data uses the same ministries and years. Remove it first (**System Health**)
 if you want all official figures, but note that this deletes all planning data. The ministry

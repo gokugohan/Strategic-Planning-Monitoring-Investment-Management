@@ -9,7 +9,7 @@ from apps.indicators.constants import DISAGGREGATION_DIMENSIONS
 from apps.indicators.disaggregation import category_choices
 from apps.indicators.models import Direction, Frequency, Indicator
 from apps.planning.models import Framework, PlanStatus
-from apps.reporting import sheets
+from apps.reporting import references, sheets
 from apps.reporting.compare import RESULTS
 from apps.reporting.reports import REPORTS
 from apps.reporting.words import WORDS, say, speak
@@ -33,6 +33,7 @@ def test_every_fixed_text_has_its_words():
         *(code for code, _ in DISAGGREGATION_DIMENSIONS),
         *(label for d in ("sex", "disability") for _, label in category_choices(d)),
         *RESULTS.values(),
+        *(references.TITLE, references.NOTE, *references.HEADINGS, *references.STATUS.values()),
         *(
             text
             for file in Path(sheets.__file__).parent.glob("*.py")

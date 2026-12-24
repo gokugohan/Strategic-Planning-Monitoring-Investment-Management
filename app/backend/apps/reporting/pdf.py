@@ -79,6 +79,11 @@ def para(text, style="body") -> Paragraph:
     return Paragraph(escape("" if text is None else str(text)), STYLES[style])
 
 
+def link(address: str) -> Paragraph:
+    """A web address to click, for a table cell."""
+    return Paragraph(f'<a href="{escape(address, {chr(34): "&quot;"})}">{escape(address)}</a>', STYLES["cell"])
+
+
 def fit_widths(header: list[str], rows: list[list], total: float) -> list[float]:
     """Column widths measured in the table font. Every column is at least as
     wide as its longest word, so nothing breaks mid-word; the room left goes

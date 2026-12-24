@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from django.http import HttpResponse, JsonResponse
 
+from . import references
 from .reports import ReportDef
 from .words import say
 
@@ -29,13 +30,14 @@ def with_columns(report: ReportDef, columns: list[str], title="") -> ReportDef:
 
 
 def _pdf_cell(value):
-    """Readable numbers for print: 45.0000 → 45, 12500000.00 → 12,500,000."""
+    """Readable numbers for print: 45.0000 → 45, 12500000.00 → 12,500,000,
+    17273.0017 → 17,273."""
     if isinstance(value, date):
         return value.strftime("%d/%m/%Y")
     if isinstance(value, Decimal):
         value = float(value)
     if isinstance(value, float):
-        return f"{value:,.0f}" if value == int(value) else f"{value:,.2f}".rstrip("0")
+        return f"{value:,.0f}" if value == int(value) else f"{value:,.2f}".rstrip("0").rstrip(".")
     return _cell(value)
 
 
@@ -62,8 +64,9 @@ def _xlsx_cell(value):
 
 
 def export_report(
-    report: ReportDef, rows: list[dict], fmt: str, user=None, subtitle=""
+    report: ReportDef, rows: list[dict], fmt: str, user=None, subtitle="", sources=()
 ) -> HttpResponse:
+    """``sources``: the documents behind its official figures, for Excel and PDF."""
     if fmt == "json":
         return JsonResponse(
             {
@@ -77,9 +80,9 @@ def export_report(
     if fmt == "csv":
         return _csv(report, rows)
     if fmt == "xlsx":
-        return _xlsx(report, rows)
+        return _xlsx(report, rows, sources)
     if fmt == "pdf":
-        return _pdf(report, rows, user, subtitle)
+        return _pdf(report, rows, user, subtitle, sources)
     raise ValueError(f"Unsupported format: {fmt}")
 
 
@@ -120,7 +123,7 @@ def _csv(report: ReportDef, rows: list[dict]) -> HttpResponse:
     return response
 
 
-def _xlsx(report: ReportDef, rows: list[dict]) -> HttpResponse:
+def _xlsx(report: ReportDef, rows: list[dict], sources) -> HttpResponse:
     from openpyxl import Workbook
 
     wb = Workbook()
@@ -129,6 +132,7 @@ def _xlsx(report: ReportDef, rows: list[dict]) -> HttpResponse:
     ws.append([say(label) for label in report.column_labels])
     for row in rows:
         ws.append([_xlsx_cell(row.get(k)) for k in report.column_keys])
+    references.in_workbook(wb, sources)
     buffer = io.BytesIO()
     wb.save(buffer)
     return xlsx_response(buffer.getvalue(), f"{report.key}.xlsx")
@@ -143,7 +147,7 @@ def xlsx_response(content: bytes, filename: str) -> HttpResponse:
     return response
 
 
-def _pdf(report: ReportDef, rows: list[dict], user, subtitle) -> HttpResponse:
+def _pdf(report: ReportDef, rows: list[dict], user, subtitle, sources) -> HttpResponse:
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.units import mm
     from reportlab.platypus import Spacer
@@ -151,6 +155,7 @@ def _pdf(report: ReportDef, rows: list[dict], user, subtitle) -> HttpResponse:
     from .filters import sentence
     from .pdf import build, fit_widths, para, table
 
+    width = landscape(A4)[0] - 36 * mm
     numeric = {
         i
         for i, k in enumerate(report.column_keys)
@@ -165,12 +170,13 @@ def _pdf(report: ReportDef, rows: list[dict], user, subtitle) -> HttpResponse:
             table(
                 report.column_labels,
                 cells,
-                fit_widths([say(label) for label in report.column_labels], cells, landscape(A4)[0] - 36 * mm),
+                fit_widths([say(label) for label in report.column_labels], cells, width),
                 right=numeric,
             )
             if rows
             else para(say("No data matches these filters."))
         ),
+        *references.in_pdf(sources, width),
     ]
     content, filename = build(say(report.name), user, story, f"{report.key}.pdf", wide=True)
     return pdf_response(content, filename)

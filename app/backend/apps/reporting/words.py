@@ -226,6 +226,28 @@ WORDS = {
     "Female": ("Feminino", "Feto"),
     "With disability": ("Com deficiência", "Ho defisiénsia"),
     "Without disability": ("Sem deficiência", "La ho defisiénsia"),
+    # References
+    "References": ("Referências", "Referénsia sira"),
+    "The official figures in this report were taken from these documents. "
+    "Other figures were entered by the users of the system.": (
+        "Os números oficiais deste relatório foram retirados destes documentos. "
+        "Os outros números foram introduzidos pelos utilizadores do sistema.",
+        "Númeru ofisiál iha relatóriu ne'e mai husi dokumentu sira-ne'e. "
+        "Númeru seluk uzuáriu sistema nian mak hatama.",
+    ),
+    "No.": ("N.º", "Nú."),
+    "Document": ("Documento", "Dokumentu"),
+    "Place": ("Local", "Fatin"),
+    "Kind of figures": ("Tipo de números", "Tipu númeru"),
+    "Published": ("Publicado", "Publika"),
+    "Address": ("Endereço", "Enderesu"),
+    "Final": ("Definitivo", "Finál"),
+    "Preliminary": ("Preliminar", "Preliminár"),
+    "Part of the year": ("Parte do ano", "Parte tinan nian"),
+    "Projection": ("Projeção", "Projesaun"),
+    "International estimate": ("Estimativa internacional", "Estimativa internasionál"),
+    "page {n}": ("página {n}", "pájina {n}"),
+    "pages {n}": ("páginas {n}", "pájina {n}"),
     # Comparison of two years
     "Item": ("Elemento", "Elementu"),
     "Difference": ("Diferença", "Diferensa"),

@@ -6,6 +6,7 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { Confirm } from "@/components/Modal";
 import { SortTh, useSorted } from "@/components/SortTh";
 import { apiFetch } from "@/lib/api";
+import type { DimensionCode } from "@/lib/crossCutting";
 import { useI18n } from "@/lib/i18n";
 import { errorText, num, usd } from "@/lib/programmes";
 import { SOURCE_STATUS, sourceAddress, sourceDate, type Source as Document } from "@/lib/references";
@@ -29,6 +30,14 @@ interface Value {
   source: string;
   locator: string;
   preliminary: boolean;
+}
+interface Breakdown {
+  dimension: DimensionCode;
+  year: number;
+  source: string;
+  locator: string;
+  url: string;
+  values: Record<string, string>;
 }
 interface Goal {
   code: string;
@@ -60,6 +69,7 @@ interface Indicator {
   url: string;
   note: string;
   values: Value[];
+  breakdowns?: Breakdown[];
 }
 interface Budget {
   institution: string;
@@ -120,7 +130,7 @@ const PARTS: { id: Section; title: string; becomes: string; href: string; place:
   {
     id: "indicators",
     title: "Indicators",
-    becomes: "Each indicator with its starting value of 2022, the target for 2030 where there is one, and one value for each year.",
+    becomes: "Each indicator with its starting value of 2022, the target for 2030 where there is one, one value for each year, and values by sex, disability and municipality where they are published.",
     href: "/planning/indicators",
     place: "Indicators",
   },
@@ -148,6 +158,8 @@ const GAPS = [
   "The spending of 2026 covers January to June only.",
   "The budget covers the ministries and the Infrastructure Fund. Autonomous agencies, municipalities, the National Parliament and the courts are not included.",
   "Most indicators have no value for 2026 yet. Some end in 2023 or 2024.",
+  "Figures by municipality exist only from the census of 2022 and its projections. Newer ones for schools or health by municipality were not found in these documents.",
+  "The disability report puts some numbers of people beside the wrong municipality in table 3.11. Only its percentages are used; they agree with the numbers in its annex.",
   "Child stunting has no published value after 2020, so it is left out.",
   "The documents do not name the ministry that is responsible for each contract. It was chosen by subject and should be checked.",
   "The contracts have no budget line of their own, because the budget is published by institution. The dashboard therefore counts them as approved but not yet funded.",
@@ -435,6 +447,7 @@ export default function OfficialDataPage() {
                       {i.name} <span className="text-secondary">({i.unit})</span>
                       <div className="small text-secondary">{institution(i.institution)}</div>
                       {i.note && <div className="small">{t(i.note)}</div>}
+                      <Breakdowns indicator={i} source={source} />
                     <StateBadge state={status.indicators[`indicator:${i.code}`]} />
                     </td>
                     <td className="text-end">{num(i.baseline.value)}</td>
@@ -518,6 +531,70 @@ function StateBadge({ state }: { state: State }) {
   const { t } = useI18n();
   const [label, tone] = STATE[state];
   return <span className={`badge badge-soft-${tone} text-wrap text-start mt-1`}>{t(label)}</span>;
+}
+
+// The groups in the order of the page Inclusion & Parity. Names of
+// municipalities are the same in all languages.
+const GROUPS: Record<string, string> = {
+  female: "Female",
+  male: "Male",
+  with_disability: "With disability",
+  without_disability: "Without disability",
+  aileu: "Aileu",
+  ainaro: "Ainaro",
+  atauro: "Ataúro",
+  baucau: "Baucau",
+  bobonaro: "Bobonaro",
+  covalima: "Covalima",
+  dili: "Dili",
+  ermera: "Ermera",
+  lautem: "Lautém",
+  liquica: "Liquiçá",
+  manatuto: "Manatuto",
+  manufahi: "Manufahi",
+  raeoa: "RAEOA (Oé-Cusse Ambeno)",
+  viqueque: "Viqueque",
+};
+const DIMENSION: Record<DimensionCode, string> = {
+  sex: "By sex",
+  disability: "By disability",
+  municipality: "By municipality",
+};
+
+/** The figures of an indicator by group, each with its document. */
+function Breakdowns({ indicator, source }: { indicator: Indicator; source: (id: string) => Source }) {
+  const { t } = useI18n();
+  const all = indicator.breakdowns ?? [];
+  const dimensions = [...new Set(all.map((b) => b.dimension))];
+  return dimensions.map((d) => {
+    const years = all.filter((b) => b.dimension === d);
+    return (
+      <details key={d} className="small my-1">
+        <summary>{t(DIMENSION[d])}</summary>
+        <table className="table table-sm mb-1">
+          <thead>
+            <tr>
+              <th>{t("Group")}</th>
+              {years.map((b) => (
+                <th key={b.year} className="text-end">{b.year}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Object.keys(years[0].values).map((group) => (
+              <tr key={group}>
+                <td>{t(GROUPS[group])}</td>
+                {years.map((b) => (
+                  <td key={b.year} className="text-end">{num(b.values[group])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <SourceLink source={source(years[0].source)} locator={years[0].locator} url={years[0].url} />
+      </details>
+    );
+  });
 }
 
 /** The document and the place in it. */

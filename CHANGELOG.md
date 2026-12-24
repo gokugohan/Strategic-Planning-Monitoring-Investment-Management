@@ -3,6 +3,20 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.4.0 — 24 December 2026
+
+References in every report, and official figures for women and men, people with disability and
+municipalities. The update adds the municipality of Ataúro, by the usual migration.
+
+- PDF and Excel reports with official figures end with **References**: the documents, with the
+  pages, the date and the address. In Excel this is a last sheet. CSV and JSON stay as they were.
+- Pages that are downloaded as PDF or JPG include the references shown under them.
+- **Official data** has figures by sex, disability and municipality, and three new indicators:
+  the national population projection, people with disability, and school attendance. They
+  appear on the page Inclusion & Parity.
+- Loading the indicators again adds the new figures to those that were loaded before and that
+  nobody changed. Press *Load this part* at "Indicators" after the update.
+
 ## 1.3.0 — 24 December 2026
 
 The real goals. No special care is needed when updating.

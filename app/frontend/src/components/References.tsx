@@ -15,6 +15,7 @@ const PAGES: [address: RegExp, sections: string][] = [
   [/^\/budget$/, "budget"],
   [/^\/(?:implementation\/projects|appraisal\/proposals)(?:\/(\d+))?$/, "projects"],
   [/^\/evaluation\/map$/, "projects"],
+  [/^\/overview\/inclusion$/, "breakdowns"],
   [/^\/(?:overview|evaluation\/reports)(?:\/|$)/, "goals,indicators,budget,projects"],
 ];
 

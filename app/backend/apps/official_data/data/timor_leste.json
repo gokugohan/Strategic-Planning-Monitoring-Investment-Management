@@ -111,6 +111,36 @@
    "sha256": "",
    "status": "final",
    "used_for": "Targets for 2030, where the goal sets a number."
+  },
+  {
+   "id": "inetl-projection",
+   "title": "Population and Housing Census 2022, Thematic Report: Population Projection",
+   "publisher": "National Institute of Statistics (INETL)",
+   "published": "2024-05",
+   "url": "https://www.laohamutuk.org/DVD/DGS/Cens22/Population-Projection-Report_16042024_Optimized.pdf",
+   "sha256": "3728c0a611803ea37c93d6cd5e89b7c0fc771545885908817857ba868d8ae79a",
+   "status": "projection",
+   "used_for": "Projected population of each municipality, 2022 to 2026."
+  },
+  {
+   "id": "census-2022",
+   "title": "Population and Housing Census 2022, Main Report",
+   "publisher": "National Institute of Statistics (INETL)",
+   "published": "2023-05",
+   "url": "https://inetl-ip.gov.tl/wp-content/uploads/2023/05/Final-Main-Report_TLPHC-Census_18052023.pdf",
+   "sha256": "bd4177c7b2b06d5ad52237a2811337926c3f0f430808384364e4bb83593a650e",
+   "status": "final",
+   "used_for": "School attendance of women and men, and in each municipality."
+  },
+  {
+   "id": "census-2022-disability",
+   "title": "Population and Housing Census 2022, Thematic Report: Disability",
+   "publisher": "National Institute of Statistics (INETL)",
+   "published": "2024-09",
+   "url": "https://www.laohamutuk.org/DVD/DGS/Cens22/Thematic-Report-on-Disability-2022_-WEB.pdf",
+   "sha256": "a4897b2819565b86174390763133cdc17ceb453b3012acb81b1f64f2b86a8b13",
+   "status": "final",
+   "used_for": "People with disability, and their school attendance."
   }
  ],
  "institutions": [
@@ -1018,7 +1048,42 @@
      "preliminary": false
     }
    ],
-   "goal": null
+   "goal": null,
+   "breakdowns": [
+    {
+     "dimension": "sex",
+     "year": 2023,
+     "source": "worldbank",
+     "locator": "SP.POP.TOTL.FE.IN, SP.POP.TOTL.MA.IN",
+     "url": "https://data.worldbank.org/indicator/SP.POP.TOTL.FE.IN?locations=TL",
+     "values": {
+      "female": "686512",
+      "male": "697774"
+     }
+    },
+    {
+     "dimension": "sex",
+     "year": 2024,
+     "source": "worldbank",
+     "locator": "SP.POP.TOTL.FE.IN, SP.POP.TOTL.MA.IN",
+     "url": "https://data.worldbank.org/indicator/SP.POP.TOTL.FE.IN?locations=TL",
+     "values": {
+      "female": "694510",
+      "male": "706128"
+     }
+    },
+    {
+     "dimension": "sex",
+     "year": 2025,
+     "source": "worldbank",
+     "locator": "SP.POP.TOTL.FE.IN, SP.POP.TOTL.MA.IN",
+     "url": "https://data.worldbank.org/indicator/SP.POP.TOTL.FE.IN?locations=TL",
+     "values": {
+      "female": "703273",
+      "male": "715244"
+     }
+    }
+   ]
   },
   {
    "code": "TL-UNEMPLOYMENT",
@@ -1061,7 +1126,42 @@
      "preliminary": false
     }
    ],
-   "goal": "SDP-4"
+   "goal": "SDP-4",
+   "breakdowns": [
+    {
+     "dimension": "sex",
+     "year": 2023,
+     "source": "worldbank",
+     "locator": "SL.UEM.TOTL.FE.ZS, SL.UEM.TOTL.MA.ZS",
+     "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.FE.ZS?locations=TL",
+     "values": {
+      "female": "1.542",
+      "male": "1.511"
+     }
+    },
+    {
+     "dimension": "sex",
+     "year": 2024,
+     "source": "worldbank",
+     "locator": "SL.UEM.TOTL.FE.ZS, SL.UEM.TOTL.MA.ZS",
+     "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.FE.ZS?locations=TL",
+     "values": {
+      "female": "1.54",
+      "male": "1.509"
+     }
+    },
+    {
+     "dimension": "sex",
+     "year": 2025,
+     "source": "worldbank",
+     "locator": "SL.UEM.TOTL.FE.ZS, SL.UEM.TOTL.MA.ZS",
+     "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.FE.ZS?locations=TL",
+     "values": {
+      "female": "1.628",
+      "male": "1.562"
+     }
+    }
+   ]
   },
   {
    "code": "TL-U5-MORTALITY",
@@ -1102,7 +1202,31 @@
      "preliminary": false
     }
    ],
-   "goal": "SDP-2"
+   "goal": "SDP-2",
+   "breakdowns": [
+    {
+     "dimension": "sex",
+     "year": 2023,
+     "source": "worldbank",
+     "locator": "SH.DYN.MORT.FE, SH.DYN.MORT.MA",
+     "url": "https://data.worldbank.org/indicator/SH.DYN.MORT.FE?locations=TL",
+     "values": {
+      "female": "44.8",
+      "male": "53.3"
+     }
+    },
+    {
+     "dimension": "sex",
+     "year": 2024,
+     "source": "worldbank",
+     "locator": "SH.DYN.MORT.FE, SH.DYN.MORT.MA",
+     "url": "https://data.worldbank.org/indicator/SH.DYN.MORT.FE?locations=TL",
+     "values": {
+      "female": "43.4",
+      "male": "51.7"
+     }
+    }
+   ]
   },
   {
    "code": "TL-MATERNAL-MORTALITY",
@@ -1293,7 +1417,20 @@
      "preliminary": false
     }
    ],
-   "goal": "SDP-2"
+   "goal": "SDP-2",
+   "breakdowns": [
+    {
+     "dimension": "sex",
+     "year": 2023,
+     "source": "worldbank",
+     "locator": "SE.PRM.CMPT.FE.ZS, SE.PRM.CMPT.MA.ZS",
+     "url": "https://data.worldbank.org/indicator/SE.PRM.CMPT.FE.ZS?locations=TL",
+     "values": {
+      "female": "93.2543",
+      "male": "93.1681"
+     }
+    }
+   ]
   },
   {
    "code": "TL-WOMEN-PARLIAMENT",
@@ -1337,6 +1474,291 @@
     }
    ],
    "goal": "SDP-2"
+  },
+  {
+   "code": "TL-POP-PROJECTION",
+   "name": "Population, national projection",
+   "unit": "people",
+   "direction": "neutral",
+   "institution": "mof",
+   "description": "Projected number of people, from the census of 2022.",
+   "baseline": {
+    "year": 2022,
+    "value": "1357289"
+   },
+   "target": null,
+   "valid_min": "0",
+   "valid_max": null,
+   "url": "",
+   "source": "inetl-projection",
+   "locator": "pages 62 and 63, tables 20 and 21",
+   "note": "A projection made from the census of 2022, not a count. It differs from the World Bank estimate.",
+   "values": [
+    {
+     "year": 2023,
+     "value": "1385030",
+     "source": "inetl-projection",
+     "locator": "pages 62 and 63, tables 20 and 21",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "1412603",
+     "source": "inetl-projection",
+     "locator": "pages 62 and 63, tables 20 and 21",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "1438734",
+     "source": "inetl-projection",
+     "locator": "pages 62 and 63, tables 20 and 21",
+     "preliminary": false
+    },
+    {
+     "year": 2026,
+     "value": "1463989",
+     "source": "inetl-projection",
+     "locator": "pages 62 and 63, tables 20 and 21",
+     "preliminary": false
+    }
+   ],
+   "goal": null,
+   "breakdowns": [
+    {
+     "dimension": "municipality",
+     "year": 2023,
+     "source": "inetl-projection",
+     "locator": "pages 62 and 63, tables 20 and 21",
+     "url": "",
+     "values": {
+      "aileu": "56266",
+      "ainaro": "73387",
+      "atauro": "10585",
+      "baucau": "138054",
+      "bobonaro": "110620",
+      "covalima": "76086",
+      "dili": "337058",
+      "ermera": "143343",
+      "lautem": "72297",
+      "liquica": "86912",
+      "manatuto": "52439",
+      "manufahi": "62501",
+      "raeoa": "83132",
+      "viqueque": "82350"
+     }
+    },
+    {
+     "dimension": "municipality",
+     "year": 2024,
+     "source": "inetl-projection",
+     "locator": "pages 62 and 63, tables 20 and 21",
+     "url": "",
+     "values": {
+      "aileu": "57404",
+      "ainaro": "74637",
+      "atauro": "10714",
+      "baucau": "140902",
+      "bobonaro": "112542",
+      "covalima": "77335",
+      "dili": "344720",
+      "ermera": "146464",
+      "lautem": "73655",
+      "liquica": "88749",
+      "manatuto": "53386",
+      "manufahi": "63697",
+      "raeoa": "84670",
+      "viqueque": "83730"
+     }
+    },
+    {
+     "dimension": "municipality",
+     "year": 2025,
+     "source": "inetl-projection",
+     "locator": "pages 62 and 63, tables 20 and 21",
+     "url": "",
+     "values": {
+      "aileu": "58449",
+      "ainaro": "75591",
+      "atauro": "10840",
+      "baucau": "143801",
+      "bobonaro": "114304",
+      "covalima": "78476",
+      "dili": "352093",
+      "ermera": "149383",
+      "lautem": "74942",
+      "liquica": "90511",
+      "manatuto": "54312",
+      "manufahi": "64833",
+      "raeoa": "86137",
+      "viqueque": "85061"
+     }
+    },
+    {
+     "dimension": "municipality",
+     "year": 2026,
+     "source": "inetl-projection",
+     "locator": "pages 62 and 63, tables 20 and 21",
+     "url": "",
+     "values": {
+      "aileu": "59415",
+      "ainaro": "76417",
+      "atauro": "10964",
+      "baucau": "146763",
+      "bobonaro": "115961",
+      "covalima": "79531",
+      "dili": "359265",
+      "ermera": "152159",
+      "lautem": "76182",
+      "liquica": "92230",
+      "manatuto": "55227",
+      "manufahi": "65936",
+      "raeoa": "87567",
+      "viqueque": "86371"
+     }
+    }
+   ]
+  },
+  {
+   "code": "TL-DISABILITY",
+   "name": "People with disability, aged 5 and over",
+   "unit": "%",
+   "direction": "neutral",
+   "institution": "msssi",
+   "description": "Share of the people aged 5 and over who have a disability, as counted in the census of 2022.",
+   "baseline": {
+    "year": 2022,
+    "value": "1.4"
+   },
+   "target": null,
+   "valid_min": "0",
+   "valid_max": "100",
+   "url": "",
+   "source": "census-2022-disability",
+   "locator": "page 33, table 3.11",
+   "note": "From the census, which is held once in several years.",
+   "values": [
+    {
+     "year": 2022,
+     "value": "1.4",
+     "source": "census-2022-disability",
+     "locator": "page 33, table 3.11",
+     "preliminary": false
+    }
+   ],
+   "goal": "SDP-2",
+   "breakdowns": [
+    {
+     "dimension": "sex",
+     "year": 2022,
+     "source": "census-2022-disability",
+     "locator": "page 33, table 3.11",
+     "url": "",
+     "values": {
+      "female": "1.5",
+      "male": "1.4"
+     }
+    },
+    {
+     "dimension": "municipality",
+     "year": 2022,
+     "source": "census-2022-disability",
+     "locator": "page 33, table 3.11",
+     "url": "",
+     "values": {
+      "aileu": "1.3",
+      "ainaro": "1.3",
+      "atauro": "3",
+      "baucau": "1.9",
+      "bobonaro": "1.7",
+      "covalima": "1.5",
+      "dili": "0.7",
+      "ermera": "1.7",
+      "lautem": "1.8",
+      "liquica": "1.4",
+      "manatuto": "1.9",
+      "manufahi": "1.6",
+      "raeoa": "1",
+      "viqueque": "2.5"
+     }
+    }
+   ]
+  },
+  {
+   "code": "TL-SCHOOL-ATTENDANCE",
+   "name": "School attendance, ages 5 to 29",
+   "unit": "%",
+   "direction": "increase",
+   "institution": "moe",
+   "description": "Share of the people aged 5 to 29 in private households who attended school at the census of 2022.",
+   "baseline": {
+    "year": 2022,
+    "value": "58.7"
+   },
+   "target": null,
+   "valid_min": "0",
+   "valid_max": "100",
+   "url": "",
+   "source": "census-2022",
+   "locator": "page 125, table 4.12",
+   "note": "The shares were calculated from the numbers of people in the tables of the census.",
+   "values": [
+    {
+     "year": 2022,
+     "value": "58.7",
+     "source": "census-2022",
+     "locator": "page 125, table 4.12",
+     "preliminary": false
+    }
+   ],
+   "goal": "SDP-2",
+   "breakdowns": [
+    {
+     "dimension": "sex",
+     "year": 2022,
+     "source": "census-2022",
+     "locator": "page 125, table 4.12",
+     "url": "",
+     "values": {
+      "female": "59.8",
+      "male": "57.7"
+     }
+    },
+    {
+     "dimension": "disability",
+     "year": 2022,
+     "source": "census-2022-disability",
+     "locator": "page 61, annex table 3",
+     "url": "",
+     "values": {
+      "with_disability": "16.1",
+      "without_disability": "58.9"
+     }
+    },
+    {
+     "dimension": "municipality",
+     "year": 2022,
+     "source": "census-2022",
+     "locator": "pages 125 to 131, table 4.12",
+     "url": "",
+     "values": {
+      "aileu": "57.9",
+      "ainaro": "56.2",
+      "atauro": "61.3",
+      "baucau": "60.3",
+      "bobonaro": "53.8",
+      "covalima": "52.9",
+      "dili": "63.7",
+      "ermera": "52.7",
+      "lautem": "63.6",
+      "liquica": "53.9",
+      "manatuto": "62.1",
+      "manufahi": "60.1",
+      "raeoa": "53.7",
+      "viqueque": "62.1"
+     }
+    }
+   ]
   }
  ],
  "budget": [

@@ -5,7 +5,7 @@ export interface Source {
   publisher: string;
   published: string;
   url: string;
-  status: "final" | "preliminary" | "part_year" | "international";
+  status: "final" | "preliminary" | "part_year" | "projection" | "international";
 }
 
 /** A document with the place in it. */
@@ -19,12 +19,13 @@ export const SOURCE_STATUS: Record<Source["status"], string> = {
   final: "Final",
   preliminary: "Preliminary",
   part_year: "Part of the year",
+  projection: "Projection",
   international: "International estimate",
 };
 
 /** The address of the document; a PDF opens at the page. */
 export function sourceAddress({ url, page, locator }: { url: string; page?: number; locator?: string }): string {
-  const at = page ?? Number(locator?.match(/^page (\d+)/)?.[1] ?? 0);
+  const at = page ?? Number(locator?.match(/^pages? (\d+)/)?.[1] ?? 0);
   return at && url.endsWith(".pdf") ? `${url}#page=${at}` : url;
 }
 

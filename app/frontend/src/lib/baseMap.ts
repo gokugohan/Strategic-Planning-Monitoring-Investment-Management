@@ -5,6 +5,7 @@ import { googleHybridLayer } from "./googleTiles";
 // Approximate middle of each municipality.
 export const TL_MUNICIPALITIES = [
   { name: "Dili", lat: -8.559, lng: 125.579 },
+  { name: "Ataúro", lat: -8.24, lng: 125.58 },
   { name: "Baucau", lat: -8.468, lng: 126.458 },
   { name: "Ermera", lat: -8.751, lng: 125.398 },
   { name: "Liquiçá", lat: -8.597, lng: 125.347 },

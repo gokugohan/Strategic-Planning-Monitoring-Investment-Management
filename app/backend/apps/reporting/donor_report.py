@@ -17,9 +17,11 @@ from rest_framework.exceptions import ValidationError
 
 from apps.budget.models import BudgetAllocation, FundingSource
 from apps.budget.totals import with_totals
+from apps.indicators.models import Indicator
 from apps.proposals.models import ProjectProposal
 from apps.rbac.scoping import scope_queryset_to_user
 
+from . import references
 from .exporters import FORMATS, _pdf_cell, _xlsx_cell
 from .pdf import build, fit_widths, para, table
 from .reports import REPORTS, indicator_progress_rows, project_rows
@@ -59,8 +61,9 @@ def _grouped(lines, key) -> dict:
     return groups
 
 
-def sections_of(user, filters, chosen) -> tuple[FundingSource, list]:
-    """(source, [(title, headings, rows)]) of the chosen sections, or of all."""
+def sections_of(user, filters, chosen) -> tuple[FundingSource, list, list]:
+    """(source, [(title, headings, rows)], documents) of the chosen sections, or
+    of all; ``documents`` are those behind the official figures in them."""
     chosen = chosen or [k for k, _ in SECTIONS]
     missing = {k: ["Choose one."] for k in ("funding_source", "year") if k not in filters}
     if missing:
@@ -76,6 +79,9 @@ def sections_of(user, filters, chosen) -> tuple[FundingSource, list]:
     )
     project_ids = {a.proposal_id for a in lines if a.proposal_id}
     out = []
+    shown = {}  # records in the chosen sections, by kind
+    if set(chosen) & {"money", "projects", "lines"}:
+        shown["allocation"] = [a.pk for a in lines]
     if "money" in chosen:
         by_ministry = _grouped(lines, lambda a: a.ministry.name)
         rows = [[name, *_money(own)] for name, own in by_ministry.items()]
@@ -83,6 +89,7 @@ def sections_of(user, filters, chosen) -> tuple[FundingSource, list]:
             rows.append([say("Total"), *_money(lines)])
         out.append(("Budget and execution", ["Ministry", *MONEY], rows))
     if "projects" in chosen:
+        shown["project"] = project_ids
         labels = dict(REPORTS["projects"].columns)
         money = {pk: _money(own) for pk, own in _grouped(lines, lambda a: a.proposal_id).items()}
         rows = [
@@ -99,6 +106,7 @@ def sections_of(user, filters, chosen) -> tuple[FundingSource, list]:
         )
         report = REPORTS["indicators-progress"]
         rows = indicator_progress_rows(user, {"year": year}, Q(program__in=programmes))
+        shown["indicator"] = Indicator.objects.filter(code__in=[r["code"] for r in rows]).values_list("pk", flat=True)
         out.append((
             "Results of funded programmes", report.column_labels,
             [[r[k] for k in report.column_keys] for r in rows],
@@ -112,11 +120,11 @@ def sections_of(user, filters, chosen) -> tuple[FundingSource, list]:
             for a in lines
         ]
         out.append(("Budget lines", ["Budget line", "Ministry", "Programme", "Project", *MONEY], rows))
-    return source, out
+    return source, out, references.by_id(**shown)
 
 
 def donor_report(user, filters, chosen, fmt, title="") -> tuple[bytes, str]:
-    source, sections = sections_of(user, filters, chosen)
+    source, sections, documents = sections_of(user, filters, chosen)
     heading = title or say("Donor report")
     subtitle = f"{source.name} · {say('Fiscal year')} {filters['year']}"
     if fmt == "xlsx":
@@ -130,6 +138,7 @@ def donor_report(user, filters, chosen, fmt, title="") -> tuple[bytes, str]:
             ws.append([say(h) for h in headings])
             for row in rows:
                 ws.append([_xlsx_cell(v) for v in row])
+        references.in_workbook(wb, documents)
         buffer = io.BytesIO()
         wb.save(buffer)
         return buffer.getvalue(), f"{KEY}.xlsx"
@@ -151,4 +160,5 @@ def donor_report(user, filters, chosen, fmt, title="") -> tuple[bytes, str]:
             if rows
             else para(say("No data matches these filters."), "muted"),
         ]
+    story += references.in_pdf(documents, landscape(A4)[0] - 36 * mm)
     return build(heading, user, story, f"{KEY}.pdf", wide=True)

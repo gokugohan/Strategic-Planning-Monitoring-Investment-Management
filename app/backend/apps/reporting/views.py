@@ -12,14 +12,17 @@ from apps.organization.models import Ministry, Sector
 from apps.planning.models import Framework, Program
 from apps.rbac.permissions import HasInternalAccess
 
-from . import donor_report
+from . import donor_report, references
 from .builder import chosen_columns, datasets, narrowed
-from .compare import compare_years, default_years, export_of
+from .compare import compare_years, compared_sources, default_years, export_of
 from .exporters import CODED, FORMATS, export_report, pdf_response, preview, xlsx_response
 from .filters import describe, parse_filters
 from .reports import REPORTS
 from .sheets import indicator_sheets_pdf, programme_pdf
 from .words import say, speak
+
+# CSV and JSON hold the rows only, for other programs.
+WITH_REFERENCES = ("xlsx", "pdf")
 
 FILTER_LABELS = {
     "year": "Year: data up to this year (budget: this fiscal year)",
@@ -107,7 +110,9 @@ def report_export(request, key):
     report = narrowed(report, request.query_params)
     rows = report.builder(request.user, filters)
     _record_export(request, key, fmt, filters)
-    return export_report(report, rows, fmt, request.user, describe(filters, _names(filters), report.year_is))
+    sources = references.of_report(key, rows) if fmt in WITH_REFERENCES else []
+    subtitle = describe(filters, _names(filters), report.year_is)
+    return export_report(report, rows, fmt, request.user, subtitle, sources)
 
 
 @extend_schema(
@@ -126,7 +131,7 @@ def report_preview(request, key):
     columns = chosen_columns(dataset, [c for c in params.get("columns", "").split(",") if c])
     speak(request.user.language)
     if key == donor_report.KEY:
-        _, sections = donor_report.sections_of(request.user, filters, columns)
+        _, sections, _ = donor_report.sections_of(request.user, filters, columns)
         return Response([preview(*section) for section in sections])
     report = narrowed(REPORTS[key], params)
     rows = [
@@ -205,7 +210,8 @@ def comparison_export(request):
     speak(request.user.language)
     report, rows = export_of(compared)
     _record_export(request, report.key, fmt, {"years": compared["years"], **filters})
-    return export_report(report, rows, fmt, request.user, describe(filters, _names(filters)))
+    sources = compared_sources(request.user, filters, compared) if fmt in WITH_REFERENCES else []
+    return export_report(report, rows, fmt, request.user, describe(filters, _names(filters)), sources)
 
 
 @extend_schema(responses={200: bytes})

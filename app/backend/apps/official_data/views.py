@@ -14,7 +14,9 @@ def _answer(**extra):
 
 @extend_schema(
     parameters=[
-        OpenApiParameter("sections", str, description="goals, indicators, budget, projects; with commas"),
+        OpenApiParameter(
+            "sections", str, description="goals, indicators, budget, projects; with commas. Or: breakdowns"
+        ),
         OpenApiParameter("id", int, description="One record of a single section"),
     ],
     responses={200: dict(type="array", items={"type": "object"})},
@@ -24,6 +26,8 @@ def _answer(**extra):
 def references(request):
     """The published documents that the official figures on a page were taken from."""
     sections = request.query_params.get("sections", "").split(",")
+    if sections == ["breakdowns"]:
+        return Response(services.breakdown_references())
     pk = request.query_params.get("id")
     known = not set(sections) - set(services.SECTIONS)
     if not known or (pk is not None and (not pk.isdecimal() or len(sections) != 1)):

@@ -6,7 +6,7 @@ and removing never deletes what a person entered, changed or built upon.
 """
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal
 from functools import cache
@@ -117,6 +117,10 @@ MODELS = {
 }
 
 
+def _cited_breakdowns(entry: dict) -> list[dict]:
+    return [{k: b[k] for k in ("source", "locator", "url")} for b in entry.get("breakdowns", [])]
+
+
 def _cited(section: str, entry: dict) -> list[dict]:
     """Every document an entry was taken from, with the place in it."""
     if section != "indicators":
@@ -126,6 +130,7 @@ def _cited(section: str, entry: dict) -> list[dict]:
     cited = [first] + [
         {"source": v["source"], "locator": v["locator"], "url": "", "year": v["year"]} for v in others
     ]
+    cited += _cited_breakdowns(entry)
     if target := entry["target"]:
         cited.append(
             {
@@ -136,6 +141,48 @@ def _cited(section: str, entry: dict) -> list[dict]:
             }
         )
     return cited
+
+
+def loaded(kind: str) -> dict[int, str]:
+    """The official records of a kind ("indicator", "goal", "project",
+    "allocation") that are in the system now: id -> key."""
+    records = {
+        r.object_id: r
+        for r in OfficialRecord.objects.filter(key__startswith=f"{kind}:").select_related("content_type")
+    }
+    if not records:
+        return {}
+    model = next(iter(records.values())).content_type.model_class()
+    live = model.objects.filter(pk__in=records).values_list("pk", flat=True)
+    return {pk: records[pk].key for pk in live}
+
+
+def documents(keys) -> list[dict]:
+    """The documents behind the entries with these keys, each one once with all
+    its ``places``: page numbers, or a text such as "page 14, figure 2.2.2"."""
+    # The money of an allocation is that of the ceiling, from one line of the source.
+    keys = {k.replace("allocation:", "ceiling:") for k in keys}
+    places: dict[str, dict] = {}
+    for section in SECTIONS:
+        for key, entry in _entries(section):
+            if key in keys:
+                for cite in _cited(section, entry):
+                    place = cite.get("page") or cite["locator"]
+                    places.setdefault(cite["source"], {})[place] = None
+    return [{**s, "places": list(places[s["id"]])} for s in dataset()["sources"] if s["id"] in places]
+
+
+def breakdown_references() -> list[dict]:
+    """The documents of the figures by sex, disability and municipality."""
+    keys = set(loaded("indicator").values())
+    used = {
+        cite["source"]
+        for key, entry in _entries("indicators")
+        if key in keys
+        for cite in _cited_breakdowns(entry)
+    }
+    shown = ("id", "title", "publisher", "published", "status", "url")
+    return [{k: s[k] for k in shown} for s in dataset()["sources"] if s["id"] in used]
 
 
 def references(sections=SECTIONS, object_id: int | None = None) -> list[dict]:
@@ -182,6 +229,10 @@ def _set_goal(record: OfficialRecord, indicator: Indicator, goal: StrategicGoal 
     record.save(update_fields=["loaded"])
 
 
+def _dimensions(entry: dict) -> list[str]:
+    return list(dict.fromkeys(b["dimension"] for b in entry.get("breakdowns", [])))
+
+
 class _Loader:
     def __init__(self, user):
         self.user = user
@@ -192,12 +243,10 @@ class _Loader:
         self.ministries: dict[str, Ministry] = {}
 
     def remember(self, key: str, obj, **extra):
-        obj.refresh_from_db()  # as the database keeps it, e.g. 4.0000 for 4
         self.records[key] = OfficialRecord(
             key=key,
             content_type=ContentType.objects.get_for_model(obj),
             object_id=obj.pk,
-            loaded=_content(obj),
             loaded_by=self.user,
             **extra,
         )
@@ -206,6 +255,14 @@ class _Loader:
 
     def save_records(self):
         """All at once; an old line about a record that is gone is replaced."""
+        kinds = defaultdict(list)
+        for record in self.new:
+            kinds[record.content_type].append(record)
+        for kind, records in kinds.items():
+            # Read back: the database keeps 4.0000 for 4.
+            objects = kind.model_class()._base_manager.in_bulk([r.object_id for r in records])
+            for record in records:
+                record.loaded = _content(objects[record.object_id])
         OfficialRecord.objects.filter(key__in=[r.key for r in self.new]).delete()
         OfficialRecord.objects.bulk_create(self.new)
 
@@ -316,15 +373,45 @@ class _Loader:
                 target_year=target.get("year"),
                 valid_min=i["valid_min"],
                 valid_max=i["valid_max"],
+                disaggregations=_dimensions(i),
                 created_by=self.user,
             ),
         )
-        for v in i["values"]:
-            value = IndicatorValue.objects.create(
-                indicator=indicator, period_year=v["year"], value=v["value"], recorded_by=self.user
-            )
-            self.remember(f"value:{i['code']}:{v['year']}", value)
-            self.added["values"] += 1
+        self.values(indicator, i)
+
+    def values(self, indicator: Indicator, i: dict):
+        """The values that were not loaded before. What a person entered for the
+        same period and group stays, and what a person deleted stays deleted."""
+        rows = [("", v["year"], {"": v["value"]}) for v in i["values"]]
+        rows += [(b["dimension"], b["year"], b["values"]) for b in i.get("breakdowns", [])]
+        there = set(indicator.values.values_list("dimension", "period_year", "category"))
+        for dimension, year, groups in rows:
+            for category, number in groups.items():
+                key = f"value:{i['code']}:{year}" + (f":{dimension}:{category}" if dimension else "")
+                if key in self.records or (dimension, year, category) in there:
+                    continue
+                value = IndicatorValue.objects.create(
+                    indicator=indicator,
+                    period_year=year,
+                    dimension=dimension,
+                    category=category,
+                    value=number,
+                    recorded_by=self.user,
+                )
+                self.remember(key, value)
+                self.added["values"] += 1
+
+    def complete(self, i: dict):
+        """Adds what a newer version of the dataset knows about an indicator
+        that was loaded earlier and that nobody changed."""
+        record = self.records[f"indicator:{i['code']}"]
+        indicator = _live(record)
+        if missing := [d for d in _dimensions(i) if d not in indicator.disaggregations]:
+            indicator.disaggregations = [*indicator.disaggregations, *missing]
+            indicator.save(update_fields=["disaggregations", "updated_at"])
+            record.loaded["disaggregations"] = str(indicator.disaggregations)
+            record.save(update_fields=["loaded"])
+        self.values(indicator, i)
 
     def budget(self, key: str, b: dict):
         ministry, year = self.ministry(b["institution"]), b["year"]
@@ -401,6 +488,8 @@ def load(user, sections=SECTIONS) -> dict:
                 loader.added[section] += 1
             else:
                 loader.kept[section] += 1
+                if section == "indicators" and now[section][key] == "loaded":
+                    loader.complete(entry)
     loader.save_records()
     loader.link_indicators()
     return {"added": dict(loader.added), "kept": dict(loader.kept)}
