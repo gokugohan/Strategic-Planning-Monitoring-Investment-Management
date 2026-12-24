@@ -30,7 +30,6 @@ from apps.indicators.units import counts_people
 from apps.planning.models import Framework
 from apps.proposals.publication import published_projects
 
-from . import references
 from .exporters import export_report
 from .reports import ReportDef
 from .small_groups import is_small, split, threshold
@@ -391,7 +390,6 @@ def dashboard(request):
                 "by_status": dict(Counter(r["status"] for r in rows)),
             },
             "indicators": rows,
-            "references": references.by_id(indicator=[i.pk for i in inds]),
         }
     )
 
@@ -435,7 +433,6 @@ def indicator_detail(request, code):
             "formula": ind.formula,
             "method": STATUS_METHOD,
             "breakdowns": breakdowns,
-            "references": references.by_id(indicator=[ind.pk]),
             "small_group_threshold": limit,
         }
     )

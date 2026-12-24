@@ -239,7 +239,7 @@ def test_loading_again_completes_what_an_older_version_loaded(admin, admin_user)
 def test_indicators_go_to_the_public_page_and_back(planner_user, admin, admin_user, api_client):
     public = "/api/open-data/dashboard/"
     post(admin, "load", sections=["indicators"])
-    assert admin.get(public).data["indicators"] == [] == admin.get(public).data["references"]
+    assert admin.get(public).data["indicators"] == []
     Indicator.objects.filter(code="TL-FDI").update(name="Changed by a person")
 
     answer = post(admin, "publish", public=True)
@@ -252,9 +252,8 @@ def test_indicators_go_to_the_public_page_and_back(planner_user, admin, admin_us
     assert api_client.post(f"{URL}publish/", {"public": True}, format="json").status_code == 403
     api_client.force_authenticate(None)
     shown = api_client.get(public).data
-    assert len(shown["indicators"]) == count and "worldbank" in {r["id"] for r in shown["references"]}
-    growth = api_client.get("/api/open-data/indicators/TL-GDP-NONOIL/").data
-    assert {r["id"] for r in growth["references"]} == {"or-2026", "inetl-gdp-2025"}
+    assert len(shown["indicators"]) == count
+    assert api_client.get("/api/open-data/indicators/TL-GDP-NONOIL/").status_code == 200
 
     api_client.force_authenticate(admin_user)
     assert post(api_client, "publish", public=False)["public"] == 0

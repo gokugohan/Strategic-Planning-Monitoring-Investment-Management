@@ -17,18 +17,18 @@ function nextFrame() {
 }
 
 /** Run ``work`` with the page in its print state: light theme, controls hidden. */
-async function inPrintState<T>(nodes: HTMLElement[], work: () => Promise<T>): Promise<T> {
+async function inPrintState<T>(node: HTMLElement, work: () => Promise<T>): Promise<T> {
   const root = document.documentElement;
   const theme = root.getAttribute("data-bs-theme");
   root.setAttribute("data-bs-theme", "light");
-  nodes.forEach((n) => n.classList.add("exporting"));
+  node.classList.add("exporting");
   try {
     // Two frames: styles recalculated, then charts repainted.
     await nextFrame();
     await nextFrame();
     return await work();
   } finally {
-    nodes.forEach((n) => n.classList.remove("exporting"));
+    node.classList.remove("exporting");
     if (theme === null) root.removeAttribute("data-bs-theme");
     else root.setAttribute("data-bs-theme", theme);
   }
@@ -65,50 +65,16 @@ function breakPoints(node: HTMLElement): number[] {
   return [...points].sort((a, b) => a - b);
 }
 
-/** A whole page brings the references under it along; a chart does not. */
-function withReferences(node: HTMLElement): HTMLElement[] {
-  const references = document.getElementById("references")?.closest("section");
-  return references && references.parentElement === node.parentElement ? [node, references] : [node];
-}
-
-const GAP = 24; // CSS pixels between the parts
-
-/** The parts below each other in one picture, with the places where a page may end. */
-async function capture(nodes: HTMLElement[]) {
+async function capture(node: HTMLElement) {
   const { toCanvas } = await import("html-to-image");
-  const height = nodes.reduce((sum, n) => sum + n.scrollHeight + GAP, 0);
-  const ratio = Math.min(2, MAX_CANVAS / Math.max(height, ...nodes.map((n) => n.scrollWidth), 1));
-  const pictures: HTMLCanvasElement[] = [];
-  const breaks: number[] = [];
-  let top = 0;
-  for (const node of nodes) {
-    const from = top;
-    breaks.push(...breakPoints(node).map((b) => b + from));
-    const picture = await toCanvas(node, {
-      pixelRatio: ratio,
-      backgroundColor: "#ffffff",
-      cacheBust: true,
-      style: { margin: "0" },
-      filter: (n) => !(n instanceof HTMLElement && n.dataset.exportIgnore !== undefined),
-    });
-    pictures.push(picture);
-    top += picture.height / ratio + GAP;
-  }
-  if (pictures.length === 1) return { canvas: pictures[0], ratio, breaks };
-
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(...pictures.map((p) => p.width));
-  canvas.height = Math.ceil((top - GAP) * ratio);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("No canvas");
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  let y = 0;
-  for (const picture of pictures) {
-    ctx.drawImage(picture, 0, Math.round(y));
-    y += picture.height + GAP * ratio;
-  }
-  return { canvas, ratio, breaks };
+  const ratio = Math.min(2, MAX_CANVAS / Math.max(node.scrollHeight, node.scrollWidth, 1));
+  const canvas = await toCanvas(node, {
+    pixelRatio: ratio,
+    backgroundColor: "#ffffff",
+    cacheBust: true,
+    filter: (n) => !(n instanceof HTMLElement && n.dataset.exportIgnore !== undefined),
+  });
+  return { canvas, ratio };
 }
 
 /**
@@ -119,8 +85,10 @@ export async function exportNode(node: HTMLElement, title: string, format: Expor
   const stamp = new Date();
   const day = [stamp.getFullYear(), stamp.getMonth() + 1, stamp.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
   const name = `${slug(title)}-${day}`;
-  const parts = withReferences(node);
-  const { canvas, ratio, breaks } = await inPrintState(parts, () => capture(parts));
+  const { canvas, ratio, breaks } = await inPrintState(node, async () => ({
+    ...(await capture(node)),
+    breaks: breakPoints(node),
+  }));
 
   if (format !== "pdf") {
     const type = format === "png" ? "image/png" : "image/jpeg";

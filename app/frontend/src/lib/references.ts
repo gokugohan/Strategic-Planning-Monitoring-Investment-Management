@@ -8,21 +8,6 @@ export interface Source {
   status: "final" | "preliminary" | "part_year" | "projection" | "international";
 }
 
-/** A document with the place in it. */
-export interface Reference extends Source {
-  page?: number;
-  locator?: string;
-  year?: number;
-}
-
-/** A document of the public pages, once with all its places. */
-export interface PublicReference extends Source {
-  places: (string | number)[];
-}
-
-export const withPlaces = (list: PublicReference[]): Reference[] =>
-  list.map(({ places, ...source }) => ({ ...source, locator: places.join("; ") }));
-
 export const SOURCE_STATUS: Record<Source["status"], string> = {
   final: "Final",
   preliminary: "Preliminary",

@@ -107,7 +107,7 @@ def status() -> dict[str, dict[str, str]]:
     return answer
 
 
-# --- References of reports and public pages ------------------------------------
+# --- References of reports ------------------------------------------------------
 
 
 def _cited_breakdowns(entry: dict) -> list[dict]:

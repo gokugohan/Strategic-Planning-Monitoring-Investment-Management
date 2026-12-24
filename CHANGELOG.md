@@ -3,6 +3,11 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.7.1 — 25 December 2026
+
+- The public pages and their data (`/api/open-data/`) no longer list the documents behind the
+  official figures. **Official data** and the PDF and Excel reports still do.
+
 ## 1.7.0 — 24 December 2026
 
 Readable addresses. No special care is needed when updating.
