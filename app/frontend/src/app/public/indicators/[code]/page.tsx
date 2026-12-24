@@ -8,8 +8,10 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import ExportButtons from "@/components/export/ExportButtons";
 import { AchievementBar } from "@/components/public/AchievementBar";
 import { StatusChip } from "@/components/public/StatusChip";
+import { ReferenceCard } from "@/components/References";
 import { API_BASE, ApiError, apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { withPlaces } from "@/lib/references";
 import { fmt, usePublicText, type PublicIndicatorDetail } from "@/lib/publicText";
 
 export default function PublicIndicatorPage() {
@@ -207,6 +209,7 @@ export default function PublicIndicatorPage() {
         <strong>{t("methodTitle")}.</strong> {t("method")} {t("checked")}
         {(data.totals_hidden || data.breakdowns.some((b) => b.rows.some((r) => r.value === null))) && ` ${t("hiddenNote").replace("{n}", String(data.small_group_threshold))}`}
       </p>
+      <ReferenceCard list={withPlaces(data.references)} />
     </div>
   );
 }

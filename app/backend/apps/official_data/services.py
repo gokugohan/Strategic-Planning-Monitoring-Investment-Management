@@ -221,12 +221,31 @@ def references(sections=SECTIONS, object_id: int | None = None) -> list[dict]:
 # --- Loading ----------------------------------------------------------------
 
 
-def _set_goal(record: OfficialRecord, indicator: Indicator, goal: StrategicGoal | None):
-    """Links by this module are not a change by a person."""
-    indicator.goal = goal
-    indicator.save(update_fields=["goal", "updated_at"])
-    record.loaded["goal_id"] = str(indicator.goal_id)
+def _set(record: OfficialRecord, indicator: Indicator, field: str, value):
+    """What this module sets later is not a change by a person."""
+    setattr(indicator, field, value)
+    indicator.save(update_fields=[field, "updated_at"])
+    name = Indicator._meta.get_field(field).attname
+    record.loaded[name] = str(getattr(indicator, name))
     record.save(update_fields=["loaded"])
+
+
+def public_count() -> int:
+    """How many official indicators are on the public page."""
+    return Indicator.objects.filter(pk__in=loaded("indicator"), is_public=True).count()
+
+
+@transaction.atomic
+def publish(public: bool) -> int:
+    """Puts the official indicators on the public page, or takes them off. One
+    that a person changed is left to people, on the page of the indicator."""
+    changed = 0
+    for record in OfficialRecord.objects.filter(key__startswith="indicator:"):
+        indicator = _live(record)
+        if indicator and indicator.is_public != public and _content(indicator) == record.loaded:
+            _set(record, indicator, "is_public", public)
+            changed += 1
+    return changed
 
 
 def _dimensions(entry: dict) -> list[str]:
@@ -351,7 +370,7 @@ class _Loader:
             record = self.records.get(f"indicator:{i['code']}")
             goal = _live(self.records.get(f"goal:{i['goal']}"))
             if goal and (indicator := _live(record)) and indicator.goal_id is None:
-                _set_goal(record, indicator, goal)
+                _set(record, indicator, "goal", goal)
 
     def indicators(self, key: str, i: dict):
         source, target = _source(i["source"]), i["target"] or {}
@@ -407,10 +426,7 @@ class _Loader:
         record = self.records[f"indicator:{i['code']}"]
         indicator = _live(record)
         if missing := [d for d in _dimensions(i) if d not in indicator.disaggregations]:
-            indicator.disaggregations = [*indicator.disaggregations, *missing]
-            indicator.save(update_fields=["disaggregations", "updated_at"])
-            record.loaded["disaggregations"] = str(indicator.disaggregations)
-            record.save(update_fields=["loaded"])
+            _set(record, indicator, "disaggregations", [*indicator.disaggregations, *missing])
         self.values(indicator, i)
 
     def budget(self, key: str, b: dict):
@@ -562,7 +578,7 @@ def purge(sections=SECTIONS) -> dict:
         for record in OfficialRecord.objects.filter(key__startswith="indicator:"):
             indicator = _live(record)
             if indicator and indicator.goal_id and str(indicator.goal_id) == record.loaded["goal_id"]:
-                _set_goal(record, indicator, None)
+                _set(record, indicator, "goal", None)
     for section in sections:
         for kind in ORDER[section]:
             clear(kind, section if kind in ("goal", "indicator", "ceiling", "project") else f"{kind}s")

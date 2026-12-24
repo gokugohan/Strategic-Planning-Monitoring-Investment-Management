@@ -1,5 +1,6 @@
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -9,7 +10,7 @@ from . import services
 
 
 def _answer(**extra):
-    return Response({"data": services.dataset(), "status": services.status(), **extra})
+    return Response({"data": services.dataset(), "status": services.status(), "public": services.public_count(), **extra})
 
 
 @extend_schema(
@@ -71,3 +72,16 @@ def official_data_load(request):
 def official_data_purge(request):
     """Removes what was loaded from the chosen ``sections`` and is unchanged and unused."""
     return _run(request, services.purge)
+
+
+@extend_schema(request=dict, responses={200: dict})
+@api_view(["POST"])
+@permission_classes([IsAuthenticated, IsSystemAdmin])
+def official_data_publish(request):
+    """Shows the official indicators on the public page (``public``: true) or takes them off."""
+    if not request.user.has_national_scope:  # as for a single indicator
+        raise PermissionDenied("Only national planning staff can publish an indicator as open data.")
+    public = request.data.get("public")
+    if not isinstance(public, bool):
+        raise ValidationError({"public": ["Use true or false."]})
+    return _answer(result={"published" if public else "withdrawn": services.publish(public)})

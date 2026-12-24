@@ -106,7 +106,9 @@ interface Answer {
     projects: Project[];
   };
   status: Record<Section, Record<string, State>>;
-  result?: { added?: Record<string, number>; removed?: Record<string, number>; kept: Record<string, number> };
+  /** Official indicators on the public page. */
+  public: number;
+  result?: { added?: Record<string, number>; published?: number; withdrawn?: number; removed?: Record<string, number>; kept?: Record<string, number> };
 }
 
 const YEARS = [2023, 2024, 2025, 2026];
@@ -180,6 +182,8 @@ export default function OfficialDataPage() {
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ action: "load" | "purge"; changed: number; kept: number } | null>(null);
   const [year, setYear] = useState(2025);
+  const [publishing, setPublishing] = useState<boolean | null>(null);
+  const [shown, setShown] = useState<{ public: boolean; n: number } | null>(null);
 
   function read() {
     setFailed(false);
@@ -203,6 +207,25 @@ export default function OfficialDataPage() {
         kept: total(next.result?.kept),
       });
       setAsking(null);
+    } catch (e) {
+      setError(errorText(e, t("c.failed")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function publish() {
+    if (publishing === null) return;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await apiFetch<Answer>("/api/admin/official-data/publish/", {
+        method: "POST",
+        body: JSON.stringify({ public: publishing }),
+      });
+      setAnswer(next);
+      setShown({ public: publishing, n: next.result?.published ?? next.result?.withdrawn ?? 0 });
+      setPublishing(null);
     } catch (e) {
       setError(errorText(e, t("c.failed")));
     } finally {
@@ -291,6 +314,43 @@ export default function OfficialDataPage() {
               {t("{n} entries cannot be loaded, because the system already has its own record for them, for example from the demonstration data. Those records are never overwritten.", { n: sum("taken") })}
             </div>
           )}
+        </div>
+      </section>
+
+      <section className="card mb-4">
+        <div className="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <h2 className="h5 mb-1">{t("Public page")}</h2>
+            <p className="small text-secondary mb-0">
+              {t("{n} of the official indicators are shown to everybody, without signing in.", { n: answer.public })}{" "}
+              {t("Projects are published one by one, on the page of the project: one person writes the text and another publishes it.")}
+            </p>
+            {shown && (
+              <p className="small text-success-emphasis mb-0 mt-2" role="status">
+                {t(shown.public ? "{n} indicators were published." : "{n} indicators were taken off the public page.", { n: shown.n })}
+              </p>
+            )}
+          </div>
+          <div className="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy || answer.public >= count("indicators", "loaded")}
+              onClick={() => { setError(""); setPublishing(true); }}
+            >
+              <i className="bi bi-globe me-1" aria-hidden />
+              {t("Show the indicators to the public")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              disabled={busy || !answer.public}
+              onClick={() => { setError(""); setPublishing(false); }}
+            >
+              {t("Take them off")}
+            </button>
+            <a className="btn btn-outline-secondary" href="/public">{t("Open the public page")}</a>
+          </div>
         </div>
       </section>
 
@@ -501,6 +561,25 @@ export default function OfficialDataPage() {
         </div>
       </section>
 
+      {publishing !== null && (
+        <Confirm
+          title={t(publishing ? "Show the official indicators to the public?" : "Take the official indicators off the public page?")}
+          action={t(publishing ? "Publish" : "Take off")}
+          busy={busy}
+          error={error}
+          onConfirm={publish}
+          onClose={() => setPublishing(null)}
+        >
+          <p className="mb-0">
+            {t(
+              publishing
+                ? "Anybody can then read and download them, with their documents. Indicators that a person changed are left out; publish those on their own page."
+                : "They stay in the system for signed-in users.",
+            )}
+          </p>
+        </Confirm>
+      )}
+
       {asking && (
         <Confirm
           title={t(asking.action === "load" ? "Load the official data?" : "Remove the official data?")}
@@ -570,7 +649,7 @@ function Breakdowns({ indicator, source }: { indicator: Indicator; source: (id: 
     const years = all.filter((b) => b.dimension === d);
     return (
       <details key={d} className="small my-1">
-        <summary>{t(DIMENSION[d])}</summary>
+        <summary className="py-1">{t(DIMENSION[d])}</summary>
         <table className="table table-sm mb-1">
           <thead>
             <tr>

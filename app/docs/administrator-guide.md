@@ -126,6 +126,10 @@ Inclusion & Parity. Nothing enters the system until you say so.
 3. *Remove everything that was loaded* deletes only what this page added. What people
    entered or changed stays, and so do records that other records use.
 
+Loading does not make anything public. *Show the indicators to the public* puts the official
+indicators on the public page, and *Take them off* removes them. Projects are published one
+by one, on the page of the project, by two people.
+
 Once loaded, the pages that show these figures end with **References**, for every user: the
 documents, and for a single indicator or project the exact page. PDF and Excel reports end with
 them too. Figures that people entered have no reference.

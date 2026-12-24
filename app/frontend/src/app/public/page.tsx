@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AchievementBar } from "@/components/public/AchievementBar";
 import { Sparkline } from "@/components/public/Sparkline";
 import { StatusChip } from "@/components/public/StatusChip";
+import { ReferenceCard } from "@/components/References";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { fmt, STATUS_ORDER, STATUS_STYLE, usePublicText, type PublicDashboard, type Status } from "@/lib/publicText";
@@ -167,6 +168,7 @@ export default function PublicDashboardPage() {
               {t("checked")} {t("hiddenNote").replace("{n}", String(data.small_group_threshold))} {t("dataAsOf")} {new Date(data.generated).toLocaleString(locale === "en" ? "en-GB" : "pt-PT", { dateStyle: "medium", timeStyle: "short" })}.
             </p>
           </div>
+          <ReferenceCard list={data.references} />
         </>
       )}
     </div>

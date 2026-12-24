@@ -3,6 +3,14 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.5.0 — 24 December 2026
+
+Official figures on the public page. No special care is needed when updating.
+
+- **Official data** has a button that shows the official indicators on the public page, and one
+  that takes them off again. Before, each indicator had to be published by hand.
+- The public pages name the documents their official figures come from.
+
 ## 1.4.0 — 24 December 2026
 
 References in every report, and official figures for women and men, people with disability and

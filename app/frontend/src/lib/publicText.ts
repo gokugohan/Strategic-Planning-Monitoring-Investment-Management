@@ -5,6 +5,7 @@
  */
 
 import { useI18n, type Locale } from "@/lib/i18n";
+import type { PublicReference } from "@/lib/references";
 
 const en = {
   projects: "Investment projects",
@@ -245,12 +246,14 @@ export interface PublicDashboard {
   sectors: { id: number; name: string; count: number }[];
   summary: { indicators: number; with_data: number; by_status: Partial<Record<Status, number>> };
   indicators: PublicIndicator[];
+  references: PublicReference[];
 }
 
 export interface PublicIndicatorDetail extends PublicIndicator {
   formula: string;
   small_group_threshold: number;
   breakdowns: { dimension: string; label: string; period: string; rows: { category: string; value: number | null }[] }[];
+  references: PublicReference[];
 }
 
 export function fmt(value: number | null | undefined, locale: Locale) {

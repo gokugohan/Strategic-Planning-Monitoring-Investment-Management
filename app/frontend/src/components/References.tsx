@@ -22,7 +22,6 @@ const PAGES: [address: RegExp, sections: string][] = [
 /** The documents that the official figures on this page were taken from.
  * Shows nothing on pages without such figures. */
 export function References({ path }: { path: string }) {
-  const { t } = useI18n();
   const [found, setFound] = useState<{ path: string; list: Reference[] | null } | null>(null);
 
   useEffect(() => {
@@ -39,12 +38,19 @@ export function References({ path }: { path: string }) {
     };
   }, [path]);
 
-  if (found?.path !== path || found.list?.length === 0) return null;
+  if (found?.path !== path) return null;
+  return <ReferenceCard list={found.list} />;
+}
+
+/** The list itself; null when it could not be loaded. */
+export function ReferenceCard({ list }: { list: Reference[] | null }) {
+  const { t } = useI18n();
+  if (list?.length === 0) return null;
   return (
     <section className="card mt-4" aria-labelledby="references">
       <div className="card-body">
         <h2 id="references" className="h6">{t("References")}</h2>
-        {found.list === null ? (
+        {list === null ? (
           <p className="small mb-0">{t("The references could not be loaded.")}</p>
         ) : (
           <>
@@ -52,7 +58,7 @@ export function References({ path }: { path: string }) {
               {t("The official figures on this page were taken from these documents. Other figures were entered by the users of the system.")}
             </p>
             <ol className="small mb-0">
-              {found.list.map((r) => (
+              {list.map((r) => (
                 <li key={[r.id, r.locator, r.page, r.year].join()}>
                   {r.publisher}, <a href={sourceAddress(r)} target="_blank" rel="noreferrer">{r.title}</a>
                   {r.page ? `, ${t("page {n}", { n: r.page })}` : r.locator ? `, ${r.locator}` : ""}
