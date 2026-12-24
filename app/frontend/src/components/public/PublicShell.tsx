@@ -9,20 +9,32 @@ import { LOCALES, useI18n, type Locale } from "@/lib/i18n";
 import { usePublicText } from "@/lib/publicText";
 import { useSettings } from "@/lib/settings";
 
+import { Clock } from "./Clock";
 import styles from "./public.module.css";
 
-const OFFICIAL_NAME = "Ministério do Planeamento e Investimento Estratégico";
+const INSTITUTION = "Ministério do Planeamento e Investimento Estratégico";
+const SYSTEM = "Strategic Planning and Investment Management Information System";
 
-/** Header and footer of the public site: no login, light on data. A page brings
- * its own ``main`` content; the start page also fills the whole width. */
+/** The names of the institution and the system in the language of the page.
+ * Others, set by the administrator, are shown as they were entered. */
+export function useOfficialNames() {
+  const { settings } = useSettings();
+  const t = usePublicText();
+  return {
+    institution: settings.institution === INSTITUTION ? t("institution") : settings.institution,
+    system: settings.portal_name === SYSTEM ? t("system") : settings.portal_name,
+  };
+}
+
+/** Header and footer of the public site and the sign-in page: light on data. A page
+ * brings its own ``main`` content, which may fill the whole width. */
 export function PublicShell({ children }: { children: ReactNode }) {
   const { settings } = useSettings();
   const { locale, setLocale, t: phrase } = useI18n();
   const t = usePublicText();
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  // Another name set by the administrator is shown as it was entered.
-  const institution = settings.institution === OFFICIAL_NAME ? t("institution") : settings.institution;
+  const { institution, system } = useOfficialNames();
 
   const pages = [
     { href: "/public", text: t("results"), here: path === "/public" || path.startsWith("/public/indicators") },
@@ -36,9 +48,12 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <header className={styles.header}>
         <div className={styles.strip}>
           <div className="container-xl d-flex align-items-center gap-2 py-1">
-            <span className="fw-medium text-white">{phrase("login.country")}</span>
+            <div className="flex-grow-1 d-md-flex justify-content-between column-gap-3">
+              <span className="fw-medium text-white d-block">{phrase("login.country")}</span>
+              <Clock />
+            </div>
             <label className="visually-hidden" htmlFor="public-language">{t("language")}</label>
-            <select id="public-language" className="form-select form-select-sm w-auto ms-auto py-0" value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
+            <select id="public-language" className="form-select form-select-sm w-auto py-0" value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
               {LOCALES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
             </select>
           </div>
@@ -60,7 +75,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             {pages.map((p) => (
               <Link key={p.href} href={p.href} aria-current={p.here ? "page" : undefined}>{p.text}</Link>
             ))}
-            <Link href="/login">
+            <Link href="/login" aria-current={path === "/login" ? "page" : undefined}>
               <i className="bi bi-box-arrow-in-right me-1" aria-hidden="true" />
               {t("staffLogin")}
             </Link>
@@ -73,7 +88,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <div className="row g-4">
             <div className="col-md-5">
               <h2>{institution}</h2>
-              <p className="mb-0">{settings.portal_name} ({settings.portal_short_name})</p>
+              <p className="mb-0">{system} ({settings.portal_short_name})</p>
               {settings.support_email && (
                 <p className="mb-0">{t("contact")}: <a href={`mailto:${settings.support_email}`}>{settings.support_email}</a></p>
               )}

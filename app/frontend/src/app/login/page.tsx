@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -11,17 +10,19 @@ import {
   RecoveryCodes,
   mfaErrorMessage,
 } from "@/components/auth/Mfa";
+import { PublicShell, useOfficialNames } from "@/components/public/PublicShell";
 import { ApiError, startMfaSetup, type LoginResult } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { LOCALES, useI18n, type Locale } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 
 import styles from "./login.module.css";
 
 export default function LoginPage() {
   const { signIn, verifyMfa, completeMfaSetup } = useAuth();
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   const { settings } = useSettings();
+  const { system } = useOfficialNames();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -89,67 +90,16 @@ export default function LoginPage() {
 
   const stepTitle =
     step === "code" ? t("mfa.codeTitle") : step === "setup" ? t("mfa.setupTitle") : null;
-  const logo = settings.logo || "/logo.png";
 
   return (
-    <div className={styles.page}>
-      <div className={styles.banner}>
-        <div className="container-fluid px-3 px-lg-4 py-1 d-flex flex-wrap align-items-center gap-2">
-          <i className="bi bi-bank2" aria-hidden="true" />
-          <span>
-            <span className="fw-semibold text-white">{t("login.country")}</span>
-          </span>
-          <label className="visually-hidden" htmlFor="login-language">
-            {t("login.language")}
-          </label>
-          <select
-            id="login-language"
-            className="form-select form-select-sm w-auto ms-auto py-0"
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as Locale)}
-          >
-            {LOCALES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className={`${styles.body} row g-0`}>
-        {/* Who runs the system and what it is for */}
-        <section className={`${styles.identity} col-lg-5 d-none d-lg-flex`} aria-label={settings.institution}>
-          <div>
-            <div className="d-flex align-items-center gap-3 mb-4">
-              <div className={styles.emblem}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={logo} alt="" />
-              </div>
-              <div className={styles.institution}>{settings.institution}</div>
-            </div>
-            <h1 className="h2 fw-bold mb-2">{settings.portal_name}</h1>
-            {settings.portal_tagline && settings.portal_tagline !== settings.portal_name && (
-              <p className={`${styles.muted} mb-0`}>{settings.portal_tagline}</p>
-            )}
-            <Link href="/public" className={`${styles.publicLink} mt-4`}>
-              <i className="bi bi-bar-chart-line me-2" aria-hidden="true" />
-              {t("login.public")}
-              <i className="bi bi-arrow-right ms-2" aria-hidden="true" />
-            </Link>
+    <PublicShell>
+      <div className={styles.band}>
+        <div className={`container-xl ${styles.columns}`}>
+          <div className={styles.intro}>
+            <h1 className="fw-bold mb-2">{system}</h1>
+            {settings.portal_tagline && settings.portal_tagline !== settings.portal_name && <p className="mb-0">{settings.portal_tagline}</p>}
           </div>
-        </section>
-
-        <main className={`${styles.formSide} col-12 col-lg-7`}>
-          <div className={styles.form}>
-            {/* On small screens the identity panel is hidden: show who this is. */}
-            <div className="d-lg-none text-center mb-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logo} alt="" width={72} height={72} className="rounded-circle mb-2" style={{ objectFit: "contain" }} />
-              <div className="small fw-semibold text-body-secondary">{settings.institution}</div>
-              <div className="fw-bold">{settings.portal_name}</div>
-            </div>
-
+          <div className={styles.card}>
             {settings.maintenance_mode && (
               <div className="alert alert-warning small d-flex gap-2" role="status">
                 <i className="bi bi-tools" aria-hidden="true" />
@@ -170,7 +120,7 @@ export default function LoginPage() {
             ) : (
               step === "password" && (
                 <div className="mb-4">
-                  <h2 className="h3 fw-bold mb-1">{t("login.heading")}</h2>
+                  <h2 className="h4 fw-bold mb-1">{t("login.heading")}</h2>
                   <p className="text-body-secondary mb-0">{t("login.subheading")}</p>
                 </div>
               )
@@ -224,7 +174,7 @@ export default function LoginPage() {
                     autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="form-control form-control-lg"
+                    className="form-control"
                     id="emailInput"
                     inputMode="email"
                     spellCheck={false}
@@ -235,7 +185,7 @@ export default function LoginPage() {
                   <label htmlFor="passwordInput" className="form-label fw-medium">
                     {t("login.password")}
                   </label>
-                  <div className="input-group input-group-lg">
+                  <div className="input-group">
                     <input
                       type={showPassword ? "text" : "password"}
                       required
@@ -251,7 +201,7 @@ export default function LoginPage() {
                     />
                     <button
                       type="button"
-                      className="btn btn-outline-secondary fs-6"
+                      className="btn btn-outline-secondary"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
                       aria-pressed={showPassword}
@@ -270,7 +220,7 @@ export default function LoginPage() {
 
                 <ErrorAlert message={error} />
 
-                <button type="submit" disabled={busy} className={`btn btn-lg w-100 fw-semibold ${styles.submit}`}>
+                <button type="submit" disabled={busy} className={`btn w-100 py-2 fw-semibold ${styles.submit}`}>
                   {busy && <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />}
                   {busy ? t("common.loading") : t("login.submit")}
                 </button>
@@ -287,35 +237,13 @@ export default function LoginPage() {
               </form>
             )}
 
-            <p className="small text-body-secondary mt-4 mb-0">
+            <p className="small text-body-secondary border-top pt-3 mt-3 mb-0">
               <i className="bi bi-lock me-1" aria-hidden="true" />
               {t("login.warning")}
             </p>
-
-            <Link href="/public" className="d-lg-none d-block text-center small mt-4">
-              <i className="bi bi-bar-chart-line me-1" aria-hidden="true" />
-              {t("login.public")}
-            </Link>
           </div>
-        </main>
-      </div>
-
-      <footer className={styles.footer}>
-        <div className="container-fluid px-3 px-lg-4 py-2 d-flex flex-wrap gap-2 justify-content-between">
-          <span>
-            © {new Date().getFullYear()} {settings.institution}. {t("login.rights")}
-          </span>
-          <span>
-            {settings.portal_short_name}
-            {settings.support_email && (
-              <>
-                {" · "}
-                <a href={`mailto:${settings.support_email}`}>{settings.support_email}</a>
-              </>
-            )}
-          </span>
         </div>
-      </footer>
-    </div>
+      </div>
+    </PublicShell>
   );
 }

@@ -3,6 +3,12 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.9.0 — 25 December 2026
+
+- The sign-in page has the header, menu and footer of the public pages, with the form on the
+  photo. The name of the system is shown in the language chosen.
+- The public pages and the sign-in page show the date and time in Timor-Leste.
+
 ## 1.8.0 — 25 December 2026
 
 New public pages. No special care is needed when updating.

@@ -1,110 +1,58 @@
-/* Sign-in page: official identity of a Government of Timor-Leste system.
-   One brand colour (navy #0b2545) with white and neutral greys; the photo is
-   the only imagery. */
+/* Sign-in page: header and footer are those of the public site. The photo of
+   Timor-Leste's mountains lies under the same navy, so it stays one colour. */
 
-.page {
-  min-height: 100vh;
+.band {
+  min-height: 100%;
   display: flex;
-  flex-direction: column;
-  background: var(--bs-body-bg);
-}
-
-.banner {
-  background: #0b2545;
-  color: #d5deea;
-  font-size: 0.8125rem;
-}
-
-.banner select {
-  background-color: transparent;
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.35);
-  /* The default arrow is dark; a light one for the dark banner. */
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
-}
-
-.banner select option {
-  color: #000;
-}
-
-.body {
-  flex: 1;
-  display: flex;
-}
-
-/* Identity panel: a photo of Timor-Leste's mountains under a navy tint, so it
-   reads as part of the page's single colour rather than a second palette. The
-   tint deepens towards the bottom, where the text sits. */
-.identity {
+  align-items: center;
   background:
-    linear-gradient(to bottom, rgba(11, 37, 69, 0.35) 0%, rgba(11, 37, 69, 0.45) 45%, rgba(11, 37, 69, 0.75) 70%, rgba(11, 37, 69, 0.95) 100%),
+    linear-gradient(to right, rgba(11, 37, 69, 0.88) 0%, rgba(11, 37, 69, 0.7) 50%, rgba(11, 37, 69, 0.5) 100%),
     url("/login-photo.jpg") center 30% / cover no-repeat,
     #0b2545;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 3rem;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-.emblem {
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  background: #fff;
-  padding: 6px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
-}
-
-.emblem img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  border-radius: 50%;
-}
-
-.institution {
-  color: #d5deea;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  font-size: 0.8125rem;
-}
-
-.light,
-.identity h1 {
-  color: #fff;
-}
-
-.muted {
-  color: #b9c7da;
-}
-
-.publicLink {
-  display: inline-flex;
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26rem;
+  gap: 4rem;
   align-items: center;
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.intro,
+.intro h1 {
   color: #fff;
-  font-weight: 500;
-  text-decoration: none;
 }
 
-.publicLink:hover,
-.publicLink:focus-visible {
-  color: #fff;
-  text-decoration: underline;
+.intro {
+  max-width: 34rem;
+  font-size: 1.0625rem;
 }
 
-.formSide {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2.5rem 1.5rem;
+.intro h1 {
+  font-size: clamp(1.35rem, 1rem + 1.6vw, 2.25rem);
 }
 
-.form {
+.card {
   width: 100%;
-  max-width: 420px;
+  padding: 1.75rem;
+  background: var(--spimis-card-bg);
+  border-radius: 5px;
+}
+
+@media (max-width: 991.98px) {
+  .columns {
+    grid-template-columns: minmax(0, 28rem);
+    justify-content: center;
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+
+  .card {
+    padding: 1.25rem;
+  }
 }
 
 .submit {
@@ -137,10 +85,4 @@
 :global([data-bs-theme="dark"]) .submit:hover {
   background: #4b7bc6;
   border-color: #4b7bc6;
-}
-
-.footer {
-  border-top: 1px solid var(--bs-border-color);
-  font-size: 0.8125rem;
-  color: var(--bs-secondary-color);
 }
