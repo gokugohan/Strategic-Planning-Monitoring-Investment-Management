@@ -186,6 +186,26 @@ export const PHRASES: Record<string, [pt: string, tet: string]> = {
   ],
   "Publish": ["Publicar", "Publika"],
   "Withdraw": ["Retirar", "Hasai"],
+  "Publish all waiting ({n})": ["Publicar todos os que aguardam ({n})", "Publika hotu ne'ebé hein ({n})"],
+  "Publish all": ["Publicar todos", "Publika hotu"],
+  "Publish these projects?": ["Publicar estes projetos?", "Publika projetu sira-ne'e?"],
+  "Read the texts first. Anyone will be able to read them, without signing in.": [
+    "Leia primeiro os textos. Qualquer pessoa poderá lê-los, sem iniciar sessão.",
+    "Lee uluk testu sira. Ema hotu bele lee, la presiza tama ho konta.",
+  ],
+  "Projects published: {n}.": ["Projetos publicados: {n}.", "Projetu ne'ebé publika ona: {n}."],
+  "Not published, because they changed in the meantime: {n}.": [
+    "Não publicados, porque entretanto foram alterados: {n}.",
+    "La publika, tanba muda tiha ona: {n}.",
+  ],
+  "The highlighted step is where the project is now, from its latest progress report.": [
+    "A etapa destacada é onde o projeto está agora, segundo o último relatório de progresso.",
+    "Etapa ne'ebé marka hatudu projetu iha ne'ebé agora, tuir relatóriu progresu ikus.",
+  ],
+  "The steps a project goes through. None is highlighted, because there is no progress report yet.": [
+    "As etapas por que passa um projeto. Nenhuma está destacada, porque ainda não há relatório de progresso.",
+    "Etapa sira ne'ebé projetu ida liu. Seidauk marka ida, tanba seidauk iha relatóriu progresu.",
+  ],
   "Change the text": ["Alterar o texto", "Muda testu"],
   "Write the text": ["Escrever o texto", "Hakerek testu"],
   "Publish this project?": ["Publicar este projeto?", "Publika projetu ne'e?"],

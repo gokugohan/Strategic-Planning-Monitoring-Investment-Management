@@ -168,6 +168,14 @@ export default function ProjectDetailPage() {
 
       <div className="card mb-3">
         <div className="card-body py-2">
+          <h2 className="h6 mb-1">{t("Implementation stage")}</h2>
+          <p className="small text-secondary mb-2">
+            {t(
+              project.stage
+                ? "The highlighted step is where the project is now, from its latest progress report."
+                : "The steps a project goes through. None is highlighted, because there is no progress report yet.",
+            )}
+          </p>
           <StageStepper stage={project.stage} />
         </div>
       </div>

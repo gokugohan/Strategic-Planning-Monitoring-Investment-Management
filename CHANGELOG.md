@@ -3,6 +3,14 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.6.0 — 24 December 2026
+
+Publishing projects together. No special care is needed when updating.
+
+- **Investment projects** has the button *Publish all waiting*. It shows the texts that wait for
+  you and publishes them in one step. Whoever wrote a text still cannot publish it.
+- The page of a project says what its six implementation stages are.
+
 ## 1.5.0 — 24 December 2026
 
 Official figures on the public page. No special care is needed when updating.

@@ -68,7 +68,9 @@ proposal, for example because the only reviewer wrote it, national planners are 
 Whoever wrote or submitted something never approves it, whatever roles they have.
 
 Approved projects are not public until a second person publishes them. The permission
-**Publishing projects** belongs to national planners and administrators.
+**Publishing projects** belongs to national planners and administrators. On **Investment projects**, *Publish all
+waiting* shows every text that waits for you and publishes them together; texts you wrote
+yourself, or whose proposal you wrote, are left for somebody else.
 
 The final approval of a proposal always needs an account with the Approver role: not even a
 superuser can give it. Make sure at least one such account is active, and that it does not also
@@ -127,8 +129,8 @@ Inclusion & Parity. Nothing enters the system until you say so.
    entered or changed stays, and so do records that other records use.
 
 Loading does not make anything public. *Show the indicators to the public* puts the official
-indicators on the public page, and *Take them off* removes them. Projects are published one
-by one, on the page of the project, by two people.
+indicators on the public page, and *Take them off* removes them. Projects are published by
+two people: one writes the text on the page of the project, another publishes it.
 
 Once loaded, the pages that show these figures end with **References**, for every user: the
 documents, and for a single indicator or project the exact page. PDF and Excel reports end with

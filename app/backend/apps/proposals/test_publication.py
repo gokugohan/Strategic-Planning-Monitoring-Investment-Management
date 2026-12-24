@@ -157,3 +157,52 @@ def test_the_planner_is_told_what_waits(written, api_client):
 
     assert waiting(written.national) == 1
     assert waiting(written.author) == 0
+
+
+ALL = "/api/projects/publications/"
+
+
+def _waiting(api_client, user):
+    api_client.force_authenticate(user)
+    rows = api_client.get(ALL).json()["rows"]
+    return [{"project": r["project"], "prepared_at": r["prepared_at"]} for r in rows]
+
+
+def test_all_waiting_texts_are_published_together(written, api_client):
+    texts = _waiting(api_client, written.national)
+    assert [t["project"] for t in texts] == [written.pid]
+    done = api_client.post(ALL, {"texts": texts}, format="json")
+    assert done.json() == {"published": 1, "skipped": 0}
+    assert ProjectPublication.objects.get().published_by == written.national
+    assert len(written.public()) == 1 and _waiting(api_client, written.national) == []
+    entry = AuditLog.objects.filter(entity="proposals.ProjectPublication").first()
+    assert entry.action == "update" and entry.actor == written.national
+
+
+def test_together_needs_another_person_too(written, api_client, make_user):
+    texts = _waiting(api_client, written.national)
+    for user in (written.author, written.approver, make_user("aud", "auditor")):
+        assert _waiting(api_client, user) == []
+        assert api_client.post(ALL, {"texts": texts}, format="json").status_code == 403
+    # The author of the proposal, now also a national planner, is still involved.
+    written.author.roles.add(Role.objects.get(code="mpie_planner"))
+    author = User.objects.get(pk=written.author.pk)
+    # Whoever wrote the text is too, also a superuser.
+    boss = make_user("boss", "system_admin", is_superuser=True)
+    written.call(boss, "put", {"summary": "By the boss."})
+    fresh = _waiting(api_client, written.national)
+    for user in (author, boss):
+        assert _waiting(api_client, user) == []
+        done = api_client.post(ALL, {"texts": fresh}, format="json")
+        assert done.json() == {"published": 0, "skipped": 1}
+    assert written.public() == []
+
+
+def test_a_text_changed_after_reading_keeps_waiting(written, api_client):
+    texts = _waiting(api_client, written.national)
+    written.call(written.author, "put", {"summary": "Something else."})
+    api_client.force_authenticate(written.national)
+    done = api_client.post(ALL, {"texts": texts}, format="json")
+    assert done.json() == {"published": 0, "skipped": 1}
+    assert api_client.post(ALL, {"texts": []}, format="json").status_code == 400
+    assert written.public() == []

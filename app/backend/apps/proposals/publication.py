@@ -3,7 +3,8 @@
 * The ministry writes a short text for the public; the description, the costs,
   the exact place, scores, comments, documents and names stay internal.
 * Somebody with the national publishing permission, who neither wrote the text
-  nor the proposal, publishes it. No role is exempt.
+  nor the proposal, publishes it, alone or together with all others that wait.
+  No role is exempt.
 * Changing the text takes the project off the public pages until it is published
   again. Withdrawing it needs a reason.
 """
@@ -50,6 +51,29 @@ def texts_to_publish(user) -> int:
     return current_publications().filter(published_at=None).exclude(prepared_by=user).count()
 
 
+def waiting_for(user) -> list[ProjectPublication]:
+    """Texts that ``user`` may publish now."""
+    rule = write_rule(user, "publication", EDIT)
+    if rule is None:
+        return []
+    projects = scope_queryset_to_user(ProjectProposal.objects.all(), user)
+    if rule.scope != "national":
+        projects = projects.filter(ministry_id=user.ministry_id)
+    texts = (
+        current_publications()
+        .filter(published_at=None, project__in=projects.values("pk"))
+        .exclude(prepared_by=user)
+        .select_related("project")
+        .order_by("project__code")
+    )
+    return [
+        text
+        for text in texts
+        if not _is_involved(user, text.project, text)
+        and not is_hidden_from_donor(user, text.project)
+    ]
+
+
 class PublicTextInput(serializers.Serializer):
     summary = serializers.CharField(max_length=2000)
 
@@ -57,6 +81,15 @@ class PublicTextInput(serializers.Serializer):
 class PublicationActionInput(serializers.Serializer):
     action = serializers.ChoiceField(choices=["publish", "withdraw"])
     reason = serializers.CharField(required=False, allow_blank=True)
+
+
+class SeenTextInput(serializers.Serializer):
+    project = serializers.IntegerField()
+    prepared_at = serializers.DateTimeField()
+
+
+class PublishWaitingInput(serializers.Serializer):
+    texts = SeenTextInput(many=True, allow_empty=False)
 
 
 def _may_write(user, project) -> bool:
@@ -152,3 +185,45 @@ class ProjectPublicationView(APIView):
             publication.published_by = publication.published_at = None
         publication.save()
         return self._answer(request, project)
+
+
+class WaitingPublicationsView(APIView):
+    """All texts that wait for this person, to read and publish together."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        return Response(
+            {
+                "rows": [
+                    {
+                        "project": text.project_id,
+                        "code": text.project.code,
+                        "title": text.project.title,
+                        "summary": text.summary,
+                        "prepared_by": actor_name(text.prepared_by),
+                        "prepared_at": text.prepared_at,
+                    }
+                    for text in waiting_for(request.user)
+                ]
+            }
+        )
+
+    @extend_schema(request=PublishWaitingInput, responses={200: dict})
+    @transaction.atomic
+    def post(self, request):
+        if write_rule(request.user, "publication", EDIT) is None:
+            raise PermissionDenied("Your role does not allow this action.")
+        data = PublishWaitingInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        # Only what the person has read: a text changed since then keeps waiting.
+        seen = {(t["project"], t["prepared_at"]) for t in data.validated_data["texts"]}
+        allowed = [text.pk for text in waiting_for(request.user)]
+        published = 0
+        for text in ProjectPublication.objects.select_for_update().filter(
+            pk__in=allowed, published_at=None
+        ):
+            if (text.project_id, text.prepared_at) in seen:
+                text.published_by, text.published_at = request.user, timezone.now()
+                text.save()
+                published += 1
+        return Response({"published": published, "skipped": len(seen) - published})

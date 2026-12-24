@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { LoadFailed } from "@/components/LoadFailed";
 import { ProgressBar, ScheduleBadge, StageStepper } from "@/components/projects/ProjectBits";
+import { PublishWaiting } from "@/components/projects/PublishWaiting";
 import { SortTh, useSorted } from "@/components/SortTh";
 import { YearSelect } from "@/components/YearSelect";
 import { apiFetch, type Paginated } from "@/lib/api";
@@ -90,6 +91,7 @@ export default function ProjectsPage() {
             {t("Approved proposals under implementation. Stage and physical progress come from field reports; spending from recorded expenditures.")}
           </p>
         </div>
+        <PublishWaiting onPublished={() => setAttempt((n) => n + 1)} />
       </div>
 
       <YearSelect
