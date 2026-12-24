@@ -1,54 +1,56 @@
 # SPIMIS — Strategic Planning and Investment Management Information System
 
-The **Strategic Planning and Investment Management Information System (SPIMIS)** is a comprehensive enterprise platform developed for the Ministry of Planning and Strategic Investment (MPIE) in Timor-Leste. 
+![SPIMIS: the public results page and the staff overview](./app/docs/images/social-preview.png)
 
-**Version 1.9.1** · [what each version contains](CHANGELOG.md)
+SPIMIS follows public investment from national goals to projects, budgets and results, with Timor-Leste as the example. Staff plan, approve and monitor; everyone else can read the published results without an account.
 
-## 📖 Overview
+> **This is not an official system of the ministry.** It is a personal project, built to understand SPIMIS. It is modelled on the work of the Ministry of Planning and Strategic Investment (MPIE) of Timor-Leste.
 
-SPIMIS is designed to unify the lifecycle of national development projects—from high-level strategic planning down to granular budget allocation, execution tracking, and performance monitoring. By consolidating previously siloed workflows and data sources, SPIMIS empowers government ministries with data-driven decision-making, operational transparency, and stringent accountability.
+**Version 1.9.2** · [what each version contains](CHANGELOG.md)
 
-## 🚀 Core Modules
+## What it does
 
-1. **Strategic Planning & Frameworks**
-   Define and track hierarchical goals aligning with Sustainable Development Goals (SDGs), the National Strategic Development Plan (PEDN), and institutional programs.
-   
-2. **Project Proposals & Workflows**
-   A robust engine for submitting, reviewing, and approving capital investment projects (PIP). Features a multi-state workflow (Draft → Submitted → Under Review → Approved / Rejected / Revision Requested).
+| | |
+|---|---|
+| **Public site** | Indicators by topic with their latest value, target, history and source; approved projects; downloads as CSV and JSON |
+| **Planning** | Goals, outcomes and objectives, linked to the Strategic Development Plan, the Sustainable Development Goals and other frameworks; indicators with yearly targets |
+| **Proposals** | Draft → submitted → technical review → financial review → final approval, with revision or rejection on the way. Nobody approves their own proposal |
+| **Budget** | Ceilings for each ministry, allocations, commitments and expenditure, by year and funding source |
+| **Projects** | Stage, milestones, physical and financial progress, documents, and a map |
+| **Monitoring** | Values entered each period, also without a connection; they count once a second person has approved them |
+| **Reports** | PDF and Excel, a report builder, a report for donors, and the comparison of two years |
+| **Administration** | Roles and permissions, reporting periods, audit log, recycle bin, backups and system health |
 
-3. **Budget & Financial Management**
-   Manage funding sources (e.g., Infrastructure Fund), establish budget ceilings per ministry, and allocate funds directly to approved projects. Includes tracking for expenditures and execution rates.
+All pages, notifications and e-mails are in **English, Portuguese and Tetum**. The site works on phones and in dark mode.
 
-4. **Monitoring & Evaluation (M&E)**
-   Define KPIs and track quantifiable indicators linked to projects and strategic outcomes. Collect values every quarter or year, also without a connection. A second person approves them before they count.
+## Where the figures come from
 
-5. **Role-Based Access Control (RBAC)**
-   Enterprise-grade authorization ensuring users can only interact with data pertinent to their role (e.g., Line Ministry Planners, National Directors, Reviewers, System Administrators).
+An administrator can load, and remove again, a set of published figures for Timor-Leste: 17 indicators with 148 values, budgets and spending of institutions, and 13 contracts. They come from 14 publications, among them the General State Accounts, budget execution reports, the 2022 census and the World Development Indicators. Every figure names its publication and the page or table. The set was collected for this project, not supplied by those institutions, so check the original before quoting a figure.
 
-6. **Security & Auditability**
-   Sign-ins, changes, downloads and exports are recorded in an audit log that the database refuses to change. Deleted records go to a Recycle Bin and can be restored. Administrators sign in with two-factor authentication.
+## Security
 
-## 🏗️ Architecture Stack
+- Passwords with two-factor sign-in, which administrators, approvers, national planners and auditors must use in production
+- Permissions for each role, limited to a person's own ministry where that applies
+- An audit log that the database refuses to change
+- Private documents, checked when uploaded and downloaded only through the application
 
-SPIMIS uses a decoupled frontend-backend architecture:
+No independent security test has been done yet. See [security](./app/docs/security.md).
 
-- **Frontend**: Next.js (TypeScript) providing a highly responsive, modern single-page dashboard experience. Styled with custom Bootstrap and tailored aesthetics.
-- **Backend**: Python-based Django and Django Rest Framework (DRF) serving REST APIs.
-- **Database**: PostgreSQL (with PostGIS for the project map).
-- **Caching & Storage**: Redis for the task queue, rate limits and sign-in locks, and SeaweedFS for S3-compatible document/attachment storage (access keys required, no anonymous access).
-- **Infrastructure**: Fully Dockerized for seamless local development and production deployments.
+## Built with
 
-## 💻 Getting Started
+Next.js and TypeScript with Bootstrap · Django and Django REST Framework · PostgreSQL with PostGIS · Redis and Celery · SeaweedFS (S3) for documents · Docker
+
+## Getting started
 
 All application source code resides in the `/app` directory.
 
 Please refer to the [Application Developer Guide (`app/README.md`)](./app/README.md) for step-by-step instructions on setting up the local development environment, starting the Docker services, and seeding the database with demo data.
 
-## 🚢 Deployment
+## Deployment
 
-SPIMIS runs on one government server with Docker: `app/infra/docker-compose.prod.yml` starts HTTPS, web pages, API, scheduled work, database, queue and document storage. The [operations guide](./app/docs/operations.md) covers installation, monitoring, backups, recovery, updates and security incidents.
+SPIMIS runs on one server with Docker: `app/infra/docker-compose.prod.yml` starts HTTPS, web pages, API, scheduled work, database, queue and document storage. The [operations guide](./app/docs/operations.md) covers installation, monitoring, backups, recovery, updates and security incidents.
 
-## 💾 Backup and Recovery
+## Backup and recovery
 
 A nightly job (01:30 Dili time, `BACKUP_HOUR` / `BACKUP_MINUTE`) dumps the database, copies new documents from the object store, writes a checksum manifest and checks that the result can be read back. Administrators see the history under **Administration → Backups** and are notified by e-mail when a run fails.
 
@@ -73,13 +75,14 @@ docker compose up -d
 
 A restore runs in one transaction: if anything fails, the database is left as it was. If a restore over a newer version of the system is refused because of tables added since, restore with `--into NEW_DATABASE --create` and point `POSTGRES_DB` at it. The database user needs permission to create databases for `--create`, and to create the PostGIS extension.
 
-## 📄 Documentation
+## Documentation
 
 | Document | For |
 |---|---|
 | User guide: [English](./app/frontend/public/help/user-guide.en.md), [Português](./app/frontend/public/help/user-guide.pt.md), [Tetun](./app/frontend/public/help/user-guide.tet.md) | Everyone who works with the system |
 | [Administrator guide](./app/docs/administrator-guide.md) | Accounts, roles, settings, reporting periods |
 | [Operations guide](./app/docs/operations.md) | The people who run the server |
+| [Security](./app/docs/security.md) | Security reviewers |
 | [Personal data](./app/docs/data-protection.md) | Data protection officer, security reviewers |
 | [Developer guide](./app/README.md) | Developers |
 | Specifications and requirements | Kept by the project team, not part of this repository |

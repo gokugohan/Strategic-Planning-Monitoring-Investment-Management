@@ -11,6 +11,7 @@ import { useAsk } from "@/lib/ask";
 import { LOCALES, useI18n } from "@/lib/i18n";
 import { QUEUE_CHANGED, queue } from "@/lib/offlineQueue";
 import { PageNameContext } from "@/lib/pageName";
+import { usePublicText } from "@/lib/publicText";
 import { useSettings } from "@/lib/settings";
 import { AccessNotice } from "@/components/AccessNotice";
 import { AskProvider } from "@/components/AskProvider";
@@ -31,6 +32,7 @@ function Shell({ children }: { children: ReactNode }) {
   const [pageName, setPageName] = useState(""); // the open record or subpage
   const { user, loading, offline, recheck, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
+  const pub = usePublicText();
   const { settings } = useSettings();
   const router = useRouter();
   const pathname = usePathname();
@@ -558,6 +560,9 @@ function Shell({ children }: { children: ReactNode }) {
           <div className="text-muted small">
             &copy; {new Date().getFullYear()} {settings.institution || settings.portal_short_name} ·{" "}
             {t("shell.version", { v: packageInfo.version })}
+          </div>
+          <div className="text-muted small">
+            {pub("noticeTitle")} {pub("noticeText")}
           </div>
         </footer>
       </div>

@@ -1,7 +1,8 @@
 # SPIMIS — Application Monorepo
 
-Strategic Planning, Monitoring & Investment Management Information System for the
-Ministry of Planning and Strategic Investment (MPIE), Timor-Leste.
+Strategic Planning and Investment Management Information System, modelled on the work of the
+Ministry of Planning and Strategic Investment (MPIE), Timor-Leste. A personal project, not an
+official system of the ministry.
 
 This folder contains the application source code. The high-level architecture is described one level up in `../README.md`. The requirement documents are kept by the project team outside this repository.
 

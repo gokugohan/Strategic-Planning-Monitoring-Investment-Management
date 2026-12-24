@@ -52,7 +52,7 @@ class ProjectProposal(SoftDeleteModel):
     )
     feasibility_notes = models.TextField(blank=True)
 
-    # Geo-tag of the project site (Spec §8.11). Fallback to lat/lng since PostGIS is not available on Railway.
+    # Geo-tag of the project site (Spec §8.11). Fallback to lat/lng where PostGIS is not available.
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 

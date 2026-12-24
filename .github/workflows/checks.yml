@@ -38,7 +38,7 @@ jobs:
           --health-cmd "pg_isready -U test" --health-interval 5s --health-retries 20
     env:
       RUN: >-
-        docker run --rm --network host --entrypoint ""
+        docker run --rm --network host --entrypoint=
         -e DJANGO_SECRET_KEY=only-for-tests
         -e DB_ENGINE=django.contrib.gis.db.backends.postgis
         -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_USER=test

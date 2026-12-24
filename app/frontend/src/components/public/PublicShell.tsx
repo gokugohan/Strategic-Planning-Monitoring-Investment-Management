@@ -11,6 +11,7 @@ import { useSettings } from "@/lib/settings";
 
 import { Clock } from "./Clock";
 import styles from "./public.module.css";
+import { UnofficialNotice } from "./UnofficialNotice";
 
 const INSTITUTION = "Ministério do Planeamento e Investimento Estratégico";
 const SYSTEM = "Strategic Planning and Investment Management Information System";
@@ -46,6 +47,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
     <div className="d-flex flex-column min-vh-100">
       <a href="#content" className="skip-link">{t("skip")}</a>
       <header className={styles.header}>
+        <UnofficialNotice />
         <div className={styles.strip}>
           <div className="container-xl d-flex align-items-center gap-2 py-1">
             <div className="flex-grow-1 d-md-flex justify-content-between column-gap-3">

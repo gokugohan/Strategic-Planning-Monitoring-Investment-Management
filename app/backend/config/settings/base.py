@@ -99,7 +99,7 @@ ASGI_APPLICATION = "config.asgi.application"
 # Database  (Supports both standard PostgreSQL and PostGIS.
 # Set DB_ENGINE=django.contrib.gis.db.backends.postgis in environments where
 # PostGIS is installed (e.g. local Docker with postgis/postgis image).
-# Railway's managed Postgres does NOT have PostGIS, so we default to standard.)
+# Hosted databases may not have PostGIS, so the default is the standard engine.)
 # ---------------------------------------------------------------------------
 _db_engine = env("DB_ENGINE", default="django.db.backends.postgresql")
 
@@ -297,7 +297,7 @@ MFA_REQUIRED_ROLES = env.list(
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",
     "DESCRIPTION": "Strategic Planning, Monitoring & Investment Management Information System",
-    "VERSION": "1.9.1",
+    "VERSION": "1.9.2",
     "SERVE_INCLUDE_SCHEMA": False,
     # The description of the API is for people with an account.
     "SERVE_PERMISSIONS": ["apps.rbac.access.HasInternalAccess"],

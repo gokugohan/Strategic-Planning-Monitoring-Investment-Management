@@ -191,36 +191,3 @@ Change a secret when someone who knew it leaves, or when it may have leaked.
 | Monthly | System updates; disk space; list of administrators |
 | Every three months | Recovery drill; review of users and roles; inactive accounts |
 | Yearly | Independent security test; review of this guide; renewal of certificates that are not automatic |
-
-## 11. SPIMIS on Railway
-
-Railway (railway.com) is a hosting company; the servers are in Singapore. This
-installation is for showing and trying the system. Before real government data goes
-there, the ministry must agree that a foreign company may hold it.
-
-| Service | Made from | Notes |
-|---|---|---|
-| `web` | `infra/railway/caddy` | The only public address |
-| `frontend` | `frontend` | Internal; port 3000 |
-| `backend` | `backend` | Internal; port 8000; holds the settings the next two refer to |
-| `worker` | `backend` | Volume `/backups`; start command below |
-| `beat` | `backend` | Start command below |
-| `db` | `infra/railway/db` | PostgreSQL with PostGIS; volume `/var/lib/postgresql` |
-| `redis` | image `redis:7-alpine` | Volume `/data` |
-| `documents` | Railway bucket | Private file storage; `S3_REGION=auto`, `S3_ADDRESSING_STYLE=virtual` |
-
-- **Start commands.** `worker` (with `RAILWAY_RUN_UID=0`; it takes over the volume, then
-  gives up administrator rights):
-  `/bin/sh -c "chown -R 10001:10001 /backups && export HOME=/tmp && exec setpriv --reuid=10001 --regid=10001 --clear-groups /docker-entrypoint.sh celery -A config worker -l info --concurrency 2"`.
-  `beat`: `/docker-entrypoint.sh celery -A config beat -l info --pidfile= --schedule /tmp/celerybeat-schedule`.
-- **Updating.** Export the released version, so that no local files go along, and upload
-  each folder: `git archive v1.9.1 app | tar x -C /tmp/spimis`, then
-  `railway up /tmp/spimis/app/backend --path-as-root --service backend`, and the same for
-  `worker`, `beat`, `frontend` and `web`. Make a backup first.
-- **A new address.** Change `DJANGO_ALLOWED_HOSTS` and `CORS_ALLOWED_ORIGINS` of
-  `backend`, and `NEXT_PUBLIC_API_URL` of `frontend`, which must then be built again.
-- **Search engines** are told not to list the site. To allow it, set `ROBOTS=all` on `web`.
-
-Not yet as section 2 asks: there is no virus check (`clamav`), no mail server
-(`EMAIL_BACKEND` is the `dummy` one, so no e-mail is sent), and the backups are in the same
-Railway account as the database.

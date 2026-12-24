@@ -1,5 +1,12 @@
 /* The public site: the navy of the sign-in page, white, and neutral greys. */
 
+/* Yellow in dark mode too: it must not be overlooked. */
+.notice {
+  background: #fff3cd;
+  color: #4d3800;
+  font-size: 0.875rem;
+}
+
 .strip {
   background: #0b2545;
   color: #d5deea;

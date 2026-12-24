@@ -553,7 +553,7 @@ export default function IndicatorDetailPage() {
                         ticks={years.map((y) => y + 0.5)}
                         tickFormatter={(x: number) => String(Math.floor(x))}
                         tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={{ stroke: "var(--bs-border-color)" }} />
-                      <YAxis tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={false} width={48} domain={["auto", "auto"]} />
+                      <YAxis tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => v.toLocaleString("en-US")} domain={["auto", "auto"]} />
                       <Tooltip
                         labelFormatter={(_, payload) => payload?.[0]?.payload?.period ?? ""}
                         formatter={(v) => [`${num(String(v))} ${indicator.unit}`, t("Actual")]}

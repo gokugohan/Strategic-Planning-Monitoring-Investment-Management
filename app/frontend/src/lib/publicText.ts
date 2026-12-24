@@ -7,6 +7,8 @@
 import { useI18n, type Locale } from "@/lib/i18n";
 
 const en = {
+  noticeTitle: "This is not an official portal of the ministry.",
+  noticeText: "It is a personal project, built to understand SPIMIS.",
   projects: "Investment projects",
   projectsText: "Public investment projects that the Government has approved and published.",
   searchProjects: "Search projects",
@@ -100,6 +102,8 @@ const en = {
 type Key = keyof typeof en;
 
 const pt: Record<Key, string> = {
+  noticeTitle: "Este não é um portal oficial do ministério.",
+  noticeText: "É um projeto pessoal, criado para compreender o SPIMIS.",
   projects: "Projetos de investimento",
   projectsText: "Projetos de investimento público que o Governo aprovou e publicou.",
   searchProjects: "Pesquisar projetos",
@@ -191,6 +195,8 @@ const pt: Record<Key, string> = {
 };
 
 const tet: Record<Key, string> = {
+  noticeTitle: "Ida-ne'e la'ós portál ofisiál ministériu nian.",
+  noticeText: "Ida-ne'e projetu pesoál, harii atu komprende SPIMIS.",
   projects: "Projetu investimentu",
   projectsText: "Projetu investimentu públiku ne'ebé Governu aprova no publika ona.",
   searchProjects: "Buka projetu",

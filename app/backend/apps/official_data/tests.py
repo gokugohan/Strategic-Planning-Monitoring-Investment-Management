@@ -5,6 +5,7 @@ import json
 from unittest.mock import patch
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 
 from apps.budget.models import BudgetAllocation, BudgetCeiling, Expenditure
@@ -259,3 +260,16 @@ def test_indicators_go_to_the_public_page_and_back(planner_user, admin, admin_us
     assert post(api_client, "publish", public=False)["public"] == 0
     post(api_client, "publish", public=True)
     assert post(api_client, "purge")["result"]["kept"] == {"indicators": 1}
+
+
+def test_a_new_installation_can_load_the_official_data(db, api_client, monkeypatch):
+    """Nothing but what the first start on a server creates."""
+    monkeypatch.setattr(
+        "apps.common.management.commands.seed_initial.demo_seeding_allowed", lambda: False
+    )
+    monkeypatch.setenv("DJANGO_SUPERUSER_EMAIL", "first@example.org")
+    monkeypatch.setenv("DJANGO_SUPERUSER_PASSWORD", "Only-for-this-test-1")
+    call_command("seed_initial")
+    api_client.force_authenticate(get_user_model().objects.get(email="first@example.org"))
+    added = post(api_client, "load")["result"]["added"]
+    assert added["projects"] == len(services.dataset()["projects"]), added

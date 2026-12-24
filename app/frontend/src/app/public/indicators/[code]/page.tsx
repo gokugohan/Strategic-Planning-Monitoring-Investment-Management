@@ -122,7 +122,7 @@ export default function PublicIndicatorPage() {
                     <LineChart data={points} margin={{ top: 16, right: 16, left: 0, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke="var(--bs-border-color-translucent)" />
                       <XAxis type="number" dataKey="x" domain={[years[0], years[years.length - 1] + 1]} ticks={years.map((y) => y + 0.5)} tickFormatter={(x: number) => String(Math.floor(x))} tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={{ stroke: "var(--bs-border-color)" }} />
-                      <YAxis tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={false} width={48} domain={["auto", "auto"]} />
+                      <YAxis tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => v.toLocaleString("en-US")} domain={["auto", "auto"]} />
                       <Tooltip
                         labelFormatter={(_, payload) => payload?.[0]?.payload?.period ?? ""}
                         formatter={(v) => [`${fmt(Number(v), locale)} ${unit}`, t("value")]}

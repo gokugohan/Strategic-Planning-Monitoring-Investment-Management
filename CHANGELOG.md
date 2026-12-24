@@ -3,10 +3,17 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.9.2 — 25 December 2026
+
+- A notice at the top of the public pages and the sign-in page, and at the foot of the
+  staff pages: this is not an official portal of the ministry but a personal project.
+- Corrected: a new installation had no approval workflow, so that no proposal could be
+  submitted and the official data could not be loaded.
+- Corrected: large numbers beside the charts of indicators lost their first digit.
+- The README describes what the system does today, with a picture.
+
 ## 1.9.1 — 25 December 2026
 
-- SPIMIS can run on Railway: images for the web entrance and the database in
-  `app/infra/railway`, described in the operations guide, section 11.
 - Documents can be kept in a hosted S3 store (`S3_REGION`, `S3_ADDRESSING_STYLE`).
 
 ## 1.9.0 — 25 December 2026
