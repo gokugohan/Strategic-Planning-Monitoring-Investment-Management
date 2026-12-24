@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { Confirm, Modal } from "@/components/Modal";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { formatDate, useI18n } from "@/lib/i18n";
-import { errorText, num } from "@/lib/programmes";
+import { errorText, usd } from "@/lib/programmes";
 
 export interface Commitment {
   id: number;
@@ -22,16 +23,19 @@ const STAGES = { commitment: "Reserved", obligation: "Under contract" } as const
 
 export function useCommitments(allocation: number | null) {
   const [commitments, setCommitments] = useState<Commitment[]>([]);
+  const [failed, setFailed] = useState(false);
   const reload = useCallback(async () => {
     if (allocation === null) return setCommitments([]);
     const d = await apiFetch<Paginated<Commitment>>(`/api/commitments/?allocation=${allocation}&page_size=500`);
     setCommitments(d.results);
+    setFailed(false);
   }, [allocation]);
   useEffect(() => {
     setCommitments([]);
-    reload().catch(() => setCommitments([]));
+    setFailed(false);
+    reload().catch(() => setFailed(true));
   }, [reload]);
-  return { commitments, reload };
+  return { commitments, failed, reload };
 }
 
 const EMPTY = { id: 0, stage: "commitment", date: "", amount: "", description: "", reference: "" };
@@ -40,6 +44,7 @@ const EMPTY = { id: 0, stage: "commitment", date: "", amount: "", description: "
 export function Commitments({
   allocation,
   commitments,
+  failed,
   canCreate,
   canEdit,
   canDelete,
@@ -47,6 +52,7 @@ export function Commitments({
 }: {
   allocation: number;
   commitments: Commitment[];
+  failed: boolean;
   canCreate: boolean;
   canEdit: boolean;
   canDelete: boolean;
@@ -105,7 +111,9 @@ export function Commitments({
           </button>
         )}
       </div>
-      {commitments.length === 0 ? (
+      {failed ? (
+        <LoadFailed className="mb-0" onRetry={() => onChanged().catch(() => {})} />
+      ) : commitments.length === 0 ? (
         <p className="small text-secondary mb-0">
           {t("Nothing committed. Record a commitment when money is reserved or a contract is signed.")}
         </p>
@@ -131,9 +139,9 @@ export function Commitments({
                 </td>
                 <td className="text-secondary">{t(STAGES[c.stage])}</td>
                 <td className="text-secondary text-nowrap">{formatDate(c.date)}</td>
-                <td className="text-end">{num(c.amount)}</td>
-                <td className="text-end">{num(c.paid)}</td>
-                <td className="text-end">{num(c.open)}</td>
+                <td className="text-end">{usd(c.amount)}</td>
+                <td className="text-end">{usd(c.paid)}</td>
+                <td className="text-end">{usd(c.open)}</td>
                 {(canEdit || canDelete) && (
                   <td className="text-end text-nowrap">
                     {canEdit && (

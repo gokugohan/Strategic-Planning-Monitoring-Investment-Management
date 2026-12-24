@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { ProgressBar } from "@/components/projects/ProjectBits";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useCan } from "@/lib/permissions";
@@ -68,6 +69,7 @@ export default function ReportingPeriodsPage() {
 
   const period = periods.find((p) => p.id === selected) ?? null;
 
+  const [failed, setFailed] = useState(false);
   const loadPeriods = useCallback(async () => {
     const d = await apiFetch<Paginated<Period>>("/api/reporting-periods/?page_size=1000");
     setPeriods(d.results);
@@ -82,7 +84,7 @@ export default function ReportingPeriodsPage() {
   useEffect(() => {
     loadPeriods()
       .then((list) => setSelected(list[0]?.id ?? null))
-      .catch((e) => setError(errorText(e, t("Something went wrong. Please try again."))))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, [loadPeriods]);
 
@@ -92,7 +94,7 @@ export default function ReportingPeriodsPage() {
     setRows(null);
     loadRows(selected)
       .then((r) => current && setRows(r))
-      .catch((e) => current && setError(errorText(e, t("Something went wrong. Please try again."))));
+      .catch(() => current && setFailed(true));
     return () => {
       current = false;
     };
@@ -246,6 +248,8 @@ export default function ReportingPeriodsPage() {
 
       {loading ? (
         <div className="text-secondary">{t("Loading…")}</div>
+      ) : failed ? (
+        <LoadFailed />
       ) : !period ? (
         <div className="card card-body text-secondary small">
           {t("No reporting period has been opened yet.")}

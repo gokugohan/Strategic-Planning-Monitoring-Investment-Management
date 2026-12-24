@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -200,7 +201,8 @@ export default function ComparePage() {
         </div>
       </div>
 
-      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {error && !data && <LoadFailed text={error} />}
+      {error && data && <div className="alert alert-danger" role="alert">{error}</div>}
       {!data && !error && <p className="text-secondary">{t("c.loading")}</p>}
       {data && (
         <>

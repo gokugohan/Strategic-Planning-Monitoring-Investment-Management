@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { AUDIT_ACTIONS, AuditTable, type AuditEntry } from "@/components/AuditTable";
 import { Pager } from "@/components/Pager";
 import { apiFetch, downloadFile, type Paginated } from "@/lib/api";
@@ -66,7 +67,7 @@ export default function AuditPage() {
         </button>
       </div>
 
-      <form className="card mb-3" onSubmit={apply}>
+      <form className="card mb-3" onSubmit={apply} data-filter>
         <div className="card-body row g-2 align-items-end">
           <div className="col-12 col-lg-4">
             <label className="form-label" htmlFor="audit-search">{t("Person, record, IP address or reason")}</label>
@@ -133,7 +134,8 @@ export default function AuditPage() {
         </div>
       </form>
 
-      {error && <div className="alert alert-danger" role="alert">{t(error)}</div>}
+      {error === "c.loadFailed" && <LoadFailed />}
+      {error && error !== "c.loadFailed" && <div className="alert alert-danger" role="alert">{t(error)}</div>}
       <div className="card">
         {!data && !error && <div className="card-body text-secondary">{t("c.loading")}</div>}
         {data?.count === 0 && <div className="card-body text-secondary">{t("c.nothingFound")}</div>}

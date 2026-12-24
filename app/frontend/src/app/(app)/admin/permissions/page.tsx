@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { ApiError, apiFetch } from "@/lib/api";
 import type { Resource } from "@/lib/permissions";
+import { useAsk } from "@/lib/ask";
 import { useI18n } from "@/lib/i18n";
 
 type Scope = "ministry" | "national";
@@ -60,6 +62,7 @@ function firstMessage(data: unknown): string {
 
 export default function PermissionsPage() {
   const { t } = useI18n();
+  const { leave } = useAsk();
   const [roles, setRoles] = useState<Role[]>([]);
   const [ownOnly, setOwnOnly] = useState<string[]>([]);
   const [selected, setSelected] = useState("");
@@ -88,13 +91,6 @@ export default function PermissionsPage() {
   );
   const dirty = changed.length > 0;
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
   function clear() {
     setDraft({});
     setReason("");
@@ -104,9 +100,10 @@ export default function PermissionsPage() {
 
   function choose(code: string) {
     if (code === selected) return;
-    if (dirty && !window.confirm(t("Discard the changes you have not saved?"))) return;
-    clear();
-    setSelected(code);
+    leave(() => {
+      clear();
+      setSelected(code);
+    });
   }
 
   function edit(key: Resource, patch: Partial<Rule>) {
@@ -160,7 +157,8 @@ export default function PermissionsPage() {
         <Link href="/admin/users">{t("Give roles to people")}</Link> · <Link href="/admin/workflows">{t("See who approves what")}</Link>
       </p>
 
-      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {error && !role && <LoadFailed text={error} />}
+      {error && role && <div className="alert alert-danger" role="alert">{error}</div>}
       {notice && <div className="alert alert-success" role="status">{notice}</div>}
       {loading && <p className="text-body-secondary">{t("Loading…")}</p>}
 
@@ -181,7 +179,7 @@ export default function PermissionsPage() {
                     {r.locked && <i className="bi bi-lock-fill ms-2 small" role="img" aria-label={t("Fixed")} />}
                   </span>
                   <span className="small text-nowrap">
-                    {t("{n} users", { n: r.user_count })}
+                    {t(r.user_count === 1 ? "{n} user" : "{n} users", { n: r.user_count })}
                   </span>
                 </button>
               ))}
@@ -189,7 +187,7 @@ export default function PermissionsPage() {
           </div>
 
           <div className="col-lg-8 col-xl-9">
-            <form className="card" onSubmit={save}>
+            <form className="card" onSubmit={save} data-filter data-unsaved={dirty ? "true" : undefined}>
               <div className="card-body">
                 <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
                   <div>
@@ -328,7 +326,7 @@ export default function PermissionsPage() {
                     </button>
                   </div>
                   <p className="small text-body-secondary mt-2 mb-0">
-                    {t("Applies at once to {n} users. Screens already open show it after a reload.", { n: role.user_count })}
+                    {t(role.user_count === 1 ? "Applies at once to {n} user. Screens already open show it after a reload." : "Applies at once to {n} users. Screens already open show it after a reload.", { n: role.user_count })}
                   </p>
                 </div>
               )}

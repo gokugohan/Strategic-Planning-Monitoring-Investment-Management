@@ -68,7 +68,14 @@ class BudgetAllocationViewSet(ScopedModelViewSet):
     serializer_class = BudgetAllocationSerializer
     filterset_fields = ["ministry", "fiscal_year", "funding_source", "program", "proposal"]
     search_fields = ["title"]
-    ordering_fields = ["fiscal_year", "amount", "created_at"]
+    ordering_fields = [
+        "title",
+        "ministry__name",
+        "fiscal_year",
+        "funding_source__name",
+        "amount",
+        "created_at",
+    ]
 
     def perform_create(self, serializer):
         self.scoped_save(serializer, created_by=self.request.user)

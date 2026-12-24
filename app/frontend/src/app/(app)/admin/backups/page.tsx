@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
@@ -143,7 +144,8 @@ export default function BackupsPage() {
         </button>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
+      {error && !data && <LoadFailed text={error} onRetry={load} />}
+      {error && data && <div className="alert alert-danger" role="alert">{error}</div>}
       {notice && <div className="alert alert-info">{notice}</div>}
 
       {data && health && (
@@ -211,7 +213,7 @@ export default function BackupsPage() {
             </label>
           </div>
         </div>
-        <div className="table-responsive">
+        <div className="table-responsive" tabIndex={0} role="region" aria-label={t("Backups")}>
           <table className="table align-middle mb-0">
             <thead>
               <tr>
@@ -224,7 +226,7 @@ export default function BackupsPage() {
               </tr>
             </thead>
             <tbody>
-              {!data ? (
+              {!data && error ? null : !data ? (
                 <tr>
                   <td colSpan={6} className="text-center py-4">
                     <div className="spinner-border spinner-border-sm" role="status" aria-label={t("Loading")} />

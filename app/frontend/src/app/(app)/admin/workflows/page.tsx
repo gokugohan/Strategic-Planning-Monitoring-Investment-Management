@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { WorkflowCard, type Workflow } from "@/components/WorkflowCard";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -28,7 +29,7 @@ export default function AdminWorkflowsPage() {
       <p className="text-secondary">
         {t("The steps a record goes through and who may take each step.")}
       </p>
-      {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
+      {failed && <LoadFailed />}
       {!workflows && !failed && <p className="text-secondary">{t("c.loading")}</p>}
       {workflows?.map((wf) => (
         // A new version starts again from what is stored.

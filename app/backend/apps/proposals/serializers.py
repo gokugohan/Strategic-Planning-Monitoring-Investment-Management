@@ -72,6 +72,17 @@ class ProjectProposalSerializer(serializers.ModelSerializer):
             "priority_score": {"max_value": 100},
         }
 
+    def validate(self, attrs):
+        place = [
+            attrs.get(field, getattr(self.instance, field, None))
+            for field in ("latitude", "longitude")
+        ]
+        if (place[0] is None) != (place[1] is None):
+            raise serializers.ValidationError(
+                {"latitude": ["Give both the latitude and the longitude."]}
+            )
+        return attrs
+
     def to_representation(self, obj):
         data = super().to_representation(obj)
         request = self.context.get("request")

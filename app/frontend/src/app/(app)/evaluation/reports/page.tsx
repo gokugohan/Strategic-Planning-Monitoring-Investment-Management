@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { FilterBar, type Option } from "@/components/reports/FilterBar";
 import { OpenDataPanel } from "@/components/reports/OpenDataPanel";
 import { apiFetch, downloadFile } from "@/lib/api";
@@ -64,12 +65,13 @@ export default function ReportsPage() {
   const [filters, setFilters] = useState<Filters>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState("");
 
   useEffect(() => {
     apiFetch<ReportDef[]>("/api/reports/")
       .then((all) => setReports(all.filter((r) => r.key !== "donor-report"))) // that one needs choices: the builder
-      .catch(() => setError(t("Failed to load reports.")))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
     apiFetch<Listed<Option>>("/api/sectors/?page_size=200").then((d) => setSectors(rows(d))).catch(() => {});
     apiFetch<Listed<Option>>("/api/ministries/?page_size=200").then((d) => setMinistries(rows(d))).catch(() => {});
@@ -115,6 +117,7 @@ export default function ReportsPage() {
 
       <FilterBar filters={filters} onChange={setFilters} sectors={sectors} ministries={ministries} national={national} />
 
+      {failed && <LoadFailed text={t("Failed to load reports.")} />}
       {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
 
       <h2 className="h5 mb-3">{t("Quarterly performance report")}</h2>
@@ -181,7 +184,7 @@ export default function ReportsPage() {
       <h2 className="h5 mb-3">{t("Datasets")}</h2>
       {loading ? (
         <p className="text-secondary small">{t("common.loading")}</p>
-      ) : reports.length === 0 ? (
+      ) : failed ? null : reports.length === 0 ? (
         <p className="text-secondary small">{t("reports.empty")}</p>
       ) : (
         <div className="row g-3 mb-4">

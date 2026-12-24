@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { Confirm, Modal } from "@/components/Modal";
+import { SortTh, useSorted } from "@/components/SortTh";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
@@ -146,6 +148,16 @@ export function ResourceManager({ title, subtitle, endpoint, query = "", columns
   const shown = (rows ?? []).filter((row) =>
     columns.some((c) => String(row[c.key] ?? "").toLowerCase().includes(wanted)),
   );
+  const { sorted, sort, setSort } = useSorted(
+    shown,
+    Object.fromEntries(
+      columns.map((c) => [
+        c.key,
+        (row: Row) =>
+          c.amount ? Number(row[c.key] ?? 0) : (c.words?.[String(row[c.key])] ?? (row[c.key] as string | number | boolean)),
+      ]),
+    ),
+  );
 
   return (
     <div className="card">
@@ -173,10 +185,7 @@ export function ResourceManager({ title, subtitle, endpoint, query = "", columns
       </div>
 
       {failed && (
-        <div className="alert alert-danger mx-3" role="alert">
-          {t("c.loadFailed")}{" "}
-          <button type="button" className="btn btn-link p-0 align-baseline" onClick={load}>{t("c.tryAgain")}</button>
-        </div>
+        <LoadFailed className="mx-3" onRetry={load} />
       )}
       {!rows && !failed && <p className="px-3 text-secondary">{t("c.loading")}</p>}
       {rows && shown.length === 0 && (
@@ -187,12 +196,16 @@ export function ResourceManager({ title, subtitle, endpoint, query = "", columns
           <table className="table align-middle mb-0">
             <thead>
               <tr>
-                {columns.map((c) => <th key={c.key} className={c.amount ? "text-end" : undefined}>{c.label}</th>)}
+                {columns.map((c) => (
+                  <SortTh key={c.key} by={c.key} sort={sort} onSort={setSort} className={c.amount ? "text-end" : undefined}>
+                    {c.label}
+                  </SortTh>
+                ))}
                 {!readOnly && <th className="text-end">{t("c.actions")}</th>}
               </tr>
             </thead>
             <tbody>
-              {shown.map((row) => (
+              {sorted.map((row) => (
                 <tr key={row.id}>
                   {columns.map((c) => <td key={c.key} className={c.amount ? "text-end" : undefined}>{cell(row, c)}</td>)}
                   {!readOnly && <td className="text-end text-nowrap">

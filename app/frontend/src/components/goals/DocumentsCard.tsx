@@ -15,9 +15,10 @@ export interface Doc {
   created_at: string;
 }
 
-/** Supporting documentation of a goal (plans, reports, evidence). */
-export function DocumentsCard({ goalId, ministry, docs, canUpload, onChanged }: {
-  goalId: number;
+/** Supporting documentation of a goal or proposal (plans, reports, evidence). */
+export function DocumentsCard({ entityType, entityId, ministry, docs, canUpload, onChanged }: {
+  entityType: "planning.strategicgoal" | "proposals.projectproposal";
+  entityId: number;
   ministry: number;
   docs: Doc[];
   canUpload: boolean;
@@ -39,15 +40,15 @@ export function DocumentsCard({ goalId, ministry, docs, canUpload, onChanged }: 
     fd.append("title", title || file.name);
     fd.append("category", category);
     fd.append("ministry", String(ministry));
-    fd.append("entity_type", "planning.strategicgoal");
-    fd.append("entity_id", String(goalId));
+    fd.append("entity_type", entityType);
+    fd.append("entity_id", String(entityId));
     fd.append("file", file);
     try {
       await apiUpload("/api/documents/", fd);
       setFile(null);
       setTitle("");
       (e.target as HTMLFormElement).reset();
-      await onChanged(t("Document attached to the goal."));
+      await onChanged(t("Document attached."));
     } catch (err) {
       setError(errorText(err, t("Could not upload the file.")));
     } finally {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { Confirm } from "@/components/Modal";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -103,7 +104,7 @@ export default function SystemHealthPage() {
         </button>
       </div>
 
-      {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
+      {failed && <LoadFailed />}
       {health && (
         <>
           <div className={`alert ${health.ok ? "alert-success" : "alert-warning"}`} role="status">

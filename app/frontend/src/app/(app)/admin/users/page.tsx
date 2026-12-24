@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Confirm, Modal } from "@/components/Modal";
+import { LoadFailed } from "@/components/LoadFailed";
 import { Pager } from "@/components/Pager";
+import { SortTh, type Sort } from "@/components/SortTh";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -57,6 +59,7 @@ export default function AdminUsersPage() {
   const [sources, setSources] = useState<Named[]>([]);
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState({ search: "", ministry: "", is_active: "" });
+  const [sort, setSort] = useState<Sort>("");
   const [failed, setFailed] = useState(false);
   const [form, setForm] = useState<typeof EMPTY | null>(null);
   const [resetting, setResetting] = useState<PortalUser | null>(null);
@@ -69,20 +72,20 @@ export default function AdminUsersPage() {
     try {
       setData(
         await apiFetch<Paginated<PortalUser>>(
-          `/api/portal/users/?ordering=email&page=${page}&page_size=${PAGE_SIZE}&${query}`,
+          `/api/portal/users/?ordering=${sort || "email"}&page=${page}&page_size=${PAGE_SIZE}&${query}`,
         ),
       );
     } catch {
       setFailed(true);
     }
-  }, [page, query]);
+  }, [page, query, sort]);
 
   useEffect(() => {
     const wait = setTimeout(load, 250); // one request after typing, not one per letter
     return () => clearTimeout(wait);
   }, [load]);
 
-  useEffect(() => {
+  const loadChoices = useCallback(() => {
     Promise.all([
       apiFetch<Paginated<Role>>("/api/portal/roles/?page_size=100").then((d) => setRoles(d.results)),
       apiFetch<Paginated<Named>>("/api/portal/ministries/?page_size=200").then((d) => setMinistries(d.results)),
@@ -90,7 +93,14 @@ export default function AdminUsersPage() {
       apiFetch<Paginated<Named>>("/api/portal/funding-sources/?page_size=200").then((d) => setSources(d.results)),
     ]).catch(() => setFailed(true));
   }, []);
+  useEffect(() => {
+    loadChoices();
+  }, [loadChoices]);
 
+  const sortBy = (next: Sort) => {
+    setSort(next);
+    setPage(1);
+  };
   const filter = (change: Partial<typeof filters>) => {
     setFilters({ ...filters, ...change });
     setPage(1);
@@ -204,7 +214,7 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
+      {failed && <LoadFailed onRetry={() => { load(); loadChoices(); }} />}
       <div className="card">
         {!data && !failed && <div className="card-body text-secondary">{t("c.loading")}</div>}
         {data?.count === 0 && <div className="card-body text-secondary">{t("c.nothingFound")}</div>}
@@ -214,10 +224,10 @@ export default function AdminUsersPage() {
               <table className="table align-middle mb-0">
                 <thead>
                   <tr>
-                    <th>{t("c.name")}</th>
-                    <th>{t("c.ministry")}</th>
+                    <SortTh by="full_name" sort={sort} onSort={sortBy}>{t("c.name")}</SortTh>
+                    <SortTh by="ministry__name" sort={sort} onSort={sortBy}>{t("c.ministry")}</SortTh>
                     <th>{t("c.roles")}</th>
-                    <th>{t("c.status")}</th>
+                    <SortTh by="is_active" sort={sort} onSort={sortBy}>{t("c.status")}</SortTh>
                     <th>{t("Two-step sign-in")}</th>
                     <th className="text-end">{t("c.actions")}</th>
                   </tr>

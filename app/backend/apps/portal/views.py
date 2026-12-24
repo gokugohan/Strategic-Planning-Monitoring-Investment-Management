@@ -54,7 +54,7 @@ class UserAdminViewSet(AdminViewSet):
     serializer_class = AdminUserSerializer
     filterset_fields = ["is_active", "ministry"]
     search_fields = ["email", "full_name"]
-    ordering_fields = ["email", "created_at"]
+    ordering_fields = ["email", "full_name", "ministry__name", "is_active", "created_at"]
 
     def perform_update(self, serializer):
         user = serializer.save()

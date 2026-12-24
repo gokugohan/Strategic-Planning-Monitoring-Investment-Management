@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { Pager } from "@/components/Pager";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -46,9 +47,11 @@ export default function DataReviewPage() {
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async (wanted: number) => {
+    setListError("");
     try {
       const data = await apiFetch<Paginated<Waiting>>(
         `/api/indicator-values/to-review/?page=${wanted}&page_size=${PAGE_SIZE}`,
@@ -58,8 +61,8 @@ export default function DataReviewPage() {
       setPage(wanted);
       setChosen(new Set());
     } catch (err) {
-      setRows([]);
-      setError(errorText(err, t("The list could not be loaded.")));
+      setRows(null);
+      setListError(errorText(err, t("The list could not be loaded.")));
     }
   }, [t]);
 
@@ -120,7 +123,9 @@ export default function DataReviewPage() {
       {notice && <div className="alert alert-success py-2" role="status">{notice}</div>}
 
       <div className="card">
-        {rows === null ? (
+        {listError ? (
+          <div className="card-body"><LoadFailed className="mb-0" text={listError} onRetry={() => load(1)} /></div>
+        ) : rows === null ? (
           <div className="card-body text-secondary small">{t("Loading…")}</div>
         ) : rows.length === 0 ? (
           <div className="card-body text-secondary small">{t("Nothing is waiting for your review.")}</div>

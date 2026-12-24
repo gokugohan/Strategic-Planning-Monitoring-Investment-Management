@@ -19,7 +19,7 @@ class IndicatorViewSet(HistoryMixin, ScopedModelViewSet):
     serializer_class = IndicatorSerializer
     filterset_fields = ["status", "frequency", "direction", "ministry", "goal", "program"]
     search_fields = ["code", "name", "description"]
-    ordering_fields = ["code", "name", "created_at"]
+    ordering_fields = ["code", "name", "unit", "ministry__name", "created_at"]
 
     def perform_create(self, serializer):
         self.scoped_save(serializer, created_by=self.request.user)

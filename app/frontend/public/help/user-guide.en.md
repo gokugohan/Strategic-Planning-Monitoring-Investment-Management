@@ -28,10 +28,17 @@ development partner sees what it funds. If your account is limited to a municipa
 a line at the top of the page says so. The dashboard
 lists under **Needs action** what is waiting for you.
 
+- **Question mark at the top:** opens this guide.
+- **Sorting:** press the heading of a column to sort by it, and again to turn the order.
+- **Unsaved text:** the system asks before you leave a form that is not saved.
+- **"Try again":** appears when something could not be loaded. It does not mean that there is
+  no data.
+
 ## Project proposals
 
 1. **Project proposals → New proposal.** Fill in the form; the proposal is a draft.
-2. Add the location on the map and the documents.
+2. Choose the location in the form: click the place on the map or type the coordinates. The
+   project then appears on the project map. Add the documents.
 3. **Submit** it. From now on it is locked.
 4. It goes through three checks, in this order: **technical review** (reviewer or national
    planner), **financial review** (financial officer) and **final approval** (approver only).
@@ -42,7 +49,8 @@ lists under **Needs action** what is waiting for you.
 5. If a revision is requested, read the comment, correct the proposal and submit it
    again.
 
-You cannot review or approve your own proposal.
+Press the title of a proposal to read all of it: description, location, documents, scores and
+history. You cannot review or approve your own proposal.
 
 **Scores.** Reviewers and approvers can score a proposal in the **Reviewer hub** while it is in
 review: a score from 0 to 5 for each criterion, a recommendation and an explanation, or a
@@ -64,7 +72,8 @@ rest is available again.
 ## Projects
 
 Approved proposals appear under **Projects**. Enter dates and milestones, then report
-progress with a percentage, a summary and any problems.
+progress with a percentage, a summary and any problems. If the project has no location yet, add
+it once under **Location**; it cannot be changed afterwards.
 
 **Public page.** On an approved project, write a short text for the public under **Public
 page**. A national planner who wrote neither the text nor the proposal then publishes it.

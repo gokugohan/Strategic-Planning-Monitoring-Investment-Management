@@ -234,7 +234,7 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": (
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
-        "rest_framework.filters.OrderingFilter",
+        "apps.common.ordering.StableOrderingFilter",
     ),
     "DEFAULT_PAGINATION_CLASS": "apps.common.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": 10,
@@ -293,7 +293,7 @@ MFA_REQUIRED_ROLES = env.list(
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",
     "DESCRIPTION": "Strategic Planning, Monitoring & Investment Management Information System",
-    "VERSION": "1.0.0",
+    "VERSION": "1.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     # The description of the API is for people with an account.
     "SERVE_PERMISSIONS": ["apps.rbac.access.HasInternalAccess"],

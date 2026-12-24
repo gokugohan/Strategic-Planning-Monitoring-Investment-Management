@@ -2,6 +2,7 @@ import type { Texts } from "./types";
 
 /** Menu bar, welcome box, footer, error pages, first password, maintenance. */
 export const SHELL_TEXT: Texts = {
+  "shell.help": ["Help", "Ajuda", "Ajuda"],
   "shell.skip": ["Skip to the content", "Saltar para o conteúdo", "Ba kedas konteúdu"],
   "shell.menu": ["Menu", "Menu", "Menu"],
   "shell.toggleMenu": ["Show or hide the menu", "Mostrar ou ocultar o menu", "Hatudu ka subar menu"],

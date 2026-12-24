@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { Confirm } from "@/components/Modal";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -84,7 +85,7 @@ export default function RecycleBinPage() {
         </select>
       </div>
 
-      {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
+      {failed && <LoadFailed onRetry={load} />}
       <div className="card">
         {!items && !failed && <div className="card-body text-secondary">{t("c.loading")}</div>}
         {items?.length === 0 && <div className="card-body text-secondary">{t("The recycle bin is empty.")}</div>}

@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { IndicatorTable } from "@/components/programmes/IndicatorTable";
 import { StatusBadge } from "@/components/programmes/StatusBadge";
 import ExportButtons from "@/components/export/ExportButtons";
@@ -31,6 +32,7 @@ export default function SectorsPage() {
 
   useEffect(() => {
     let current = true;
+    setError("");
     apiFetch<SectorDashboard>(withYear("/api/dashboard/sectors/", year))
       .then((d) => current && setData(d))
       .catch((err) => current && setError(errorText(err, t("Could not load the sectors."))));
@@ -41,7 +43,7 @@ export default function SectorsPage() {
 
   if (!data)
     return error ? (
-      <div className="alert alert-danger">{error}</div>
+      <LoadFailed text={error} />
     ) : (
       <div className="text-secondary">{t("common.loading")}</div>
     );

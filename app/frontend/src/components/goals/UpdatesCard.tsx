@@ -6,6 +6,7 @@ import { PlanStatusChip } from "@/components/goals/PlanStatusChip";
 import { apiFetch } from "@/lib/api";
 import { day, todayIso, UPDATE_STATUSES, type ProgressUpdate } from "@/lib/goals";
 import { errorText } from "@/lib/programmes";
+import { useAsk } from "@/lib/ask";
 import { useI18n } from "@/lib/i18n";
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 /** Dated statements of where the goal stands; the newest sets the goal's status. */
 export function UpdatesCard({ goalId, updates, canCreate, canDelete, onChanged }: Props) {
   const { t } = useI18n();
+  const { ask } = useAsk();
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ report_date: todayIso(), status: "on_track", summary: "", challenges: "", next_steps: "" });
   const [error, setError] = useState("");
@@ -41,7 +43,7 @@ export function UpdatesCard({ goalId, updates, canCreate, canDelete, onChanged }
   }
 
   async function remove(u: ProgressUpdate) {
-    if (!window.confirm(t("Delete the progress update of {a}?", { a: day(u.report_date) }))) return;
+    if (!(await ask({ title: t("Delete the progress update of {a}?", { a: day(u.report_date) }), action: t("c.delete"), danger: true }))) return;
     try {
       await apiFetch(`/api/goal-updates/${u.id}/`, { method: "DELETE" });
       await onChanged(t("Progress update deleted."));

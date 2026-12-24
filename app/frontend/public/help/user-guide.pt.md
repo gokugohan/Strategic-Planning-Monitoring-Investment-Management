@@ -29,10 +29,17 @@ monitorização e avaliação. Vê os dados do seu ministério; as funções nac
 todos. Um parceiro de desenvolvimento vê o que financia. Se a sua conta estiver limitada a
 um município, uma linha no topo da página indica-o. O painel mostra, em **Requer ação**, o que espera por si.
 
+- **Ponto de interrogação no topo:** abre este guia.
+- **Ordenar:** prima o título de uma coluna para ordenar por ela, e outra vez para inverter.
+- **Texto por guardar:** o sistema pergunta antes de sair de um formulário não guardado.
+- **"Tentar novamente":** aparece quando algo não pôde ser carregado. Não significa que não haja
+  dados.
+
 ## Propostas de projeto
 
 1. **Propostas de Projeto → Nova proposta.** Preencha o formulário; fica um rascunho.
-2. Junte a localização no mapa e os documentos.
+2. Escolha a localização no formulário: clique no local no mapa ou escreva as coordenadas. O
+   projeto passa a aparecer no mapa de projetos. Junte os documentos.
 3. **Submeta** a proposta. A partir daí fica bloqueada.
 4. A proposta passa por três verificações, por esta ordem: **análise técnica** (avaliador ou
    planeador nacional), **análise financeira** (responsável financeiro) e **aprovação final**
@@ -43,7 +50,8 @@ um município, uma linha no topo da página indica-o. O painel mostra, em **Requ
    planeadores nacionais.
 5. Se forem pedidas correções, leia o comentário, corrija e submeta de novo.
 
-Não pode avaliar nem aprovar a sua própria proposta.
+Prima o título de uma proposta para a ler toda: descrição, localização, documentos, pontuação e
+histórico. Não pode avaliar nem aprovar a sua própria proposta.
 
 **Pontuação.** Na **Área de Análise**, avaliadores e aprovadores podem pontuar uma proposta
 em análise: de 0 a 5 em cada critério, uma recomendação e uma justificação, ou um conflito
@@ -65,7 +73,8 @@ foi pago; o resto volta a ficar disponível.
 ## Projetos
 
 As propostas aprovadas aparecem em **Projetos**. Introduza as datas e os marcos e depois
-relate o progresso com uma percentagem, um resumo e os problemas.
+relate o progresso com uma percentagem, um resumo e os problemas. Se o projeto ainda não tiver
+localização, adicione-a uma vez em **Localização**; depois não pode ser alterada.
 
 **Página pública.** Num projeto aprovado, escreva um texto curto para o público em **Página
 pública**. Um planeador nacional que não tenha escrito nem o texto nem a proposta publica-o

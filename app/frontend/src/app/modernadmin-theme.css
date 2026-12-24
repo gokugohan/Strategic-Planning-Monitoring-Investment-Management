@@ -649,3 +649,33 @@ h1, h2, h3, h4, h5, h6, .fw-semibold {
 
 /* Hidden labels inside a wide table must scroll with it, not widen the page */
 .table-responsive { position: relative; }
+
+/* ---- Column headings that sort ---- */
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+}
+.sort-button:hover { color: var(--spimis-text-strong); }
+.sort-idle { font-size: 0.75em; }
+
+/* ---- User guide ---- */
+.guide { max-width: 48rem; }
+.guide h2 { font-size: 1.25rem; margin-top: 2rem; }
+.guide h3 { font-size: 1.05rem; margin-top: 1.5rem; }
+.guide table { width: 100%; margin-bottom: 1rem; }
+.guide th, .guide td { padding: 0.5rem 0.75rem; border: 1px solid var(--bs-border-color); vertical-align: top; }
+
+.goal-chain > summary { cursor: pointer; list-style: none; }
+.goal-chain > summary::-webkit-details-marker { display: none; }
+.goal-chain > summary .bi-chevron-right { transition: transform 0.15s; }
+.goal-chain[open] > summary .bi-chevron-right { transform: rotate(90deg); }

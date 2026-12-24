@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { GroupTable, MunicipalityTable } from "@/components/inclusion/GroupTables";
 import { PairTable } from "@/components/inclusion/PairTable";
 import ExportButtons from "@/components/export/ExportButtons";
@@ -46,7 +47,7 @@ export default function InclusionPage() {
 
   if (!data)
     return error ? (
-      <div className="alert alert-danger">{error}</div>
+      <LoadFailed text={error} />
     ) : (
       <div className="text-secondary">{t("common.loading")}</div>
     );

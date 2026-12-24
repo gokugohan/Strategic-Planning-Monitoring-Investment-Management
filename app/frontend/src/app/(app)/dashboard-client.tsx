@@ -7,15 +7,28 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useAsk } from "@/lib/ask";
 import { LOCALES, useI18n } from "@/lib/i18n";
 import { QUEUE_CHANGED, queue } from "@/lib/offlineQueue";
+import { PageNameContext } from "@/lib/pageName";
 import { useSettings } from "@/lib/settings";
 import { AccessNotice } from "@/components/AccessNotice";
+import { AskProvider } from "@/components/AskProvider";
 import { PasswordForm } from "@/components/auth/PasswordForm";
 import { Modal } from "@/components/Modal";
 import packageInfo from "../../../package.json";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <AskProvider>
+      <Shell>{children}</Shell>
+    </AskProvider>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  const { leave } = useAsk();
+  const [pageName, setPageName] = useState(""); // the open record or subpage
   const { user, loading, offline, recheck, signOut } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const { settings } = useSettings();
@@ -243,7 +256,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     ? t("nav.notifications")
     : pathname.startsWith("/account")
       ? t("account.title")
-      : current?.label || t("nav.dashboard");
+      : pathname === "/help"
+        ? t("shell.help")
+        : current?.label || t("nav.dashboard");
 
   // Which SPIMIS lifecycle phase the current screen belongs to.
   const PHASES = [
@@ -260,7 +275,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-wrapper">
-      <PageTitle title={`${title} - ${settings.portal_short_name}`} />
+      <PageTitle title={`${pageName || title} - ${settings.portal_short_name}`} />
       <a className="skip-link" href="#content">
         {t("shell.skip")}
       </a>
@@ -349,6 +364,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 {theme === "dark" ? <i className="bi bi-sun" /> : <i className="bi bi-moon-stars" />}
               </button>
             )}
+
+            <Link
+              href="/help"
+              className="navbar-icon-btn text-decoration-none"
+              aria-label={t("shell.help")}
+              title={t("shell.help")}
+            >
+              <i className="bi bi-question-circle" />
+            </Link>
 
             <button
               className="navbar-icon-btn"
@@ -451,7 +475,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     
                     <div className="p-2">
                       <button
-                        onClick={signOut}
+                        onClick={() => leave(signOut)}
                         className="dropdown-item py-2 text-danger d-flex align-items-center justify-content-center gap-2 fw-medium rounded-2"
                       >
                         <i className="bi bi-box-arrow-right" />
@@ -476,8 +500,17 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     </Link>
                   </li>
                 )}
+                {pageName && (
+                  <li className="breadcrumb-item">
+                    {current ? (
+                      <Link href={current.href} className="text-decoration-none">{title}</Link>
+                    ) : (
+                      title
+                    )}
+                  </li>
+                )}
                 <li className="breadcrumb-item active text-body-emphasis" aria-current="page">
-                  {title}
+                  {pageName || title}
                 </li>
               </ol>
             </nav>
@@ -508,7 +541,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           ) : (
             <>
               <AccessNotice />
-              {children}
+              <PageNameContext.Provider value={setPageName}>{children}</PageNameContext.Provider>
             </>
           )}
         </main>

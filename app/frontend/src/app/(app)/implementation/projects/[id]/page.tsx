@@ -19,9 +19,12 @@ import {
   YAxis,
 } from "recharts";
 
+import { LoadFailed } from "@/components/LoadFailed";
+import { LocationCard } from "@/components/projects/LocationCard";
 import { PublicationCard } from "@/components/projects/PublicationCard";
 import { ProgressBar, ScheduleBadge, StageStepper } from "@/components/projects/ProjectBits";
 import { ApiError, apiFetch, apiUpload, type Paginated } from "@/lib/api";
+import { usePageName } from "@/lib/pageName";
 import { useCan, type Scope } from "@/lib/permissions";
 import {
   STAGES,
@@ -32,6 +35,7 @@ import {
   type ProgressReport,
   type Project,
 } from "@/lib/projects";
+import { useAsk } from "@/lib/ask";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
 
@@ -60,6 +64,8 @@ export default function ProjectDetailPage() {
   const [reports, setReports] = useState<ProgressReport[]>([]);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loadError, setLoadError] = useState("");
+  const [missing, setMissing] = useState(false);
+  usePageName(project?.code);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
 
@@ -80,13 +86,15 @@ export default function ProjectDetailPage() {
 
   useEffect(() => {
     load()
-      .catch((err) =>
+      .catch((err) => {
+        const gone = err instanceof ApiError && err.status === 404;
+        setMissing(gone);
         setLoadError(
-          err instanceof ApiError && err.status === 404
+          gone
             ? t("This project does not exist, is not approved yet, or is outside your ministry.")
             : t("Failed to load the project."),
-        ),
-      )
+        );
+      })
       .finally(() => setLoading(false));
   }, [load]);
 
@@ -120,7 +128,11 @@ export default function ProjectDetailPage() {
         <Link href="/implementation/projects" className="small">
           {t("← Projects")}
         </Link>
-        <div className="alert alert-danger mt-3">{loadError || t("Not found.")}</div>
+        {missing ? (
+          <div className="alert alert-warning mt-3" role="alert">{loadError}</div>
+        ) : (
+          <LoadFailed className="mt-3" text={loadError} />
+        )}
       </div>
     );
 
@@ -147,7 +159,7 @@ export default function ProjectDetailPage() {
         </div>
         <div className="d-flex gap-2 align-items-center">
           <ScheduleBadge schedule={s} />
-          <Link href="/appraisal/proposals" className="btn btn-sm btn-outline-secondary">
+          <Link href={`/appraisal/proposals/${id}`} className="btn btn-sm btn-outline-secondary">
             {t("Proposal")}
           </Link>
         </div>
@@ -275,6 +287,8 @@ export default function ProjectDetailPage() {
           )}
         </div>
       </div>
+
+      <LocationCard project={project} canEdit={can("edit")} onSaved={refresh} />
 
       <MilestonesCard
         projectId={project.id}
@@ -455,6 +469,7 @@ function MilestonesCard({
   onChanged: (message: string) => Promise<void>;
 }) {
   const { t } = useI18n();
+  const { ask } = useAsk();
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [stage, setStage] = useState("");
@@ -495,7 +510,7 @@ function MilestonesCard({
   }
 
   async function remove(m: Milestone) {
-    if (!window.confirm(t("Delete the milestone \"{title}\"?", { title: m.title }))) return;
+    if (!(await ask({ title: t("Delete the milestone \"{title}\"?", { title: m.title }), action: t("c.delete"), danger: true }))) return;
     try {
       await apiFetch(`/api/project-milestones/${m.id}/`, { method: "DELETE" });
       await onChanged(t("Milestone \"{title}\" deleted.", { title: m.title }));
@@ -636,6 +651,7 @@ function ReportsCard({
   onChanged: (message: string) => Promise<void>;
 }) {
   const { t } = useI18n();
+  const { ask } = useAsk();
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ report_date: "", stage: "", physical_progress: "", summary: "", issues: "" });
   const [error, setError] = useState("");
@@ -672,7 +688,7 @@ function ReportsCard({
   }
 
   async function remove(r: ProgressReport) {
-    if (!window.confirm(t("Delete the report of {a}?", { a: day(r.report_date) }))) return;
+    if (!(await ask({ title: t("Delete the report of {a}?", { a: day(r.report_date) }), action: t("c.delete"), danger: true }))) return;
     try {
       await apiFetch(`/api/progress-reports/${r.id}/`, { method: "DELETE" });
       await onChanged(t("Report deleted. Stage and progress now follow the previous report."));

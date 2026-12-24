@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { ProgrammeForm } from "@/components/programmes/ProgrammeForm";
 import type { LinkKind } from "@/components/programmes/ResultsBranch";
 import { SectorCard } from "@/components/programmes/SectorCard";
@@ -107,7 +108,7 @@ export default function ProgrammesPage() {
 
   if (!data)
     return error ? (
-      <div className="alert alert-danger">{error}</div>
+      <LoadFailed text={error} />
     ) : (
       <div className="text-secondary">{t("common.loading")}</div>
     );

@@ -8,10 +8,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { ProgressBar, ScheduleBadge, StageStepper } from "@/components/projects/ProjectBits";
+import { SortTh, useSorted } from "@/components/SortTh";
 import { YearSelect } from "@/components/YearSelect";
 import { apiFetch, type Paginated } from "@/lib/api";
-import { SCHEDULE_META, day, money, type Project, type ScheduleStatus } from "@/lib/projects";
+import { SCHEDULE_META, STAGES, day, money, type Project, type ScheduleStatus } from "@/lib/projects";
 import { useI18n } from "@/lib/i18n";
 import { useYear, withYear } from "@/lib/year";
 
@@ -22,12 +24,14 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<ScheduleStatus | "">("");
   const [search, setSearch] = useState("");
   const [year, setYear] = useYear();
 
   useEffect(() => {
     let current = true;
+    setLoading(true);
     setError("");
     apiFetch<Paginated<Project>>(withYear("/api/projects/?page_size=1000", year))
       .then((d) => current && setProjects(d.results))
@@ -36,7 +40,7 @@ export default function ProjectsPage() {
     return () => {
       current = false;
     };
-  }, [year]);
+  }, [year, attempt]);
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(STATUS_ORDER.map((s) => [s, 0])) as Record<ScheduleStatus, number>;
@@ -56,6 +60,16 @@ export default function ProjectsPage() {
           a.code.localeCompare(b.code),
       );
   }, [projects, status, search]);
+
+  const { sorted, sort, setSort } = useSorted(shown, {
+    title: (p) => p.title,
+    stage: (p) => STAGES.findIndex((s) => s.code === p.stage),
+    progress: (p) => p.physical_progress,
+    schedule: (p) => STATUS_ORDER.indexOf(p.schedule.status),
+    milestone: (p) => p.next_milestone?.due_date,
+    spent: (p) => Number(p.spent),
+  });
+  const known = !loading && !error; // zero is a number; "not loaded" is not
 
   const totals = useMemo(
     () => ({
@@ -101,7 +115,7 @@ export default function ProjectsPage() {
                     <i className={`bi ${meta.icon} text-${meta.tone} me-1`} aria-hidden="true" />
                     {t(meta.label)}
                   </span>
-                  <span className="h4 mb-0 d-block">{counts[s]}</span>
+                  <span className="h4 mb-0 d-block">{known ? counts[s] : "–"}</span>
                 </span>
               </button>
             </div>
@@ -112,7 +126,13 @@ export default function ProjectsPage() {
             <div className="card-body py-2 px-3">
               <span className="d-block small text-secondary">{t("Spent of allocated")}{year ? ` ${year}` : ""}</span>
               <span className="h5 mb-0 d-block">
-                {money(totals.spent)} <span className="text-secondary small">/ {money(totals.allocated)}</span>
+                {known ? (
+                  <>
+                    {money(totals.spent)} <span className="text-secondary small">/ {money(totals.allocated)}</span>
+                  </>
+                ) : (
+                  "–"
+                )}
               </span>
             </div>
           </div>
@@ -134,7 +154,7 @@ export default function ProjectsPage() {
           />
           {status && (
             <button type="button" className="btn btn-sm btn-link" onClick={() => setStatus("")}>
-              {t("Clear filter:")} {SCHEDULE_META[status].label}
+              {t("Clear filter:")} {t(SCHEDULE_META[status].label)}
             </button>
           )}
         </div>
@@ -143,7 +163,7 @@ export default function ProjectsPage() {
           <div className="card-body text-secondary small">{t("Loading…")}</div>
         ) : error ? (
           <div className="card-body">
-            <div className="alert alert-danger mb-0">{error}</div>
+            <LoadFailed className="mb-0" text={error} onRetry={() => setAttempt(attempt + 1)} />
           </div>
         ) : shown.length === 0 ? (
           <div className="card-body text-secondary small">
@@ -158,20 +178,20 @@ export default function ProjectsPage() {
             <table className="table align-middle mb-0">
               <thead>
                 <tr>
-                  <th scope="col">{t("Project")}</th>
-                  <th scope="col">{now("Stage")}</th>
-                  <th scope="col" style={{ minWidth: 200 }}>
+                  <SortTh by="title" sort={sort} onSort={setSort}>{t("Project")}</SortTh>
+                  <SortTh by="stage" sort={sort} onSort={setSort}>{now("Stage")}</SortTh>
+                  <SortTh by="progress" sort={sort} onSort={setSort} style={{ minWidth: 200 }}>
                     {now("Progress")}
-                  </th>
-                  <th scope="col">{now("Schedule")}</th>
-                  <th scope="col">{now("Next milestone")}</th>
-                  <th scope="col" className="text-end">
+                  </SortTh>
+                  <SortTh by="schedule" sort={sort} onSort={setSort}>{now("Schedule")}</SortTh>
+                  <SortTh by="milestone" sort={sort} onSort={setSort}>{now("Next milestone")}</SortTh>
+                  <SortTh by="spent" sort={sort} onSort={setSort} className="text-end">
                     {t("Spent / allocated")}{year ? ` ${year}` : ""}
-                  </th>
+                  </SortTh>
                 </tr>
               </thead>
               <tbody>
-                {shown.map((p) => (
+                {sorted.map((p) => (
                   <tr key={p.id}>
                     <td>
                       <Link href={`/implementation/projects/${p.id}`} className="fw-medium">

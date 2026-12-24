@@ -209,7 +209,7 @@ export default function CollectPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
+      <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
         <h1 className="h3 fw-semibold mb-0">{t("collect.title")}</h1>
         <span className={`badge ${online ? "bg-success" : "bg-secondary"}`}>
           {online ? t("collect.online") : t("collect.offline")}

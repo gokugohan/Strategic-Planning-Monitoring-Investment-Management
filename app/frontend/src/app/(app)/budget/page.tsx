@@ -4,14 +4,16 @@ import { Fragment, useEffect, useRef, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { errorText } from "@/lib/programmes";
+import { errorText, usd as money } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
 import { useYear, withYear } from "@/lib/year";
 import { Commitments, useCommitments } from "@/components/Commitments";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { LoadFailed } from "@/components/LoadFailed";
 import { Pager } from "@/components/Pager";
 import { ProgrammeField } from "@/components/ProgrammeField";
 import { ResourceManager } from "@/components/ResourceManager";
+import { ordering, SortTh, type Sort } from "@/components/SortTh";
 import { YearSelect } from "@/components/YearSelect";
 
 interface Ministry {
@@ -48,10 +50,6 @@ interface Allocation {
   execution_rate: number | null;
 }
 
-function money(value: string | number): string {
-  return Number(value).toLocaleString("en-US");
-}
-
 export default function BudgetPage() {
   const { can, ministryChoices, ownMinistry } = useCan();
   const canCreate = can("budget_entry", "create");
@@ -71,7 +69,7 @@ export default function BudgetPage() {
   const [error, setError] = useState("");
   // The budget line that is open below its row, and what is shown there.
   const [openLine, setOpenLine] = useState<{ id: number; view: "expense" | "commitments" } | null>(null);
-  const { commitments, reload: reloadCommitments } = useCommitments(openLine?.id ?? null);
+  const { commitments, failed: commitmentsFailed, reload: reloadCommitments } = useCommitments(openLine?.id ?? null);
   const toggleLine = (id: number, view: "expense" | "commitments") => {
     setError("");
     setExpCommitment("");
@@ -86,6 +84,8 @@ export default function BudgetPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterMinistry, setFilterMinistry] = useState<number | "">("");
+  const [sort, setSort] = useState<Sort>("");
+  const [failed, setFailed] = useState(false);
 
   // Form State
   const [title, setTitle] = useState("");
@@ -118,16 +118,17 @@ export default function BudgetPage() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterMinistry, pageSize, year]);
+  }, [debouncedSearch, filterMinistry, pageSize, year, sort]);
 
   const request = useRef(0); // a slow answer for an earlier choice is dropped
 
   async function loadAllocations(p = page) {
     const mine = ++request.current;
     setLoading(true);
+    setFailed(false);
     try {
       const ps = pageSize === "all" ? 1000 : pageSize;
-      let url = `/api/budget-allocations/?page=${p}&page_size=${ps}`;
+      let url = `/api/budget-allocations/?page=${p}&page_size=${ps}${ordering(sort)}`;
       if (debouncedSearch) {
         url += `&search=${encodeURIComponent(debouncedSearch)}`;
       }
@@ -139,6 +140,8 @@ export default function BudgetPage() {
       if (mine !== request.current) return;
       setAllocations(data.results);
       setTotalCount(data.count);
+    } catch {
+      if (mine === request.current) setFailed(true);
     } finally {
       if (mine === request.current) setLoading(false);
     }
@@ -158,7 +161,7 @@ export default function BudgetPage() {
   useEffect(() => {
     loadAllocations(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterMinistry, pageSize, year]);
+  }, [page, debouncedSearch, filterMinistry, pageSize, year, sort]);
 
   // Only approved proposals can receive a budget.
   useEffect(() => {
@@ -242,7 +245,7 @@ export default function BudgetPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
+      <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
         <h1 className="h3 fw-semibold mb-0">{t("budget.title")}</h1>
         {canCreate && tab === "allocations" && (
           <button onClick={toggleForm} className="btn btn-primary">
@@ -441,6 +444,10 @@ export default function BudgetPage() {
             <div className="spinner-border spinner-border-sm" role="status" />
             {t("common.loading")}
           </div>
+        ) : failed ? (
+          <div className="card-body">
+            <LoadFailed className="mb-0" onRetry={() => loadAllocations(page)} />
+          </div>
         ) : allocations.length === 0 ? (
           <div className="card-body text-secondary small">{year ? t("No budget lines for {year}.", { year }) : t("budget.empty")}</div>
         ) : (
@@ -449,11 +456,11 @@ export default function BudgetPage() {
               <table className="table align-middle mb-0">
                 <thead>
                   <tr>
-                    <th>{t("budget.field.title")}</th>
-                    <th>{t("budget.field.ministry")}</th>
-                    <th>{t("budget.field.fiscalYear")}</th>
-                    <th>{t("budget.field.source")}</th>
-                    <th>{t("budget.field.amount")}</th>
+                    <SortTh by="title" sort={sort} onSort={setSort}>{t("budget.field.title")}</SortTh>
+                    <SortTh by="ministry__name" sort={sort} onSort={setSort}>{t("budget.field.ministry")}</SortTh>
+                    <SortTh by="fiscal_year" sort={sort} onSort={setSort}>{t("budget.field.fiscalYear")}</SortTh>
+                    <SortTh by="funding_source__name" sort={sort} onSort={setSort}>{t("budget.field.source")}</SortTh>
+                    <SortTh by="amount" sort={sort} onSort={setSort}>{t("budget.field.amount")}</SortTh>
                     <th style={{ minWidth: 180 }}>{t("budget.field.execution")}</th>
                     <th>{t("budget.field.actions")}</th>
                   </tr>
@@ -524,6 +531,7 @@ export default function BudgetPage() {
                             <Commitments
                               allocation={a.id}
                               commitments={commitments}
+                              failed={commitmentsFailed}
                               canCreate={canCreate}
                               canEdit={can("budget_entry", "edit")}
                               canDelete={can("budget_entry", "delete")}

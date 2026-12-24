@@ -67,7 +67,14 @@ class StrategicGoalViewSet(ScopedModelViewSet):
     serializer_class = StrategicGoalSerializer
     filterset_fields = ["framework", "status", "ministry", "target_year"]
     search_fields = ["title", "code", "description"]
-    ordering_fields = ["created_at", "target_year", "title"]
+    ordering_fields = [
+        "title",
+        "framework",
+        "ministry__name",
+        "status",
+        "target_year",
+        "created_at",
+    ]
 
     def get_queryset(self):
         # Supporting ministries read the goals they share (see access.py).

@@ -31,7 +31,8 @@ def is_approved(project: ProjectProposal) -> bool:
 class ProjectSerializer(serializers.ModelSerializer):
     """An approved proposal seen as an investment project.
 
-    Only the planned/actual dates are editable here; stage and physical progress
+    Only the planned/actual dates are editable here, and a location that the
+    proposal did not give; what was approved with it stays. Stage and physical progress
     come from progress reports, cost figures from budget allocations and
     expenditures.
     """
@@ -54,6 +55,12 @@ class ProjectSerializer(serializers.ModelSerializer):
     financial_progress = serializers.SerializerMethodField()
     lacks_dates = serializers.SerializerMethodField()
     schedule = serializers.SerializerMethodField()
+    latitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False
+    )
+    longitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, min_value=-180, max_value=180, required=False
+    )
     next_milestone = serializers.SerializerMethodField()
     publication = serializers.SerializerMethodField()
 
@@ -91,7 +98,15 @@ class ProjectSerializer(serializers.ModelSerializer):
         read_only_fields = [
             f
             for f in fields
-            if f not in ("planned_start", "planned_end", "actual_start", "actual_end")
+            if f
+            not in (
+                "planned_start",
+                "planned_end",
+                "actual_start",
+                "actual_end",
+                "latitude",
+                "longitude",
+            )
         ]
 
     def _milestones(self, obj):
@@ -129,6 +144,15 @@ class ProjectSerializer(serializers.ModelSerializer):
         def current(field):
             return attrs.get(field, getattr(self.instance, field, None))
 
+        if "latitude" in attrs or "longitude" in attrs:
+            if self.instance.latitude is not None:
+                raise serializers.ValidationError(
+                    {"latitude": ["The location was approved with the proposal and stays."]}
+                )
+            if "latitude" not in attrs or "longitude" not in attrs:
+                raise serializers.ValidationError(
+                    {"latitude": ["Give both the latitude and the longitude."]}
+                )
         today = _today()
         for start, end in (("planned_start", "planned_end"), ("actual_start", "actual_end")):
             if current(start) and current(end) and current(end) < current(start):

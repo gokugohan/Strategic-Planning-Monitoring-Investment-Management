@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { errorText, num } from "@/lib/programmes";
 import { useYear, withYear } from "@/lib/year";
+import { SortTh, useSorted } from "@/components/SortTh";
 import { YearSelect } from "@/components/YearSelect";
 import { CategoryField, useDimensions } from "@/components/CategoryField";
 
@@ -38,6 +40,8 @@ export default function MEPage() {
   const [rows, setRows] = useState<ProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [recordFor, setRecordFor] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -57,15 +61,25 @@ export default function MEPage() {
 
   useEffect(() => {
     let current = true;
+    setLoading(true);
+    setFailed(false);
     setError("");
     apiFetch<ProgressRow[]>(withYear("/api/me-progress/", shownYear))
       .then((d) => current && setRows(d))
-      .catch(() => current && setError(t("Failed to load indicators.")))
+      .catch(() => current && setFailed(true))
       .finally(() => current && setLoading(false));
     return () => {
       current = false;
     };
-  }, [shownYear]);
+  }, [shownYear, attempt]);
+
+  const { sorted, sort, setSort } = useSorted(rows, {
+    name: (r) => r.name,
+    baseline: (r) => r.baseline_value && Number(r.baseline_value),
+    target: (r) => r.target_value && Number(r.target_value),
+    latest: (r) => r.latest_value && Number(r.latest_value),
+    progress: (r) => r.progress_pct,
+  });
 
   function openForm(id: number) {
     setRecordFor(recordFor === id ? null : id);
@@ -121,6 +135,10 @@ export default function MEPage() {
       <div className="card">
         {loading ? (
           <div className="card-body text-secondary small">{t("common.loading")}</div>
+        ) : failed ? (
+          <div className="card-body">
+            <LoadFailed className="mb-0" text={t("Failed to load indicators.")} onRetry={() => setAttempt(attempt + 1)} />
+          </div>
         ) : rows.length === 0 ? (
           <div className="card-body text-secondary small">{t("me.empty")}</div>
         ) : (
@@ -128,16 +146,16 @@ export default function MEPage() {
             <table className="table align-middle mb-0">
               <thead className="table-light">
                 <tr>
-                  <th>{t("me.indicator")}</th>
-                  <th>{t("me.baseline")}</th>
-                  <th>{t("me.target")}</th>
-                  <th>{t("me.latest")}</th>
-                  <th style={{ minWidth: 160 }}>{t("me.progress")}</th>
+                  <SortTh by="name" sort={sort} onSort={setSort}>{t("me.indicator")}</SortTh>
+                  <SortTh by="baseline" sort={sort} onSort={setSort}>{t("me.baseline")}</SortTh>
+                  <SortTh by="target" sort={sort} onSort={setSort}>{t("me.target")}</SortTh>
+                  <SortTh by="latest" sort={sort} onSort={setSort}>{t("me.latest")}</SortTh>
+                  <SortTh by="progress" sort={sort} onSort={setSort} style={{ minWidth: 160 }}>{t("me.progress")}</SortTh>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {sorted.map((r) => (
                   <Fragment key={r.id}>
                     <tr>
                       <td>

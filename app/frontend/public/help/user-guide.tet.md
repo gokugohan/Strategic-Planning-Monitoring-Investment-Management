@@ -31,10 +31,16 @@ Parseiru dezenvolvimentu haree buat ne'ebé nia finansia. Se ita-nia konta limit
 munisípiu ida, liña ida iha pájina nia leten hatudu ida-ne'e. Painél
 hatudu, iha **Presiza asaun**, buat ne'ebé hein ita.
 
+- **Sinál pergunta iha leten:** loke gia ne'e.
+- **Tau tuir orden:** hanehan koluna nia títulu atu tau tuir orden, hanehan fali atu troka orden.
+- **Testu seidauk rai:** sistema husu molok ita sai husi formuláriu ne'ebé seidauk rai.
+- **"Koko fali":** mosu bainhira labele karrega buat ruma. Ida-ne'e la dehan katak dadus la iha.
+
 ## Proposta projetu
 
 1. **Proposta Projetu → Proposta foun.** Prienxe formuláriu; proposta sai rascuñu.
-2. Hatama fatin iha mapa no dokumentu sira.
+2. Hili fatin iha formuláriu: klik fatin iha mapa ka hakerek koordenada sira. Projetu sei mosu
+   iha mapa projetu nian. Aneksa dokumentu sira.
 3. **Submete** proposta. Depois ne'e la bele muda tan.
 4. Proposta liu verifikasaun tolu, tuir orden ne'e: **análize téknika** (avaliadór ka
    planeadór nasionál), **análize finanseira** (ofisiál finanseiru) no **aprovasaun
@@ -44,6 +50,7 @@ hatudu, iha **Presiza asaun**, buat ne'ebé hein ita.
    to'o sira-nia faze. Se ministériu la iha avaliadór, planeadór nasionál mak simu.
 5. Se sira husu korresaun, lee komentáriu, hadi'a proposta no submete fali.
 
+Hanehan proposta nia títulu atu lee hotu: deskrisaun, fatin, dokumentu, pontu no istória.
 Ita la bele avalia ka aprova ita-nia proposta rasik.
 
 **Pontu.** Avaliadór no aprovadór bele fó pontu ba proposta ne'ebé iha revizaun: hosi 0 to'o 5
@@ -66,7 +73,8 @@ sei disponivel fali.
 ## Projetu
 
 Proposta ne'ebé aprova ona mosu iha **Projetu**. Hatama data no marku sira, depois relata
-progresu ho persentajen, rezumu no problema sira.
+progresu ho persentajen, rezumu no problema sira. Se projetu seidauk iha fatin, aumenta dala ida
+iha **Fatin**; depois labele troka.
 
 **Pájina públika.** Iha projetu ne'ebé aprova ona, hakerek testu badak ba públiku iha **Pájina
 públika**. Planeadór nasionál ida ne'ebé la hakerek testu ka proposta mak publika. Kódigu,

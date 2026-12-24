@@ -9,10 +9,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { FilterBar, type Option } from "@/components/reports/FilterBar";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useAsk } from "@/lib/ask";
 import { useI18n } from "@/lib/i18n";
+import { usePageName } from "@/lib/pageName";
 import { errorText } from "@/lib/programmes";
 import { query, type Filters } from "@/lib/reports";
 
@@ -47,6 +50,8 @@ const DONOR = "donor-report";
 
 export default function ReportBuilderPage() {
   const { t } = useI18n();
+  const { ask } = useAsk();
+  usePageName(t("Report builder"));
   const { user } = useAuth();
   const national = Boolean(user?.has_national_scope);
 
@@ -66,6 +71,7 @@ export default function ReportBuilderPage() {
   const [parts, setParts] = useState<Part[] | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState("");
 
   const loadSaved = useCallback(
@@ -75,7 +81,7 @@ export default function ReportBuilderPage() {
 
   useEffect(() => {
     Promise.all([apiFetch<Dataset[]>("/api/reports/").then(setDatasets), loadSaved()]).catch(() =>
-      setError(t("Failed to load reports.")),
+      setFailed(true),
     );
     apiFetch<Listed<Option>>("/api/sectors/?page_size=200").then((d) => setSectors(list(d))).catch(() => {});
     apiFetch<Listed<Option>>("/api/ministries/?page_size=200").then((d) => setMinistries(list(d))).catch(() => {});
@@ -153,7 +159,7 @@ export default function ReportBuilderPage() {
     });
 
   async function remove(report: Saved) {
-    if (!window.confirm(t("Delete the saved report \"{name}\"?", { name: report.name }))) return;
+    if (!(await ask({ title: t("Delete the saved report \"{name}\"?", { name: report.name }), action: t("c.delete"), danger: true }))) return;
     await run("delete", async () => {
       await apiFetch(`/api/saved-reports/${report.id}/`, { method: "DELETE" });
       if (openId === report.id) setOpenId(null);
@@ -180,6 +186,7 @@ export default function ReportBuilderPage() {
         {t("Choose what a report holds, save the choice and download it. A saved report keeps the choice, not the data, and always holds only what you may see.")}
       </p>
 
+      {failed && <LoadFailed text={t("Failed to load reports.")} />}
       {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
       {notice && <div className="alert alert-success py-2 small" role="status">{notice}</div>}
 

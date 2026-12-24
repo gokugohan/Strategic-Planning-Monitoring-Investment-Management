@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { apiFetch, apiUpload, downloadFile, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
+import { SortTh, useSorted } from "@/components/SortTh";
 import { useCan } from "@/lib/permissions";
 
 interface Ministry {
@@ -48,6 +50,7 @@ export default function DocumentsPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
 
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("feasibility");
@@ -56,7 +59,7 @@ export default function DocumentsPage() {
   const versionRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
   async function load() {
-    const data = await apiFetch<Paginated<DocumentRow>>("/api/documents/");
+    const data = await apiFetch<Paginated<DocumentRow>>("/api/documents/?page_size=1000");
     setDocs(data.results);
   }
 
@@ -67,9 +70,16 @@ export default function DocumentsPage() {
         setMinistries(d.results),
       ),
     ])
-      .catch(() => setError(t("Failed to load data.")))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
+
+  const { sorted, sort, setSort } = useSorted(docs, {
+    title: (d) => d.title,
+    category: (d) => t(d.category_display),
+    ministry: (d) => d.ministry_name,
+    versions: (d) => d.version_count,
+  });
 
   async function onUpload(e: React.FormEvent) {
     e.preventDefault();
@@ -125,7 +135,7 @@ export default function DocumentsPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-4">
+      <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-4">
         <h1 className="h3 fw-semibold mb-0">{t("documents.title")}</h1>
         {canCreate && (
           <button onClick={toggleForm} className="btn btn-primary">
@@ -196,6 +206,8 @@ export default function DocumentsPage() {
       <div className="card">
         {loading ? (
           <div className="card-body text-secondary small">{t("common.loading")}</div>
+        ) : failed ? (
+          <div className="card-body"><LoadFailed className="mb-0" /></div>
         ) : docs.length === 0 ? (
           <div className="card-body text-secondary small">{t("documents.empty")}</div>
         ) : (
@@ -203,15 +215,15 @@ export default function DocumentsPage() {
             <table className="table align-middle mb-0">
               <thead className="table-light">
                 <tr>
-                  <th>{t("documents.field.title")}</th>
-                  <th>{t("documents.field.category")}</th>
-                  <th>{t("documents.field.ministry")}</th>
-                  <th>{t("documents.field.versions")}</th>
+                  <SortTh by="title" sort={sort} onSort={setSort}>{t("documents.field.title")}</SortTh>
+                  <SortTh by="category" sort={sort} onSort={setSort}>{t("documents.field.category")}</SortTh>
+                  <SortTh by="ministry" sort={sort} onSort={setSort}>{t("documents.field.ministry")}</SortTh>
+                  <SortTh by="versions" sort={sort} onSort={setSort}>{t("documents.field.versions")}</SortTh>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
-                {docs.map((doc) => (
+                {sorted.map((doc) => (
                   <tr key={doc.id}>
                     <td>
                       <span className="fw-medium">{doc.title}</span>

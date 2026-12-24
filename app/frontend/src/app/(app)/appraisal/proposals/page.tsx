@@ -1,15 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
+import { useAsk } from "@/lib/ask";
 import { useAuth } from "@/lib/auth";
 import { formatDate, useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
+import { usd } from "@/lib/programmes";
 import { proposalErrorKey } from "@/lib/proposalErrors";
+import { stateBadgeClass, type Proposal } from "@/lib/proposals";
 import { workflowName } from "@/lib/proposalText";
 import { useYear, withYear } from "@/lib/year";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { LoadFailed } from "@/components/LoadFailed";
+import { LocationField, NO_PLACE, type Place } from "@/components/LocationField";
+import { ordering, SortTh, type Sort } from "@/components/SortTh";
 import { YearSelect } from "@/components/YearSelect";
 
 interface Ministry {
@@ -22,32 +29,6 @@ interface Municipality {
   name: string;
 }
 
-interface Transition {
-  code: string;
-  name: string;
-  target_state: string;
-  comment_required: boolean;
-}
-
-interface Proposal {
-  id: number;
-  code: string;
-  title: string;
-  description: string;
-  ministry: number;
-  ministry_name: string;
-  municipality: number | null;
-  municipality_name: string | null;
-  estimated_cost: string | null;
-  priority_score: number | null;
-  current_state_code: string | null;
-  current_state_name: string | null;
-  is_approved: boolean;
-  available_transitions: Transition[];
-  needs_other_reviewer: boolean;
-  can_edit: boolean;
-}
-
 interface LogEntry {
   id: number;
   actor_email: string | null;
@@ -55,23 +36,16 @@ interface LogEntry {
   created_at: string;
 }
 
-function stateBadgeClass(code: string | null, approved: boolean): string {
-  if (approved) return "bg-success";
-  if (code === "rejected") return "bg-danger";
-  if (code === "revision_requested") return "bg-warning text-dark";
-  if (code === "draft") return "bg-secondary";
-  return "bg-info text-dark";
-}
-
 export default function ProposalsPage() {
   const { can, ministryChoices, ownMinistry } = useCan();
   const { user } = useAuth();
   const canCreate = can("proposal", "create");
+  const { leave } = useAsk();
   // Opening the form preselects the user's own ministry (the only choice for
   // ministry-scoped roles).
   const toggleForm = () => {
     if (showForm) {
-      closeForm();
+      leave(closeForm, formRef.current);
       return;
     }
     setNotice("");
@@ -87,20 +61,13 @@ export default function ProposalsPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   // The proposal being edited; null while creating a new one.
   const [editing, setEditing] = useState<Proposal | null>(null);
   const [revision, setRevision] = useState<LogEntry | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  // A decision waiting for its reason (revision request, rejection).
-  const [asking, setAsking] = useState<{ proposal: Proposal; step: Transition } | null>(null);
-  const [reason, setReason] = useState("");
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (asking) dialogRef.current?.showModal();
-  }, [asking]);
-
   // Pagination & Filter state
   const [year, setYear] = useYear();
   const [page, setPage] = useState(1);
@@ -110,6 +77,7 @@ export default function ProposalsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterMinistry, setFilterMinistry] = useState<number | "">("");
+  const [sort, setSort] = useState<Sort>("");
 
   // Form State
   const [code, setCode] = useState("");
@@ -119,6 +87,7 @@ export default function ProposalsPage() {
   const [cost, setCost] = useState("");
   const [priority, setPriority] = useState("");
   const [description, setDescription] = useState("");
+  const [place, setPlace] = useState<Place>(NO_PLACE);
 
   const actualPageSize = pageSize === "all" ? 1000 : pageSize;
   const totalPages = Math.ceil(totalCount / actualPageSize);
@@ -134,16 +103,17 @@ export default function ProposalsPage() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterMinistry, pageSize, year]);
+  }, [debouncedSearch, filterMinistry, pageSize, year, sort]);
 
   const request = useRef(0); // a slow answer for an earlier choice is dropped
 
   async function loadProposals(p = page) {
     const mine = ++request.current;
     setLoading(true);
+    setFailed(false);
     try {
       const ps = pageSize === "all" ? 1000 : pageSize;
-      let url = `/api/project-proposals/?page=${p}&page_size=${ps}`;
+      let url = `/api/project-proposals/?page=${p}&page_size=${ps}${ordering(sort)}`;
       if (debouncedSearch) {
         url += `&search=${encodeURIComponent(debouncedSearch)}`;
       }
@@ -155,8 +125,8 @@ export default function ProposalsPage() {
       if (mine !== request.current) return;
       setProposals(data.results);
       setTotalCount(data.count);
-    } catch (e) {
-      if (mine === request.current) setError(t(proposalErrorKey(e, "proposals.error.load")));
+    } catch {
+      if (mine === request.current) setFailed(true);
     } finally {
       if (mine === request.current) setLoading(false);
     }
@@ -178,7 +148,7 @@ export default function ProposalsPage() {
   useEffect(() => {
     loadProposals(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterMinistry, pageSize, year]);
+  }, [page, debouncedSearch, filterMinistry, pageSize, year, sort]);
 
   function closeForm() {
     setShowForm(false);
@@ -191,6 +161,7 @@ export default function ProposalsPage() {
     setCost("");
     setPriority("");
     setDescription("");
+    setPlace(NO_PLACE);
   }
 
   async function openEdit(id: number) {
@@ -211,6 +182,7 @@ export default function ProposalsPage() {
       setCost(p.estimated_cost ?? "");
       setPriority(p.priority_score?.toString() ?? "");
       setDescription(p.description);
+      setPlace({ latitude: p.latitude?.toString() ?? "", longitude: p.longitude?.toString() ?? "" });
       setRevision(logs[0] ?? null); // newest first
       setEditing(p);
       setShowForm(true);
@@ -220,6 +192,17 @@ export default function ProposalsPage() {
       setBusyId(null);
     }
   }
+
+  // "Edit" on the page of a proposal leads here.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const wanted = url.searchParams.get("edit");
+    if (!wanted) return;
+    url.searchParams.delete("edit");
+    window.history.replaceState(null, "", url);
+    if (/^\d+$/.test(wanted)) openEdit(Number(wanted));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The form is above the list: bring it into view when a row's Edit is used.
   useEffect(() => {
@@ -247,6 +230,8 @@ export default function ProposalsPage() {
           estimated_cost: cost || null,
           priority_score: priority ? Number(priority) : null,
           description,
+          latitude: place.latitude === "" ? null : Number(place.latitude),
+          longitude: place.longitude === "" ? null : Number(place.longitude),
         }),
       });
       closeForm();
@@ -265,14 +250,14 @@ export default function ProposalsPage() {
     }
   }
 
-  async function runTransition(id: number, transition: string, comment = "") {
+  async function runTransition(id: number, transition: string) {
     setBusyId(id);
     setError("");
     setNotice("");
     try {
       await apiFetch(`/api/project-proposals/${id}/transition/`, {
         method: "POST",
-        body: JSON.stringify({ transition, comment }),
+        body: JSON.stringify({ transition }),
       });
       if (editing?.id === id) closeForm(); // it may be locked now
       await loadProposals(page);
@@ -301,7 +286,7 @@ export default function ProposalsPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
+      <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
         <h1 className="h3 fw-semibold mb-0">{t("proposals.title")}</h1>
         {canCreate && (
           <button onClick={toggleForm} className="btn btn-primary">
@@ -319,7 +304,7 @@ export default function ProposalsPage() {
         note={t("A year shows the proposals first submitted in it; drafts appear in the year they were created. The status is today's.")}
       />
 
-      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
       {notice && (
         <div className="alert alert-success py-2 small" role="status">
           {notice}
@@ -447,6 +432,15 @@ export default function ProposalsPage() {
               </div>
 
               <div className="col-12">
+                <LocationField
+                  id="proposal"
+                  place={place}
+                  municipality={municipalities.find((m) => m.id === municipality)?.name}
+                  onChange={setPlace}
+                />
+              </div>
+
+              <div className="col-12">
                 <button type="submit" disabled={saving} className="btn btn-primary">
                   {saving
                     ? t("common.loading")
@@ -457,7 +451,7 @@ export default function ProposalsPage() {
                 {editing && (
                   <button
                     type="button"
-                    onClick={closeForm}
+                    onClick={() => leave(closeForm, formRef.current)}
                     disabled={saving}
                     className="btn btn-outline-secondary ms-2"
                   >
@@ -501,6 +495,10 @@ export default function ProposalsPage() {
             <div className="spinner-border spinner-border-sm" role="status" />
             {t("common.loading")}
           </div>
+        ) : failed ? (
+          <div className="card-body">
+            <LoadFailed className="mb-0" text={t("proposals.error.load")} onRetry={() => loadProposals(page)} />
+          </div>
         ) : proposals.length === 0 ? (
           <div className="card-body text-secondary small">{year ? t("No proposals for {year}.", { year }) : t("proposals.empty")}</div>
         ) : (
@@ -509,25 +507,21 @@ export default function ProposalsPage() {
               <table className="table align-middle mb-0">
                 <thead>
                   <tr>
-                    <th>{t("proposals.field.code")}</th>
-                    <th>{t("proposals.field.title")}</th>
-                    <th>{t("proposals.field.ministry")}</th>
-                    <th>{t("proposals.field.cost")}</th>
-                    <th>{t("proposals.field.status")}</th>
-                    <th>{t("proposals.field.actions")}</th>
+                    <SortTh by="code" sort={sort} onSort={setSort}>{t("proposals.field.code")}</SortTh>
+                    <SortTh by="title" sort={sort} onSort={setSort}>{t("proposals.field.title")}</SortTh>
+                    <SortTh by="ministry__name" sort={sort} onSort={setSort}>{t("proposals.field.ministry")}</SortTh>
+                    <SortTh by="estimated_cost" sort={sort} onSort={setSort}>{t("proposals.field.cost")}</SortTh>
+                    <SortTh by="status" sort={sort} onSort={setSort}>{t("proposals.field.status")}</SortTh>
+                    <th scope="col">{t("proposals.field.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {proposals.map((p) => (
                     <tr key={p.id}>
                       <td className="text-nowrap fw-medium">{p.code}</td>
-                      <td>{p.title}</td>
+                      <td><Link href={`/appraisal/proposals/${p.id}`}>{p.title}</Link></td>
                       <td className="text-secondary">{p.ministry_name}</td>
-                      <td className="text-secondary">
-                        {p.estimated_cost
-                          ? Number(p.estimated_cost).toLocaleString("en-US")
-                          : "—"}
-                      </td>
+                      <td className="text-secondary">{p.estimated_cost ? usd(p.estimated_cost) : "—"}</td>
                       <td>
                         <span
                           className={`badge ${stateBadgeClass(p.current_state_code, p.is_approved)}`}
@@ -543,7 +537,7 @@ export default function ProposalsPage() {
                           {p.can_edit && (
                             <button
                               disabled={busyId === p.id}
-                              onClick={() => openEdit(p.id)}
+                              onClick={() => leave(() => openEdit(p.id), formRef.current ?? undefined)}
                               className="btn btn-sm btn-outline-secondary"
                               aria-label={`${t("proposals.edit")} ${p.code}`}
                             >
@@ -556,28 +550,28 @@ export default function ProposalsPage() {
                               {t("proposals.otherReviewer")}
                             </span>
                           )}
-                          {p.available_transitions.length === 0 &&
-                          !p.needs_other_reviewer &&
-                          !p.can_edit ? (
-                            <span className="text-secondary small">—</span>
+                          {/* A decision is taken where the whole proposal can be read. */}
+                          {p.available_transitions.length > 0 &&
+                          (p.in_review || p.available_transitions.some((tr) => tr.comment_required)) ? (
+                            <Link href={`/appraisal/proposals/${p.id}`} className="btn btn-sm btn-outline-primary">
+                              {t("Review")}
+                              <span className="visually-hidden"> {p.code}</span>
+                            </Link>
                           ) : (
                             p.available_transitions.map((tr) => (
                               <button
                                 key={tr.code}
+                                type="button"
                                 disabled={busyId === p.id}
-                                onClick={() => {
-                                  if (tr.comment_required) {
-                                    setReason("");
-                                    setAsking({ proposal: p, step: tr });
-                                  } else {
-                                    runTransition(p.id, tr.code);
-                                  }
-                                }}
+                                onClick={() => runTransition(p.id, tr.code)}
                                 className="btn btn-sm btn-outline-primary"
                               >
                                 {workflowName(locale, "step", tr.code, tr.name)}
                               </button>
                             ))
+                          )}
+                          {p.available_transitions.length === 0 && !p.needs_other_reviewer && !p.can_edit && (
+                            <span className="text-secondary small">—</span>
                           )}
                         </div>
                       </td>
@@ -644,61 +638,6 @@ export default function ProposalsPage() {
           </>
         )}
       </div>
-
-      {asking && (
-        <dialog
-          ref={dialogRef}
-          onClose={() => setAsking(null)}
-          aria-labelledby="reason-heading"
-          className="app-dialog shadow"
-        >
-          <form
-            className="p-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!reason.trim()) return;
-              const { proposal, step } = asking;
-              setAsking(null);
-              runTransition(proposal.id, step.code, reason.trim());
-            }}
-          >
-            <h2 id="reason-heading" className="h5 fw-semibold mb-1">
-              {workflowName(locale, "step", asking.step.code, asking.step.name)}
-            </h2>
-            <p className="text-secondary small">
-              {asking.proposal.code} — {asking.proposal.title}
-            </p>
-            <label className="form-label" htmlFor="reason-text">
-              {t("proposals.reason")}
-            </label>
-            <textarea
-              id="reason-text"
-              className="form-control"
-              rows={4}
-              required
-              autoFocus
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              aria-describedby="reason-help"
-            />
-            <div id="reason-help" className="form-text mb-3">
-              {t("proposals.reasonHelp")}
-            </div>
-            <div className="d-flex flex-wrap gap-2">
-              <button type="submit" disabled={!reason.trim()} className="btn btn-primary">
-                {workflowName(locale, "step", asking.step.code, asking.step.name)}
-              </button>
-              <button
-                type="button"
-                onClick={() => dialogRef.current?.close()}
-                className="btn btn-outline-secondary"
-              >
-                {t("common.cancel")}
-              </button>
-            </div>
-          </form>
-        </dialog>
-      )}
     </div>
   );
 }

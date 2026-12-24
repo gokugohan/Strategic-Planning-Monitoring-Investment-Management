@@ -5,6 +5,7 @@ import { useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { day, MILESTONE_STATUSES, type Milestone } from "@/lib/goals";
 import { errorText } from "@/lib/programmes";
+import { useAsk } from "@/lib/ask";
 import { useI18n } from "@/lib/i18n";
 
 interface Option {
@@ -59,6 +60,7 @@ function StatusCell({ m }: { m: Milestone }) {
 /** Dated steps toward the goal, each with the institution responsible. */
 export function MilestonesCard({ goalId, leadName, milestones, ministries, canCreate, canEdit, canDelete, onChanged }: Props) {
   const { t } = useI18n();
+  const { ask } = useAsk();
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState("");
@@ -103,7 +105,7 @@ export function MilestonesCard({ goalId, leadName, milestones, ministries, canCr
   }
 
   async function remove(m: Milestone) {
-    if (!window.confirm(t("Delete the milestone \"{title}\"?", { title: m.title }))) return;
+    if (!(await ask({ title: t("Delete the milestone \"{title}\"?", { title: m.title }), action: t("c.delete"), danger: true }))) return;
     try {
       await apiFetch(`/api/goal-milestones/${m.id}/`, { method: "DELETE" });
       await onChanged(t("Milestone \"{title}\" deleted.", { title: m.title }));

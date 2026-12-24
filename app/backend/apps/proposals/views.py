@@ -1,5 +1,6 @@
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction as db_transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, OuterRef, Subquery, Sum
 from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, PermissionDenied
@@ -15,6 +16,7 @@ from apps.workflow.engine import (
     perform_transition,
     start_workflow,
 )
+from apps.workflow.models import WorkflowInstance
 from apps.workflow.serializers import (
     TransitionInputSerializer,
     WorkflowTransitionLogSerializer,
@@ -60,7 +62,15 @@ class ProjectProposalViewSet(ScopedModelViewSet):
     delegated_actions = ("transition", "appraise")
     filterset_fields = ["ministry", "program", "municipality"]
     search_fields = ["code", "title", "description"]
-    ordering_fields = ["created_at", "priority_score", "title"]
+    ordering_fields = [
+        "code",
+        "title",
+        "ministry__name",
+        "estimated_cost",
+        "priority_score",
+        "status",
+        "created_at",
+    ]
 
     # Where a proposal is read and reviewed; the map and the totals are not.
     review_actions = ("list", "retrieve", "transition", "history", "appraise")
@@ -72,6 +82,13 @@ class ProjectProposalViewSet(ScopedModelViewSet):
 
     def filter_queryset(self, queryset):
         """``year`` on the list: first submitted in it (a draft: created)."""
+        if self.action == "list":
+            instance = WorkflowInstance.objects.filter(
+                content_type=ContentType.objects.get_for_model(ProjectProposal),
+                object_id=OuterRef("pk"),
+            )
+            # The place of its state in the workflow, to sort by.
+            queryset = queryset.annotate(status=Subquery(instance.values("current_state__order")))
         queryset = super().filter_queryset(queryset)
         year = chosen_year(self.request) if self.action == "list" else None
         return with_year(queryset).filter(year=year) if year else queryset

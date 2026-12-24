@@ -21,9 +21,11 @@ import {
   YAxis,
 } from "recharts";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import ExportButtons from "@/components/export/ExportButtons";
 import { useYearlyTargets, YearlyTargets } from "@/components/YearlyTargets";
 import { ApiError, apiFetch, downloadFile, type Paginated } from "@/lib/api";
+import { usePageName } from "@/lib/pageName";
 import { useCan, type Scope } from "@/lib/permissions";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
@@ -136,8 +138,9 @@ function mayAct(scope: Scope, recordMinistry: number | undefined, own: number | 
   return scope === "national" || (scope === "ministry" && recordMinistry === own);
 }
 
-function HistoryList({ entries }: { entries: HistoryEntry[] | null }) {
+function HistoryList({ entries }: { entries: HistoryEntry[] | null | "failed" }) {
   const { t } = useI18n();
+  if (entries === "failed") return <div className="text-danger small" role="alert">{t("c.loadFailed")}</div>;
   if (entries === null) return <div className="text-secondary small">{t("Loading history…")}</div>;
   if (entries.length === 0) return <div className="text-secondary small">{t("No history recorded.")}</div>;
   return (
@@ -180,12 +183,14 @@ export default function IndicatorDetailPage() {
 
   const [indicator, setIndicator] = useState<Indicator | null>(null);
   const [values, setValues] = useState<Value[]>([]);
-  const { targets, reload: reloadTargets } = useYearlyTargets(id);
+  const { targets, failed: targetsFailed, reload: reloadTargets } = useYearlyTargets(id);
   const [loadError, setLoadError] = useState("");
+  const [missing, setMissing] = useState(false);
+  usePageName(indicator?.code);
   const [loading, setLoading] = useState(true);
 
   const [panel, setPanel] = useState<Panel>(null);
-  const [history, setHistory] = useState<HistoryEntry[] | null>(null);
+  const [history, setHistory] = useState<HistoryEntry[] | null | "failed">(null);
   const [newValue, setNewValue] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -193,7 +198,7 @@ export default function IndicatorDetailPage() {
   const [notice, setNotice] = useState("");
 
   const [showDefinitionHistory, setShowDefinitionHistory] = useState(false);
-  const [definitionHistory, setDefinitionHistory] = useState<HistoryEntry[] | null>(null);
+  const [definitionHistory, setDefinitionHistory] = useState<HistoryEntry[] | null | "failed">(null);
 
   const load = useCallback(async () => {
     const [ind, vals] = await Promise.all([
@@ -215,13 +220,15 @@ export default function IndicatorDetailPage() {
 
   useEffect(() => {
     load()
-      .catch((err) =>
+      .catch((err) => {
+        const gone = err instanceof ApiError && err.status === 404;
+        setMissing(gone);
         setLoadError(
-          err instanceof ApiError && err.status === 404
+          gone
             ? t("This indicator does not exist or is outside your ministry.")
             : t("Failed to load the indicator."),
-        ),
-      )
+        );
+      })
       .finally(() => setLoading(false));
   }, [load]);
 
@@ -318,7 +325,7 @@ export default function IndicatorDetailPage() {
       setHistory(null);
       apiFetch<HistoryEntry[]>(`/api/indicator-values/${next.id}/history/`)
         .then(setHistory)
-        .catch(() => setHistory([]));
+        .catch(() => setHistory("failed"));
     }
   }
 
@@ -370,7 +377,7 @@ export default function IndicatorDetailPage() {
       setDefinitionHistory(null);
       apiFetch<HistoryEntry[]>(`/api/indicators/${id}/history/`)
         .then(setDefinitionHistory)
-        .catch(() => setDefinitionHistory([]));
+        .catch(() => setDefinitionHistory("failed"));
     }
   }
 
@@ -381,7 +388,11 @@ export default function IndicatorDetailPage() {
         <Link href="/planning/indicators" className="small">
           {t("← Indicators")}
         </Link>
-        <div className="alert alert-danger mt-3">{loadError || t("Not found.")}</div>
+        {missing ? (
+          <div className="alert alert-warning mt-3" role="alert">{loadError}</div>
+        ) : (
+          <LoadFailed className="mt-3" text={loadError} />
+        )}
       </div>
     );
 
@@ -585,6 +596,7 @@ export default function IndicatorDetailPage() {
         indicator={indicator.id}
         unit={indicator.unit}
         targets={targets}
+        failed={targetsFailed}
         canEdit={mayAct(scope("indicator", "edit"), indicator.ministry, ownMinistry)}
         canDelete={mayAct(scope("indicator", "delete"), indicator.ministry, ownMinistry)}
         onChanged={() => Promise.all([load(), reloadTargets()])}

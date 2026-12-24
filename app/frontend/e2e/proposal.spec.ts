@@ -13,10 +13,17 @@ test("a proposal is submitted, sent back, corrected and finally approved", async
   await author.fill("#proposal-title", `Road ${code}`);
   await choose(author, "#proposal-ministry", "Plan");
   await author.fill("#proposal-cost", "250000");
+  await author.fill("#proposal-latitude", "-8.556");
+  await author.fill("#proposal-longitude", "125.56");
   await author.getByRole("button", { name: "Create", exact: true }).click();
   const row = author.locator("tr", { hasText: code });
   await row.getByRole("button", { name: "Submit for review" }).click();
   await expect(row).toContainText("Submitted");
+  // All of it can be read from the list, with its place on a map.
+  await row.getByRole("link", { name: `Road ${code}` }).click();
+  await expect(author.getByRole("heading", { level: 1 })).toContainText(`Road ${code}`);
+  await expect(author.getByRole("region", { name: "Map of the location" })).toBeVisible();
+  await author.goBack();
   // Submitted: the author can neither change nor decide it.
   await expect(row.getByRole("button")).toHaveCount(0);
 

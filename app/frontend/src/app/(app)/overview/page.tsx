@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import ExportButtons from "@/components/export/ExportButtons";
 import { YearSelect } from "@/components/YearSelect";
 import { apiFetch } from "@/lib/api";
@@ -79,7 +80,7 @@ function FrameworkTab({ framework, year }: { framework: string; year: number | n
     };
   }, [framework, year]);
 
-  if (failed) return <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>;
+  if (failed) return <LoadFailed />;
   if (!goals) return <p className="text-secondary">{t("c.loading")}</p>;
   const indicators = goals.reduce((sum, g) => sum + g.indicator_count, 0);
   const withData = goals.reduce((sum, g) => sum + g.with_data, 0);
@@ -215,7 +216,7 @@ export default function DashboardPage() {
         ))}
       </ul>
 
-      {failed && <div className="alert alert-danger" role="alert">{t("c.loadFailed")}</div>}
+      {failed && <LoadFailed />}
       {!summary && !failed && <p className="text-secondary">{t("c.loading")}</p>}
       {tab !== "summary" && <FrameworkTab framework={tab} year={year} />}
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
@@ -34,7 +35,7 @@ export default function NotificationsPage() {
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const data = await apiFetch<Paginated<NotificationRow>>(`/api/notifications/?lang=${locale}`);
+    const data = await apiFetch<Paginated<NotificationRow>>(`/api/notifications/?lang=${locale}&page_size=200`);
     setItems(data.results);
   }, [locale]);
 
@@ -69,7 +70,7 @@ export default function NotificationsPage() {
       {loading ? (
         <p className="text-secondary small">{t("common.loading")}</p>
       ) : failed ? (
-        <div className="alert alert-warning py-2 small">{t("notifications.failed")}</div>
+        <LoadFailed text={t("notifications.failed")} />
       ) : items.length === 0 ? (
         <p className="text-secondary small">{t("notifications.empty")}</p>
       ) : (

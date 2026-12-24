@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { Confirm, Modal } from "@/components/Modal";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -19,17 +20,21 @@ export interface YearlyTarget {
 /** The targets of an indicator for single years, before its final target. */
 export function useYearlyTargets(indicator: string) {
   const [targets, setTargets] = useState<YearlyTarget[]>([]);
+  const [failed, setFailed] = useState(false);
   const reload = useCallback(
     () =>
       apiFetch<Paginated<YearlyTarget>>(
         `/api/indicator-targets/?indicator=${indicator}&ordering=year&page_size=200`,
-      ).then((d) => setTargets(d.results)),
+      ).then((d) => {
+        setTargets(d.results);
+        setFailed(false);
+      }),
     [indicator],
   );
   useEffect(() => {
-    reload().catch(() => setTargets([]));
+    reload().catch(() => setFailed(true));
   }, [reload]);
-  return { targets, reload };
+  return { targets, failed, reload };
 }
 
 const EMPTY = { id: 0, year: "", value: "", source: "" };
@@ -38,6 +43,7 @@ export function YearlyTargets({
   indicator,
   unit,
   targets,
+  failed,
   canEdit,
   canDelete,
   onChanged,
@@ -45,6 +51,7 @@ export function YearlyTargets({
   indicator: number;
   unit: string;
   targets: YearlyTarget[];
+  failed: boolean;
   canEdit: boolean;
   canDelete: boolean;
   onChanged: () => Promise<unknown>;
@@ -91,7 +98,7 @@ export function YearlyTargets({
     );
   };
 
-  if (!targets.length && !canEdit) return null;
+  if (!targets.length && !canEdit && !failed) return null;
   return (
     <div className="card mb-3">
       <div className="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -103,7 +110,11 @@ export function YearlyTargets({
           </button>
         )}
       </div>
-      {targets.length === 0 ? (
+      {failed ? (
+        <div className="card-body">
+          <LoadFailed className="mb-0" onRetry={() => onChanged().catch(() => {})} />
+        </div>
+      ) : targets.length === 0 ? (
         <div className="card-body text-secondary small">
           {t("No yearly targets. Progress is measured against the final target.")}
         </div>

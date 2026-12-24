@@ -3,6 +3,23 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.1.0 — 24 December 2026
+
+Easier and safer to use. No special care is needed when updating.
+
+- A page that could not be loaded says so and offers "Try again", instead of showing "none yet"
+  or zeros.
+- The system asks before a form with unsaved text is left. Deletions are confirmed in the
+  system's own window.
+- Every proposal has its own page with description, map, documents, scores and history. The
+  decision is taken in the Reviewer hub, where all of this is in view.
+- Proposals have a location, chosen on the map. An approved project without one gets it once,
+  on its page.
+- Lists can be sorted by column. The results chain can be searched, filtered and folded.
+- The user guide opens inside the system, in the language of the screen.
+- The path at the top names the open record, amounts show the currency, and page headers fit
+  small screens.
+
 ## 1.0.0 — 24 December 2026
 
 First numbered version, meant for the pilot. Before national use it needs an independent

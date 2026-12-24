@@ -2,7 +2,7 @@
 
 The **Strategic Planning and Investment Management Information System (SPIMIS)** is a comprehensive enterprise platform developed for the Ministry of Planning and Strategic Investment (MPIE) in Timor-Leste. 
 
-**Version 1.0.0** · [what each version contains](CHANGELOG.md)
+**Version 1.1.0** · [what each version contains](CHANGELOG.md)
 
 ## 📖 Overview
 
@@ -77,7 +77,7 @@ A restore runs in one transaction: if anything fails, the database is left as it
 
 | Document | For |
 |---|---|
-| User guide: [English](./app/docs/user-guide.en.md), [Português](./app/docs/user-guide.pt.md), [Tetun](./app/docs/user-guide.tet.md) | Everyone who works with the system |
+| User guide: [English](./app/frontend/public/help/user-guide.en.md), [Português](./app/frontend/public/help/user-guide.pt.md), [Tetun](./app/frontend/public/help/user-guide.tet.md) | Everyone who works with the system |
 | [Administrator guide](./app/docs/administrator-guide.md) | Accounts, roles, settings, reporting periods |
 | [Operations guide](./app/docs/operations.md) | The people who run the server |
 | [Personal data](./app/docs/data-protection.md) | Data protection officer, security reviewers |

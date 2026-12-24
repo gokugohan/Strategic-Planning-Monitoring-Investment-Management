@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ApiError, apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { num } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { LoadFailed } from "@/components/LoadFailed";
 import { Pager } from "@/components/Pager";
+import { ordering, SortTh, type Sort } from "@/components/SortTh";
 import { ProgrammeField } from "@/components/ProgrammeField";
 
 interface Ministry {
@@ -82,6 +84,8 @@ export default function IndicatorsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterMinistry, setFilterMinistry] = useState<number | "">("");
+  const [sort, setSort] = useState<Sort>("");
+  const [failed, setFailed] = useState(false);
 
   // Form State
   const [code, setCode] = useState("");
@@ -114,13 +118,17 @@ export default function IndicatorsPage() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterMinistry, pageSize]);
+  }, [debouncedSearch, filterMinistry, pageSize, sort]);
+
+  const request = useRef(0); // a slow answer for an earlier choice is dropped
 
   async function loadIndicators(p = page) {
+    const mine = ++request.current;
     setLoading(true);
+    setFailed(false);
     try {
       const ps = pageSize === "all" ? 1000 : pageSize;
-      let url = `/api/indicators/?page=${p}&page_size=${ps}`;
+      let url = `/api/indicators/?page=${p}&page_size=${ps}${ordering(sort)}`;
       if (debouncedSearch) {
         url += `&search=${encodeURIComponent(debouncedSearch)}`;
       }
@@ -128,10 +136,13 @@ export default function IndicatorsPage() {
         url += `&ministry=${filterMinistry}`;
       }
       const data = await apiFetch<Paginated<Indicator>>(url);
+      if (mine !== request.current) return;
       setIndicators(data.results);
       setTotalCount(data.count);
+    } catch {
+      if (mine === request.current) setFailed(true);
     } finally {
-      setLoading(false);
+      if (mine === request.current) setLoading(false);
     }
   }
 
@@ -150,7 +161,7 @@ export default function IndicatorsPage() {
   useEffect(() => {
     loadIndicators(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterMinistry, pageSize]);
+  }, [page, debouncedSearch, filterMinistry, pageSize, sort]);
 
   function toggleDimension(codeValue: string) {
     setDisaggregations((prev) =>
@@ -220,7 +231,7 @@ export default function IndicatorsPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-4">
+      <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-4">
         <h1 className="h3 fw-semibold mb-0">{t("indicators.title")}</h1>
         {canCreate && (
           <button onClick={toggleForm} className="btn btn-primary">
@@ -229,7 +240,7 @@ export default function IndicatorsPage() {
         )}
       </div>
 
-      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
 
       {showForm && (
         <form onSubmit={onCreate} className="card mb-4">
@@ -474,6 +485,10 @@ export default function IndicatorsPage() {
             <div className="spinner-border spinner-border-sm" role="status" />
             {t("common.loading")}
           </div>
+        ) : failed ? (
+          <div className="card-body">
+            <LoadFailed className="mb-0" onRetry={() => loadIndicators(page)} />
+          </div>
         ) : indicators.length === 0 ? (
           <div className="card-body text-secondary small">{t("indicators.empty")}</div>
         ) : (
@@ -482,12 +497,12 @@ export default function IndicatorsPage() {
               <table className="table align-middle mb-0">
                 <thead>
                   <tr>
-                    <th>{t("indicators.field.code")}</th>
-                    <th>{t("indicators.field.name")}</th>
-                    <th>{t("indicators.field.unit")}</th>
+                    <SortTh by="code" sort={sort} onSort={setSort}>{t("indicators.field.code")}</SortTh>
+                    <SortTh by="name" sort={sort} onSort={setSort}>{t("indicators.field.name")}</SortTh>
+                    <SortTh by="unit" sort={sort} onSort={setSort}>{t("indicators.field.unit")}</SortTh>
                     <th>{t("indicators.field.baseline")} → {t("indicators.field.target")}</th>
                     <th>{t("indicators.field.frequency")}</th>
-                    <th>{t("indicators.field.ministry")}</th>
+                    <SortTh by="ministry__name" sort={sort} onSort={setSort}>{t("indicators.field.ministry")}</SortTh>
                   </tr>
                 </thead>
                 <tbody>

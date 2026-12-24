@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import ExportButtons from "@/components/export/ExportButtons";
 import { DocumentsCard, type Doc } from "@/components/goals/DocumentsCard";
 import { InstitutionsCard } from "@/components/goals/InstitutionsCard";
@@ -19,6 +20,7 @@ import { UpdatesCard } from "@/components/goals/UpdatesCard";
 import { IndicatorTable } from "@/components/programmes/IndicatorTable";
 import { ApiError, apiFetch, type Paginated } from "@/lib/api";
 import { day, type GoalOverview, type Milestone, type ProgressUpdate } from "@/lib/goals";
+import { usePageName } from "@/lib/pageName";
 import { useCan, type Scope } from "@/lib/permissions";
 import { useI18n } from "@/lib/i18n";
 
@@ -56,6 +58,8 @@ export default function GoalDetailPage() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [ministries, setMinistries] = useState<{ id: number; name: string }[]>([]);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
+  usePageName(data?.goal.code || data?.goal.title);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
@@ -72,13 +76,15 @@ export default function GoalDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    load().catch((err) =>
+    load().catch((err) => {
+      const gone = err instanceof ApiError && err.status === 404;
+      setMissing(gone);
       setError(
-        err instanceof ApiError && err.status === 404
+        gone
           ? t("This goal does not exist, or it belongs to a ministry you cannot see.")
           : t("The goal could not be loaded."),
-      ),
-    );
+      );
+    });
     apiFetch<Listed<{ id: number; name: string }>>("/api/ministries/?page_size=200")
       .then((d) => setMinistries(rows(d)))
       .catch(() => {});
@@ -98,7 +104,11 @@ export default function GoalDetailPage() {
     return (
       <div>
         {back}
-        <div className="alert alert-warning mt-3">{error}</div>
+        {missing ? (
+          <div className="alert alert-warning mt-3" role="alert">{error}</div>
+        ) : (
+          <LoadFailed className="mt-3" text={error} />
+        )}
       </div>
     );
   if (!data) return <div className="text-secondary">{t("Loading…")}</div>;
@@ -218,7 +228,7 @@ export default function GoalDetailPage() {
               </ul>
             )}
           </div>
-          {data.monitoring_visible && <DocumentsCard goalId={goal.id} ministry={goal.ministry} docs={docs} canUpload={canUpload} onChanged={changed} />}
+          {data.monitoring_visible && <DocumentsCard entityType="planning.strategicgoal" entityId={goal.id} ministry={goal.ministry} docs={docs} canUpload={canUpload} onChanged={changed} />}
         </div>
       </div>
 

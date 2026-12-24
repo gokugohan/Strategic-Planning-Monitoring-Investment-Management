@@ -2,10 +2,12 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
+import { useAsk } from "@/lib/ask";
 import { useI18n } from "@/lib/i18n";
 
 /** A dialog. The browser keeps the keyboard inside it, closes it on Escape and
- * returns to the button that opened it. */
+ * returns to the button that opened it. Closing it with text that is not saved
+ * asks first. */
 export function Modal({
   title,
   onClose,
@@ -18,6 +20,7 @@ export function Modal({
   footer?: ReactNode;
 }) {
   const { t } = useI18n();
+  const { leave } = useAsk();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -32,14 +35,14 @@ export function Modal({
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        leave(onClose, ref.current);
       }}
     >
       <div className="d-flex align-items-center justify-content-between gap-3 p-3 border-bottom">
         <h2 id={id} className="h5 mb-0">
           {title}
         </h2>
-        <button type="button" className="btn-close" aria-label={t("c.close")} onClick={onClose} />
+        <button type="button" className="btn-close" aria-label={t("c.close")} onClick={() => leave(onClose, ref.current)} />
       </div>
       <div className="p-3">{children}</div>
       {footer && <div className="d-flex justify-content-end gap-2 p-3 border-top">{footer}</div>}

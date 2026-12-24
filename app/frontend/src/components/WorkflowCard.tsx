@@ -200,7 +200,7 @@ export function WorkflowCard({ workflow, onSaved }: { workflow: Workflow; onSave
   const intermediate = states.filter((s) => !s.final);
 
   return (
-    <section className="card mb-4">
+    <section className="card mb-4" data-unsaved={editing ? "true" : undefined}>
       <div className="card-body d-flex flex-wrap gap-2 justify-content-between align-items-center">
         <h2 className="h5 mb-0">
           {workflow.name}{" "}

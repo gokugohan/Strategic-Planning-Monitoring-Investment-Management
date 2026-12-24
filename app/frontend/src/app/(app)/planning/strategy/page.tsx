@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
 import { useCan } from "@/lib/permissions";
 import { DataTableHeader } from "@/components/DataTableHeader";
+import { PlanStatusChip } from "@/components/goals/PlanStatusChip";
+import { LoadFailed } from "@/components/LoadFailed";
 import { Pager } from "@/components/Pager";
+import { ordering, SortTh, type Sort } from "@/components/SortTh";
 
 interface Ministry {
   id: number;
@@ -22,6 +25,7 @@ interface StrategicGoal {
   framework_display: string;
   ministry: number;
   ministry_name: string;
+  status: string;
   status_display: string;
   target_year: number | null;
   outcome_count: number;
@@ -67,6 +71,8 @@ export default function PlanningPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterMinistry, setFilterMinistry] = useState<number | "">("");
+  const [sort, setSort] = useState<Sort>("");
+  const [failed, setFailed] = useState(false);
 
   // Form State
   const [title, setTitle] = useState("");
@@ -89,13 +95,17 @@ export default function PlanningPage() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterMinistry, pageSize]);
+  }, [debouncedSearch, filterMinistry, pageSize, sort]);
+
+  const request = useRef(0); // a slow answer for an earlier choice is dropped
 
   async function loadGoals(p = page) {
+    const mine = ++request.current;
     setLoading(true);
+    setFailed(false);
     try {
       const ps = pageSize === "all" ? 1000 : pageSize;
-      let url = `/api/strategic-goals/?page=${p}&page_size=${ps}`;
+      let url = `/api/strategic-goals/?page=${p}&page_size=${ps}${ordering(sort)}`;
       if (debouncedSearch) {
         url += `&search=${encodeURIComponent(debouncedSearch)}`;
       }
@@ -103,10 +113,13 @@ export default function PlanningPage() {
         url += `&ministry=${filterMinistry}`;
       }
       const data = await apiFetch<Paginated<StrategicGoal>>(url);
+      if (mine !== request.current) return;
       setGoals(data.results);
       setTotalCount(data.count);
+    } catch {
+      if (mine === request.current) setFailed(true);
     } finally {
-      setLoading(false);
+      if (mine === request.current) setLoading(false);
     }
   }
 
@@ -121,7 +134,7 @@ export default function PlanningPage() {
   useEffect(() => {
     loadGoals(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterMinistry, pageSize]);
+  }, [page, debouncedSearch, filterMinistry, pageSize, sort]);
 
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -159,7 +172,7 @@ export default function PlanningPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-4">
+      <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-4">
         <h1 className="h3 fw-semibold mb-0">{t("planning.title")}</h1>
         <div className="d-flex gap-2">
           <Link href="/planning/results-chain" className="btn btn-outline-primary">
@@ -176,7 +189,7 @@ export default function PlanningPage() {
         </div>
       </div>
 
-      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
 
       {showForm && (
         <form onSubmit={onCreate} className="card mb-4">
@@ -291,6 +304,10 @@ export default function PlanningPage() {
             <div className="spinner-border spinner-border-sm" role="status" />
             {t("common.loading")}
           </div>
+        ) : failed ? (
+          <div className="card-body">
+            <LoadFailed className="mb-0" onRetry={() => loadGoals(page)} />
+          </div>
         ) : goals.length === 0 ? (
           <div className="card-body text-secondary small">{t("planning.empty")}</div>
         ) : (
@@ -299,11 +316,11 @@ export default function PlanningPage() {
               <table className="table table-hover align-middle mb-0">
                 <thead>
                   <tr>
-                    <th>{t("planning.field.title")}</th>
-                    <th>{t("planning.field.framework")}</th>
-                    <th>{t("planning.field.ministry")}</th>
-                    <th>{t("planning.field.status")}</th>
-                    <th>{t("planning.field.targetYear")}</th>
+                    <SortTh by="title" sort={sort} onSort={setSort}>{t("planning.field.title")}</SortTh>
+                    <SortTh by="framework" sort={sort} onSort={setSort}>{t("planning.field.framework")}</SortTh>
+                    <SortTh by="ministry__name" sort={sort} onSort={setSort}>{t("planning.field.ministry")}</SortTh>
+                    <SortTh by="status" sort={sort} onSort={setSort}>{t("planning.field.status")}</SortTh>
+                    <SortTh by="target_year" sort={sort} onSort={setSort}>{t("planning.field.targetYear")}</SortTh>
                   </tr>
                 </thead>
                 <tbody>
@@ -317,7 +334,7 @@ export default function PlanningPage() {
                       </td>
                       <td className="text-secondary">{t(g.framework_display)}</td>
                       <td className="text-secondary">{g.ministry_name}</td>
-                      <td className="text-secondary">{t(g.status_display)}</td>
+                      <td><PlanStatusChip status={g.status} label={g.status_display} /></td>
                       <td className="text-secondary">{g.target_year ?? "—"}</td>
                     </tr>
                   ))}

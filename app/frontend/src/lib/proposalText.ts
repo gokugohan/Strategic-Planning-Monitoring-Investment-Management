@@ -73,8 +73,6 @@ const en = {
   "proposals.saved": "Changes saved. The proposal has not been sent to the reviewers yet.",
   "proposals.reviewerComment": "A reviewer requested a revision",
   "proposals.noComment": "No comment was given. Ask the reviewer what to change.",
-  "proposals.reason": "Reason",
-  "proposals.reasonHelp": "Required. The author will see this comment.",
   "proposals.otherReviewer":
     "You created or submitted this proposal. Another person must review it.",
   "proposals.error.reference": "The ministries and municipalities could not be loaded.",
@@ -184,8 +182,6 @@ const pt: Record<Key, string> = {
   "proposals.saved": "Alterações guardadas. A proposta ainda não foi enviada aos revisores.",
   "proposals.reviewerComment": "Um revisor pediu correções",
   "proposals.noComment": "Não foi deixado nenhum comentário. Pergunte ao revisor o que deve alterar.",
-  "proposals.reason": "Motivo",
-  "proposals.reasonHelp": "Obrigatório. O autor verá este comentário.",
   "proposals.otherReviewer":
     "Criou ou submeteu esta proposta. A análise tem de ser feita por outra pessoa.",
   "proposals.error.reference": "Não foi possível carregar os ministérios e os municípios.",
@@ -292,8 +288,6 @@ const tet: Record<Key, string> = {
   "proposals.saved": "Rai ona mudansa. Proposta seidauk haruka ba revizór sira.",
   "proposals.reviewerComment": "Revizór ida husu korresaun",
   "proposals.noComment": "Laiha komentáriu. Husu ba revizór saida mak presiza muda.",
-  "proposals.reason": "Razaun",
-  "proposals.reasonHelp": "Tenke prienxe. Autór sei haree komentáriu ne'e.",
   "proposals.otherReviewer":
     "Ita mak kria ka submete proposta ne'e. Ema seluk mak tenke halo análize.",
   "proposals.error.reference": "La konsege foti lista ministériu no munisípiu.",

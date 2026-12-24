@@ -3,13 +3,14 @@
 import "leaflet/dist/leaflet.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { LoadFailed } from "@/components/LoadFailed";
 import { apiFetch, type Paginated } from "@/lib/api";
-import { googleHybridLayer } from "@/lib/googleTiles";
+import { openMap, TL_MUNICIPALITIES } from "@/lib/baseMap";
 import { useI18n } from "@/lib/i18n";
 
 interface GeoFeature {
   geometry: { coordinates: [number, number] };
-  properties: { id: number; code: string; title: string; ministry: string; status: string | null };
+  properties: { id: number; code: string; title: string; ministry: string; municipality_id: number | null; status: string | null };
 }
 
 interface FeatureCollection {
@@ -25,24 +26,6 @@ interface Ministry {
   id: number;
   name: string;
 }
-
-// Timor-Leste municipality approximate centroids for labels
-const TL_MUNICIPALITIES = [
-  { name: "Dili", lat: -8.559, lng: 125.579 },
-  { name: "Baucau", lat: -8.468, lng: 126.458 },
-  { name: "Ermera", lat: -8.751, lng: 125.398 },
-  { name: "Liquiçá", lat: -8.597, lng: 125.347 },
-  { name: "Aileu", lat: -8.729, lng: 125.569 },
-  { name: "Ainaro", lat: -9.009, lng: 125.512 },
-  { name: "Manufahi", lat: -8.99, lng: 125.66 },
-  { name: "Manatuto", lat: -8.515, lng: 126.015 },
-  { name: "Viqueque", lat: -8.858, lng: 126.362 },
-  { name: "Lautém", lat: -8.364, lng: 126.904 },
-  { name: "Los Palos", lat: -8.512, lng: 126.988 },
-  { name: "Bobonaro", lat: -8.966, lng: 125.232 },
-  { name: "Cova Lima", lat: -9.283, lng: 125.258 },
-  { name: "Oecusse", lat: -9.196, lng: 124.378 },
-];
 
 const escapeHtml = (unsafe: string | null | undefined) => {
   if (!unsafe) return "";
@@ -63,9 +46,19 @@ export default function MapPage() {
   const [ministries, setMinistries] = useState<Ministry[]>([]);
   const [filterMunicipality, setFilterMunicipality] = useState<string>("");
   const [filterMinistry, setFilterMinistry] = useState<string>("");
-  const [allFeatures, setAllFeatures] = useState<GeoFeature[]>([]);
+  const [allFeatures, setAllFeatures] = useState<GeoFeature[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const markerGroupRef = useRef<import("leaflet").FeatureGroup | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+
+  const loadProjects = useCallback(() => {
+    setFailed(false);
+    apiFetch<FeatureCollection>("/api/project-proposals/geojson/")
+      .then((fc) => setAllFeatures(fc.features))
+      .catch(() => setFailed(true));
+  }, []);
+  useEffect(loadProjects, [loadProjects]);
 
   // Load filter reference data
   useEffect(() => {
@@ -85,33 +78,8 @@ export default function MapPage() {
       const L = await import("leaflet");
       if (cancelled || !mapRef.current || mapInstanceRef.current) return;
 
-      // Google Hybrid (satellite with roads and names) by default. With an API
-      // key the licensed Map Tiles API is used; without one, Google's public
-      // tile server.
-      const map = L.map(mapRef.current, { zoomControl: true, maxZoom: 20 }).setView([-8.87, 125.7], 9);
-      mapInstanceRef.current = map;
-      const googleTiles = (layers: string) =>
-        L.tileLayer(`https://{s}.google.com/vt/lyrs=${layers}&x={x}&y={y}&z={z}`, {
-          maxZoom: 20,
-          subdomains: ["mt0", "mt1", "mt2", "mt3"],
-          attribution: '&copy; <a href="https://www.google.tl/maps" target="_blank" rel="noopener noreferrer">Google</a>',
-        });
-      const streets = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: "abcd",
-        maxZoom: 19,
-      });
-      const googleHybrid = (await googleHybridLayer(L, map)) ?? googleTiles("s,h");
-      if (cancelled) return; // the cleanup below has already removed the map
-      googleHybrid.addTo(map);
-      L.control
-        .layers(
-          { "Google Hybrid": googleHybrid, "Google Streets": googleTiles("m"), "Light map": streets },
-          undefined,
-          { position: "topright" },
-        )
-        .addTo(map);
+      const map = await openMap(L, mapRef.current, () => cancelled, (m) => (mapInstanceRef.current = m));
+      if (!map) return;
 
       // Add municipality name labels as lightweight markers
       TL_MUNICIPALITIES.forEach((m) => {
@@ -125,20 +93,12 @@ export default function MapPage() {
       });
 
       markerGroupRef.current = L.featureGroup().addTo(map);
-
-      // Load GeoJSON data
-      try {
-        const fc = await apiFetch<FeatureCollection>("/api/project-proposals/geojson/");
-        if (cancelled) return;
-        setAllFeatures(fc.features);
-        setCount(fc.features.length);
-      } catch {
-        setCount(0);
-      }
+      setMapReady(true);
     })();
 
     return () => {
       cancelled = true;
+      setMapReady(false);
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
@@ -151,14 +111,14 @@ export default function MapPage() {
     const L = await import("leaflet");
     const map = mapInstanceRef.current;
     const group = markerGroupRef.current;
-    if (!map || !group) return;
+    if (!map || !group || !allFeatures) return;
 
     group.clearLayers();
 
     const filtered = allFeatures.filter((f) => {
       const matchMunicipality =
         !filterMunicipality ||
-        (f.properties as any).municipality_id === Number(filterMunicipality);
+        f.properties.municipality_id === Number(filterMunicipality);
       const matchMinistry =
         !filterMinistry || f.properties.ministry === filterMinistry;
       return matchMunicipality && matchMinistry;
@@ -184,21 +144,22 @@ export default function MapPage() {
             <div style="margin-top:6px">
               <span style="font-size:11px;padding:2px 8px;border-radius:12px;background:${markerColor};color:#fff">${escapeHtml(f.properties.status ?? "—")}</span>
             </div>
+            <a href="/appraisal/proposals/${f.properties.id}" style="display:inline-block;margin-top:8px;font-size:12px">${escapeHtml(t("Open the proposal"))}</a>
           </div>`
         )
         .addTo(group);
     }
 
     setCount(filtered.length);
-  }, [allFeatures, filterMunicipality, filterMinistry]);
+  }, [allFeatures, filterMunicipality, filterMinistry, t]);
 
   useEffect(() => {
-    if (allFeatures.length > 0) updateMarkers();
-  }, [allFeatures, filterMunicipality, filterMinistry, updateMarkers]);
+    if (mapReady) updateMarkers();
+  }, [mapReady, updateMarkers]);
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
+      <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
         <h1 className="h3 fw-semibold mb-0">{t("map.title")}</h1>
         <div className="d-flex align-items-center gap-2">
           {count !== null && (
@@ -296,10 +257,11 @@ export default function MapPage() {
 
         {/* Map */}
         <div className={`col-12 ${sidebarOpen ? "col-md-9" : "col-md-12"}`}>
-          {count === 0 && (
+          {failed && <LoadFailed className="mb-2" onRetry={loadProjects} />}
+          {count === 0 && !failed && (
             <div className="alert alert-info mb-2 small">
               <i className="bi bi-info-circle me-1" />
-              {t("map.empty")}
+              {t(allFeatures?.length ? "No project matches these filters." : "map.empty")}
             </div>
           )}
           <div

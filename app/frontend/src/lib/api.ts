@@ -1,4 +1,5 @@
 import { touchSavedUser } from "./savedUser";
+import { WRITTEN } from "./unsaved";
 import { withLock } from "./withLock";
 
 export const API_BASE =
@@ -54,6 +55,11 @@ export class ApiError extends Error {
  */
 const CREDENTIALS: RequestCredentials = "include";
 
+/** Tells the page whether what was entered is now saved (see lib/unsaved). */
+function written(ok: boolean) {
+  window.dispatchEvent(new CustomEvent(WRITTEN, { detail: ok }));
+}
+
 /** Result of the password step (and of each 2FA step). */
 export type LoginResult =
   | { kind: "signed_in"; user: User; recovery_codes?: string[]; recovery_codes_remaining?: number }
@@ -68,6 +74,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => null);
+  written(res.ok);
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
 }
@@ -163,6 +170,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers.set("Content-Type", "application/json");
     return fetch(`${API_BASE}${path}`, { ...init, headers, credentials: CREDENTIALS });
   });
+  if (init.method && init.method !== "GET") written(res.ok);
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data);
@@ -179,6 +187,7 @@ export async function apiUpload<T>(
   const res = await withRefresh(() =>
     fetch(`${API_BASE}${path}`, { method, body: formData, credentials: CREDENTIALS }),
   );
+  written(res.ok);
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
