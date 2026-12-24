@@ -105,8 +105,8 @@ def _s3():
         endpoint_url=settings.S3_ENDPOINT_URL,
         aws_access_key_id=settings.S3_ACCESS_KEY,
         aws_secret_access_key=settings.S3_SECRET_KEY,
-        region_name="us-east-1",
-        config=Config(s3={"addressing_style": "path"}, retries={"max_attempts": 5}),
+        region_name=settings.S3_REGION,
+        config=Config(s3={"addressing_style": settings.S3_ADDRESSING_STYLE}, retries={"max_attempts": 5}),
     )
 
 

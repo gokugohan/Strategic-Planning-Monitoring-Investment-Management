@@ -3,6 +3,12 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.9.1 — 25 December 2026
+
+- SPIMIS can run on Railway: images for the web entrance and the database in
+  `app/infra/railway`, described in the operations guide, section 11.
+- Documents can be kept in a hosted S3 store (`S3_REGION`, `S3_ADDRESSING_STYLE`).
+
 ## 1.9.0 — 25 December 2026
 
 - The sign-in page has the header, menu and footer of the public pages, with the form on the

@@ -164,6 +164,9 @@ S3_BUCKET = env("S3_BUCKET", default="spimis-documents")
 S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://seaweedfs:8333")
 S3_ACCESS_KEY = env("S3_ACCESS_KEY", default="spimis")
 S3_SECRET_KEY = env("S3_SECRET_KEY", default="spimis-secret")
+S3_REGION = env("S3_REGION", default="us-east-1")
+# "path" for a store of our own; hosted stores may need "virtual".
+S3_ADDRESSING_STYLE = env("S3_ADDRESSING_STYLE", default="path")
 
 # Automated backups (apps.backups): database dump + document copies under
 # BACKUP_DIR, which should be separate (and ideally off-site) storage.
@@ -204,8 +207,8 @@ STORAGES = {
             "endpoint_url": S3_ENDPOINT_URL,
             "access_key": S3_ACCESS_KEY,
             "secret_key": S3_SECRET_KEY,
-            "region_name": "us-east-1",
-            "addressing_style": "path",  # self-hosted S3 stores use path-style addressing
+            "region_name": S3_REGION,
+            "addressing_style": S3_ADDRESSING_STYLE,
             "file_overwrite": False,
             "querystring_auth": True,       # signed URLs — documents are not public
             "querystring_expire": 3600,     # URL expires after 1 hour
@@ -294,7 +297,7 @@ MFA_REQUIRED_ROLES = env.list(
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",
     "DESCRIPTION": "Strategic Planning, Monitoring & Investment Management Information System",
-    "VERSION": "1.9.0",
+    "VERSION": "1.9.1",
     "SERVE_INCLUDE_SCHEMA": False,
     # The description of the API is for people with an account.
     "SERVE_PERMISSIONS": ["apps.rbac.access.HasInternalAccess"],

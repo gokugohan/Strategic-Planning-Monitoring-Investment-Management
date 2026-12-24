@@ -1,0 +1,44 @@
+# The only service with a public address. Railway ends HTTPS in front of it and
+# puts the visitor's address in X-Real-IP; that one value is passed on, so that a
+# visitor cannot invent an address.
+{
+	auto_https off
+	admin off
+	servers {
+		timeouts {
+			read_body 5m
+		}
+	}
+}
+
+:{$PORT} {
+	encode zstd gzip
+	request_body {
+		max_size 30MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Robots-Tag "{$ROBOTS:noindex, nofollow}"
+		-Server
+	}
+	handle /caddy-health {
+		respond "ok"
+	}
+	@backend path /api/* /console/* /static/*
+	handle @backend {
+		reverse_proxy {$BACKEND_HOST}:8000 {
+			header_up X-Forwarded-For {header.X-Real-IP}
+			header_up X-Forwarded-Proto https
+		}
+	}
+	handle {
+		reverse_proxy {$FRONTEND_HOST}:3000 {
+			header_up X-Forwarded-For {header.X-Real-IP}
+			header_up X-Forwarded-Proto https
+		}
+	}
+	log {
+		output stdout
+		format json
+	}
+}
