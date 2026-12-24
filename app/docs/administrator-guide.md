@@ -132,9 +132,8 @@ Loading does not make anything public. *Show the indicators to the public* puts 
 indicators on the public page, and *Take them off* removes them. Projects are published by
 two people: one writes the text on the page of the project, another publishes it.
 
-Once loaded, the pages that show these figures end with **References**, for every user: the
-documents, and for a single indicator or project the exact page. PDF and Excel reports end with
-them too. Figures that people entered have no reference.
+The documents behind the figures are listed on this page, on the public pages and at the end
+of PDF and Excel reports. Figures that people entered have no reference.
 
 The demonstration data uses the same ministries and years. Remove it first (**System Health**)
 if you want all official figures, but note that this deletes all planning data. The ministry

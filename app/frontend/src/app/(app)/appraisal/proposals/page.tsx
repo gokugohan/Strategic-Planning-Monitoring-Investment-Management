@@ -18,6 +18,7 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { LocationField, NO_PLACE, type Place } from "@/components/LocationField";
 import { ordering, SortTh, type Sort } from "@/components/SortTh";
 import { YearSelect } from "@/components/YearSelect";
+import { recordPath } from "@/lib/recordPath";
 
 interface Ministry {
   id: number;
@@ -519,7 +520,7 @@ export default function ProposalsPage() {
                   {proposals.map((p) => (
                     <tr key={p.id}>
                       <td className="text-nowrap fw-medium">{p.code}</td>
-                      <td><Link href={`/appraisal/proposals/${p.id}`}>{p.title}</Link></td>
+                      <td><Link href={recordPath("/appraisal/proposals", p.id, p.title)}>{p.title}</Link></td>
                       <td className="text-secondary">{p.ministry_name}</td>
                       <td className="text-secondary">{p.estimated_cost ? usd(p.estimated_cost) : "—"}</td>
                       <td>
@@ -553,7 +554,7 @@ export default function ProposalsPage() {
                           {/* A decision is taken where the whole proposal can be read. */}
                           {p.available_transitions.length > 0 &&
                           (p.in_review || p.available_transitions.some((tr) => tr.comment_required)) ? (
-                            <Link href={`/appraisal/proposals/${p.id}`} className="btn btn-sm btn-outline-primary">
+                            <Link href={recordPath("/appraisal/proposals", p.id, p.title)} className="btn btn-sm btn-outline-primary">
                               {t("Review")}
                               <span className="visually-hidden"> {p.code}</span>
                             </Link>

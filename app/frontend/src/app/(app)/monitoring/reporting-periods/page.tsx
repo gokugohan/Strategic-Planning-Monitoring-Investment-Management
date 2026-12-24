@@ -17,6 +17,7 @@ import { useCan } from "@/lib/permissions";
 import { day, todayIso } from "@/lib/projects";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
+import { recordPath } from "@/lib/recordPath";
 
 interface Period {
   id: number;
@@ -437,7 +438,7 @@ export default function ReportingPeriodsPage() {
                       <ul className="small mt-2 mb-0">
                         {r.missing.map((m) => (
                           <li key={m.id}>
-                            <Link href={`/planning/indicators/${m.id}`}>{m.name}</Link>{" "}
+                            <Link href={recordPath("/planning/indicators", m.id, m.name)}>{m.name}</Link>{" "}
                             <span className="text-secondary">{m.code}</span>
                           </li>
                         ))}

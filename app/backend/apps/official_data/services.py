@@ -107,14 +107,7 @@ def status() -> dict[str, dict[str, str]]:
     return answer
 
 
-# --- References under the pages ----------------------------------------------
-
-MODELS = {
-    "goals": StrategicGoal,
-    "indicators": Indicator,
-    "budget": BudgetCeiling,
-    "projects": ProjectProposal,
-}
+# --- References of reports and public pages ------------------------------------
 
 
 def _cited_breakdowns(entry: dict) -> list[dict]:
@@ -170,52 +163,6 @@ def documents(keys) -> list[dict]:
                     place = cite.get("page") or cite["locator"]
                     places.setdefault(cite["source"], {})[place] = None
     return [{**s, "places": list(places[s["id"]])} for s in dataset()["sources"] if s["id"] in places]
-
-
-def breakdown_references() -> list[dict]:
-    """The documents of the figures by sex, disability and municipality."""
-    keys = set(loaded("indicator").values())
-    used = {
-        cite["source"]
-        for key, entry in _entries("indicators")
-        if key in keys
-        for cite in _cited_breakdowns(entry)
-    }
-    shown = ("id", "title", "publisher", "published", "status", "url")
-    return [{k: s[k] for k in shown} for s in dataset()["sources"] if s["id"] in used]
-
-
-def references(sections=SECTIONS, object_id: int | None = None) -> list[dict]:
-    """The documents behind the official figures that are in the system now.
-
-    With ``object_id``, of that one record and with the exact place; a goal also
-    shows its indicators, so their documents follow."""
-    found: dict[tuple, dict] = {}
-    if object_id is not None and list(sections) == ["goals"]:
-        sections = ["goals", "indicators"]
-    for section in sections:
-        model = MODELS[section]
-        records = OfficialRecord.objects.filter(
-            content_type=ContentType.objects.get_for_model(model)
-        )
-        if object_id is not None:
-            of_goal = Indicator.objects.filter(goal_id=object_id).values("pk")
-            records = records.filter(
-                object_id__in=of_goal if "goals" in sections and section == "indicators" else [object_id]
-            )
-        live = set(model.objects.values_list("pk", flat=True))
-        keys = {r.key for r in records if r.object_id in live}
-        for key, entry in _entries(section):
-            if key not in keys:
-                continue
-            for cite in _cited(section, entry):
-                place = {} if object_id is None else {k: v for k, v in cite.items() if k != "source"}
-                found[(cite["source"], *map(str, place.values()))] = {
-                    **{k: _source(cite["source"])[k] for k in ("id", "title", "publisher", "published", "status")},
-                    "url": _source(cite["source"])["url"],
-                    **{k: v for k, v in place.items() if v},
-                }
-    return list(found.values())
 
 
 # --- Loading ----------------------------------------------------------------

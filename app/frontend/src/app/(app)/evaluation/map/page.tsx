@@ -7,6 +7,7 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { apiFetch, type Paginated } from "@/lib/api";
 import { openMap, TL_MUNICIPALITIES } from "@/lib/baseMap";
 import { useI18n } from "@/lib/i18n";
+import { recordPath } from "@/lib/recordPath";
 
 interface GeoFeature {
   geometry: { coordinates: [number, number] };
@@ -144,7 +145,7 @@ export default function MapPage() {
             <div style="margin-top:6px">
               <span style="font-size:11px;padding:2px 8px;border-radius:12px;background:${markerColor};color:#fff">${escapeHtml(f.properties.status ?? "—")}</span>
             </div>
-            <a href="/appraisal/proposals/${f.properties.id}" style="display:inline-block;margin-top:8px;font-size:12px">${escapeHtml(t("Open the proposal"))}</a>
+            <a href="${recordPath("/appraisal/proposals", f.properties.id, f.properties.title)}" style="display:inline-block;margin-top:8px;font-size:12px">${escapeHtml(t("Open the proposal"))}</a>
           </div>`
         )
         .addTo(group);

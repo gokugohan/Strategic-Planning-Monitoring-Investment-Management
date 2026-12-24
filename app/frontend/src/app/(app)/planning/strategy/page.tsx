@@ -12,6 +12,7 @@ import { PlanStatusChip } from "@/components/goals/PlanStatusChip";
 import { LoadFailed } from "@/components/LoadFailed";
 import { Pager } from "@/components/Pager";
 import { ordering, SortTh, type Sort } from "@/components/SortTh";
+import { recordPath } from "@/lib/recordPath";
 
 interface Ministry {
   id: number;
@@ -327,7 +328,7 @@ export default function PlanningPage() {
                   {goals.map((g) => (
                     <tr key={g.id}>
                       <td>
-                        <Link href={`/planning/goals/${g.id}`} className="fw-medium">
+                        <Link href={recordPath("/planning/goals", g.id, g.title)} className="fw-medium">
                           {g.title}
                         </Link>
                         {g.code && <span className="ms-2 text-secondary small">{g.code}</span>}

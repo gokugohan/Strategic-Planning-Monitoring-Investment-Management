@@ -172,40 +172,6 @@ def test_sections_are_separate(admin):
 
 
 @pytest.mark.django_db
-def test_pages_name_the_documents_of_what_is_loaded(planner_user, admin):
-    url = "/api/references/?sections="
-    assert admin.get(f"{url}indicators,budget,projects").data == []
-    post(admin, "load")
-    admin.force_authenticate(planner_user)  # every signed-in person sees where figures come from
-
-    titles = {r["id"] for r in admin.get(f"{url}budget").data}
-    assert titles == {"cge-2023", "cge-2024", "exec-2025", "exec-2026-q2"}
-
-    growth = Indicator.objects.get(code="TL-GDP-NONOIL")
-    places = {(r["id"], r["locator"]) for r in admin.get(f"{url}indicators&id={growth.pk}").data}
-    assert places == {("or-2026", "page 14, figure 2.2.2"), ("inetl-gdp-2025", "page 3, table I")}
-
-    goal = StrategicGoal.objects.get(code="SDP-3")
-    ids = [r["id"] for r in admin.get(f"{url}goals&id={goal.pk}").data]
-    assert ids[0] == "sdp-2011" and {"worldbank", "un-sdg"} <= set(ids)
-    assert goal.outcomes.first().title == "Roads and bridges"
-
-    airport = ProjectProposal.objects.get(code="TL-SUAI-AIRPORT")
-    [reference] = admin.get(f"{url}projects&id={airport.pk}").data
-    assert reference["page"] == 47 and reference["url"].endswith(".pdf")
-
-    airport.delete()  # what is gone needs no reference
-    assert admin.get(f"{url}projects&id={airport.pk}").data == []
-    assert admin.get(f"{url}users").status_code == 400
-    assert admin.get(f"{url}budget&id=x").status_code == 400
-
-
-@pytest.mark.django_db
-def test_references_need_a_sign_in(api_client):
-    assert api_client.get("/api/references/?sections=budget").status_code == 401
-
-
-@pytest.mark.django_db
 @pytest.mark.parametrize("first,second", [("goals", "indicators"), ("indicators", "goals")])
 def test_goals_and_indicators_find_each_other_and_part_again(admin, first, second):
     post(admin, "load", sections=[first])
@@ -225,8 +191,7 @@ def test_goals_and_indicators_find_each_other_and_part_again(admin, first, secon
 
 
 @pytest.mark.django_db
-def test_inclusion_page_compares_the_groups_and_names_the_documents(admin):
-    assert admin.get("/api/references/?sections=breakdowns").data == []
+def test_inclusion_page_compares_the_groups(admin):
     post(admin, "load")
     data = admin.get("/api/dashboard/cross-cutting/").data
     assert {d["code"]: d["with_data"] for d in data["dimensions"]} == {
@@ -238,8 +203,6 @@ def test_inclusion_page_compares_the_groups_and_names_the_documents(admin):
     assert float(school["disability"]["gap"]) == 42.8 and float(school["disability"]["total"]) == 58.7
     towns = rows["TL-POP-PROJECTION"]["municipality"]
     assert towns["period"] == "2026" and len(towns["groups"]) == 14
-    ids = {r["id"] for r in admin.get("/api/references/?sections=breakdowns").data}
-    assert ids == {"worldbank", "inetl-projection", "census-2022", "census-2022-disability"}
 
 
 @pytest.mark.django_db

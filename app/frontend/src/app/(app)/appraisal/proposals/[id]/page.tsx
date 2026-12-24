@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { LoadFailed } from "@/components/LoadFailed";
@@ -10,13 +9,15 @@ import { ApiError, apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { usePageName } from "@/lib/pageName";
 import type { Proposal } from "@/lib/proposals";
+import { recordPath, useRecordAddress, useRecordId } from "@/lib/recordPath";
 
 export default function ProposalPage() {
   const { t } = useI18n();
-  const { id } = useParams<{ id: string }>();
+  const id = useRecordId();
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [problem, setProblem] = useState<"" | "missing" | "failed">("");
   usePageName(proposal?.code);
+  useRecordAddress("/appraisal/proposals", proposal);
 
   const load = useCallback(async () => {
     setProblem("");
@@ -60,7 +61,7 @@ export default function ProposalPage() {
                 </Link>
               )}
               {proposal.is_approved && (
-                <Link href={`/implementation/projects/${proposal.id}`} className="btn btn-outline-secondary">
+                <Link href={recordPath("/implementation/projects", proposal.id, proposal.title)} className="btn btn-outline-secondary">
                   {t("Open the project")}
                 </Link>
               )}

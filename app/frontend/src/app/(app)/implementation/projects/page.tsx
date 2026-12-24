@@ -17,6 +17,7 @@ import { apiFetch, type Paginated } from "@/lib/api";
 import { SCHEDULE_META, STAGES, day, hasBudget, money, type Project, type ScheduleStatus } from "@/lib/projects";
 import { useI18n } from "@/lib/i18n";
 import { useYear, withYear } from "@/lib/year";
+import { recordPath } from "@/lib/recordPath";
 
 const STATUS_ORDER: ScheduleStatus[] = ["delayed", "at_risk", "on_track", "not_started", "not_reported", "completed"];
 
@@ -196,7 +197,7 @@ export default function ProjectsPage() {
                 {sorted.map((p) => (
                   <tr key={p.id}>
                     <td>
-                      <Link href={`/implementation/projects/${p.id}`} className="fw-medium">
+                      <Link href={recordPath("/implementation/projects", p.id, p.title)} className="fw-medium">
                         {p.title}
                       </Link>
                       <span className="d-block small text-secondary">

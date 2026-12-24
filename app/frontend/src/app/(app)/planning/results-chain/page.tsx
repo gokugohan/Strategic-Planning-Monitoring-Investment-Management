@@ -7,6 +7,7 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { usePageName } from "@/lib/pageName";
+import { recordPath } from "@/lib/recordPath";
 
 interface Program {
   id: number;
@@ -198,7 +199,7 @@ export default function ResultsChainPage() {
                 </summary>
 
                 <div className="ps-3 ps-md-4 ms-2 ms-md-3 pt-3 border-start border-2 border-primary-subtle">
-                  <Link href={`/planning/goals/${goal.id}`} className="small d-inline-block mb-3">
+                  <Link href={recordPath("/planning/goals", goal.id, goal.title)} className="small d-inline-block mb-3">
                     {t("Open the goal")}
                   </Link>
                   {goal.outcomes.map((outcome) => (

@@ -6,7 +6,6 @@
  */
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CartesianGrid,
@@ -39,6 +38,7 @@ import {
 import { useAsk } from "@/lib/ask";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
+import { recordPath, useRecordAddress, useRecordId } from "@/lib/recordPath";
 
 interface Doc {
   id: number;
@@ -57,7 +57,7 @@ const ms = (iso: string) => new Date(`${iso}T00:00:00`).getTime();
 
 export default function ProjectDetailPage() {
   const { t } = useI18n();
-  const { id } = useParams<{ id: string }>();
+  const id = useRecordId();
   const { scope, ownMinistry, asPartner } = useCan();
 
   const [project, setProject] = useState<Project | null>(null);
@@ -67,6 +67,7 @@ export default function ProjectDetailPage() {
   const [loadError, setLoadError] = useState("");
   const [missing, setMissing] = useState(false);
   usePageName(project?.code);
+  useRecordAddress("/implementation/projects", project);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
 
@@ -160,7 +161,7 @@ export default function ProjectDetailPage() {
         </div>
         <div className="d-flex gap-2 align-items-center">
           <ScheduleBadge schedule={s} />
-          <Link href={`/appraisal/proposals/${id}`} className="btn btn-sm btn-outline-secondary">
+          <Link href={recordPath("/appraisal/proposals", project.id, project.title)} className="btn btn-sm btn-outline-secondary">
             {t("Proposal")}
           </Link>
         </div>

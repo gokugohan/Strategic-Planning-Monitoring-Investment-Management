@@ -3,6 +3,16 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.7.0 — 24 December 2026
+
+Readable addresses. No special care is needed when updating.
+
+- The address of a goal, indicator, proposal or project has its name after the number, such as
+  `/planning/goals/42-roads-and-bridges`. Addresses with the number only keep working.
+- The documents behind the official figures are no longer listed under every page. They are on
+  **Official data**, on the public pages and in PDF and Excel reports. The address
+  `/api/references/` is gone.
+
 ## 1.6.0 — 24 December 2026
 
 Publishing projects together. No special care is needed when updating.

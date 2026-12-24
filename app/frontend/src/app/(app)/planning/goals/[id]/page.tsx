@@ -7,7 +7,6 @@
  */
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { LoadFailed } from "@/components/LoadFailed";
@@ -23,6 +22,7 @@ import { day, type GoalOverview, type Milestone, type ProgressUpdate } from "@/l
 import { usePageName } from "@/lib/pageName";
 import { useCan, type Scope } from "@/lib/permissions";
 import { useI18n } from "@/lib/i18n";
+import { useRecordAddress, useRecordId } from "@/lib/recordPath";
 
 type Listed<T> = T[] | Paginated<T>;
 const rows = <T,>(d: Listed<T>) => (Array.isArray(d) ? d : d.results);
@@ -48,7 +48,7 @@ function Tile({ label, children, note }: { label: string; children: React.ReactN
 
 export default function GoalDetailPage() {
   const { t } = useI18n();
-  const { id } = useParams<{ id: string }>();
+  const id = useRecordId();
   const { scope, ownMinistry } = useCan();
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -60,6 +60,7 @@ export default function GoalDetailPage() {
   const [error, setError] = useState("");
   const [missing, setMissing] = useState(false);
   usePageName(data?.goal.code || data?.goal.title);
+  useRecordAddress("/planning/goals", data?.goal);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {

@@ -13,6 +13,7 @@ import { useYear, withYear } from "@/lib/year";
 import { SortTh, useSorted } from "@/components/SortTh";
 import { YearSelect } from "@/components/YearSelect";
 import { CategoryField, useDimensions } from "@/components/CategoryField";
+import { recordPath } from "@/lib/recordPath";
 
 interface ProgressRow {
   id: number;
@@ -159,7 +160,7 @@ export default function MEPage() {
                   <Fragment key={r.id}>
                     <tr>
                       <td>
-                        <Link href={`/planning/indicators/${r.id}`} className="fw-medium">{r.name}</Link>
+                        <Link href={recordPath("/planning/indicators", r.id, r.name)} className="fw-medium">{r.name}</Link>
                         <span className="d-block text-secondary small">
                           {r.code} ({r.unit})
                         </span>

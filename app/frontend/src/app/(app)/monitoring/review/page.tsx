@@ -14,6 +14,7 @@ import { apiFetch, type Paginated } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useCan } from "@/lib/permissions";
 import { errorText, num } from "@/lib/programmes";
+import { recordPath } from "@/lib/recordPath";
 
 interface Waiting {
   id: number;
@@ -165,7 +166,7 @@ export default function DataReviewPage() {
                         />
                       </td>
                       <td>
-                        <Link href={`/planning/indicators/${r.indicator}`}>{r.indicator_name}</Link>
+                        <Link href={recordPath("/planning/indicators", r.indicator, r.indicator_name)}>{r.indicator_name}</Link>
                         <span className="d-block small text-secondary">
                           {r.indicator_code} · {r.ministry_name}
                         </span>

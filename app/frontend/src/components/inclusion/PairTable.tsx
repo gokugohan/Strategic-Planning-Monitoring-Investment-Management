@@ -3,6 +3,7 @@ import Link from "next/link";
 import { difference, type CrossDimension, type CrossIndicator } from "@/lib/crossCutting";
 import { num } from "@/lib/programmes";
 import { useI18n } from "@/lib/i18n";
+import { recordPath } from "@/lib/recordPath";
 
 const COLOURS = ["var(--viz-series-1)", "var(--viz-series-2)"];
 
@@ -10,7 +11,7 @@ export function IndicatorCell({ indicator: i }: { indicator: CrossIndicator }) {
   const { t } = useI18n();
   return (
     <td style={{ minWidth: 200 }}>
-      <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
+      <Link href={recordPath("/planning/indicators", i.id, i.name)}>{i.name}</Link>
       <div className="text-secondary">
         {i.unit} · {t(i.direction_display)}
       </div>
@@ -28,7 +29,7 @@ export function MissingData({ indicators }: { indicators: CrossIndicator[] }) {
       {indicators.map((i, n) => (
         <span key={i.id}>
           {n > 0 && ", "}
-          <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
+          <Link href={recordPath("/planning/indicators", i.id, i.name)}>{i.name}</Link>
         </span>
       ))}
     </p>

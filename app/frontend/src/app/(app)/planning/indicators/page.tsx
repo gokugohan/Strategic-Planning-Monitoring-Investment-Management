@@ -12,6 +12,7 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { Pager } from "@/components/Pager";
 import { ordering, SortTh, type Sort } from "@/components/SortTh";
 import { ProgrammeField } from "@/components/ProgrammeField";
+import { recordPath } from "@/lib/recordPath";
 
 interface Ministry {
   id: number;
@@ -510,7 +511,7 @@ export default function IndicatorsPage() {
                     <tr key={i.id}>
                       <td className="text-nowrap fw-medium">{i.code}</td>
                       <td>
-                        <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
+                        <Link href={recordPath("/planning/indicators", i.id, i.name)}>{i.name}</Link>
                         {i.goal_title && (
                           <span className="d-block text-secondary small">{i.goal_title}</span>
                         )}

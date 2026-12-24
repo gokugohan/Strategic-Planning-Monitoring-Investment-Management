@@ -11,6 +11,7 @@ import { apiFetch, downloadFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { errorText, num, pct, usd } from "@/lib/programmes";
+import { recordPath } from "@/lib/recordPath";
 
 interface Side {
   value: string | null;
@@ -275,7 +276,7 @@ export default function ComparePage() {
                       return (
                         <tr key={i.id}>
                           <th scope="row" className="fw-normal" style={{ minWidth: 180 }}>
-                            <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
+                            <Link href={recordPath("/planning/indicators", i.id, i.name)}>{i.name}</Link>
                             <span className="d-block text-secondary">
                               {i.unit}
                               {i.direction === "decrease" && ` · ${t("lower is better")}`}

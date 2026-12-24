@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ProgressBar } from "@/components/projects/ProjectBits";
 import { num, type IndicatorRow } from "@/lib/programmes";
 import { useI18n } from "@/lib/i18n";
+import { recordPath } from "@/lib/recordPath";
 
 function withYear(value: string | null, year: number | null) {
   return value === null ? "—" : `${num(value)}${year ? ` (${year})` : ""}`;
@@ -36,7 +37,7 @@ export function IndicatorTable({
           {indicators.map((i) => (
             <tr key={i.id}>
               <td style={{ minWidth: 200 }}>
-                <Link href={`/planning/indicators/${i.id}`}>{i.name}</Link>
+                <Link href={recordPath("/planning/indicators", i.id, i.name)}>{i.name}</Link>
                 <div className="text-secondary">{i.unit} · {i.ministry_name}</div>
               </td>
               <td className="text-end text-nowrap">{withYear(i.baseline_value, i.baseline_year)}</td>

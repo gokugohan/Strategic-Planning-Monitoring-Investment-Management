@@ -7,7 +7,6 @@
  */
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CartesianGrid,
@@ -29,6 +28,7 @@ import { usePageName } from "@/lib/pageName";
 import { useCan, type Scope } from "@/lib/permissions";
 import { useI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/programmes";
+import { useRecordAddress, useRecordId } from "@/lib/recordPath";
 
 interface Indicator {
   id: number;
@@ -178,7 +178,7 @@ function HistoryList({ entries }: { entries: HistoryEntry[] | null | "failed" })
 
 export default function IndicatorDetailPage() {
   const { t } = useI18n();
-  const { id } = useParams<{ id: string }>();
+  const id = useRecordId();
   const { scope, ownMinistry, asPartner } = useCan();
 
   const [indicator, setIndicator] = useState<Indicator | null>(null);
@@ -187,6 +187,7 @@ export default function IndicatorDetailPage() {
   const [loadError, setLoadError] = useState("");
   const [missing, setMissing] = useState(false);
   usePageName(indicator?.code);
+  useRecordAddress("/planning/indicators", indicator && { id: indicator.id, title: indicator.name });
   const [loading, setLoading] = useState(true);
 
   const [panel, setPanel] = useState<Panel>(null);

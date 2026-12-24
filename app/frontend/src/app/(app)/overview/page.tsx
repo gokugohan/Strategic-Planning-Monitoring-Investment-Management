@@ -13,6 +13,7 @@ import { pct } from "@/lib/programmes";
 import { money } from "@/lib/projects";
 import { workflowName } from "@/lib/proposalText";
 import { useYear, withYear } from "@/lib/year";
+import { recordPath } from "@/lib/recordPath";
 
 interface Summary {
   counts: { strategic_goals: number; indicators: number; proposals: number; allocations: number };
@@ -114,7 +115,7 @@ function FrameworkTab({ framework, year }: { framework: string; year: number | n
               {goals.map((g) => (
                 <tr key={g.id}>
                   <td>
-                    <Link href={`/planning/goals/${g.id}`}>
+                    <Link href={recordPath("/planning/goals", g.id, g.title)}>
                       {g.code && <strong>{g.code} </strong>}
                       {g.title}
                     </Link>
