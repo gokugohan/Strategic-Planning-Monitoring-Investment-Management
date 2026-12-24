@@ -1,0 +1,385 @@
+"""Shows, loads and removes the official dataset (data/timor_leste.json).
+
+The file holds published figures of Timor-Leste with the document, page and
+address each of them comes from. Loading never overwrites what is in the system,
+and removing never deletes what a person entered, changed or built upon.
+"""
+
+import json
+from collections import Counter
+from datetime import date
+from decimal import Decimal
+from functools import cache
+from pathlib import Path
+
+from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
+
+from apps.budget.models import BudgetAllocation, BudgetCeiling, Expenditure, FundingSource
+from apps.datacollection.models import IndicatorValue
+from apps.documents.models import Document
+from apps.indicators.models import Indicator
+from apps.organization.models import Ministry, Municipality, Sector
+from apps.proposals.models import ProjectProposal
+from apps.workflow.models import WorkflowDefinition, WorkflowInstance, WorkflowState
+
+from .models import OfficialRecord
+
+SECTIONS = ("indicators", "budget", "projects")
+FILE = Path(__file__).parent / "data" / "timor_leste.json"
+
+# Not content: they change without anybody editing the record.
+BOOKKEEPING = {"id", "created_at", "updated_at", "updated_by_id", "deleted_at", "deleted_by_id"}
+
+
+@cache
+def dataset() -> dict:
+    return json.loads(FILE.read_text(encoding="utf-8"))
+
+
+def _source(source_id: str) -> dict:
+    return next(s for s in dataset()["sources"] if s["id"] == source_id)
+
+
+def _content(obj) -> dict:
+    return {
+        f.attname: str(getattr(obj, f.attname))
+        for f in obj._meta.concrete_fields
+        if f.attname not in BOOKKEEPING
+    }
+
+
+def _find(record: OfficialRecord):
+    """The record of the system, also from the recycle bin; None when it is gone."""
+    model = record.content_type.model_class()
+    return model._base_manager.filter(pk=record.object_id).first() if model else None
+
+
+def _live(record: OfficialRecord | None):
+    obj = record and _find(record)
+    return None if obj is None or getattr(obj, "is_deleted", False) else obj
+
+
+# --- What is where ----------------------------------------------------------
+
+
+def _entries(section: str) -> list[tuple[str, dict]]:
+    data = dataset()
+    if section == "indicators":
+        return [(f"indicator:{i['code']}", i) for i in data["indicators"]]
+    if section == "budget":
+        return [(f"ceiling:{b['institution']}:{b['year']}", b) for b in data["budget"]]
+    return [(f"project:{p['code']}", p) for p in data["projects"]]
+
+
+def _in_the_way(section: str) -> set[str]:
+    """Entries whose place is taken by a live record with the same code or year."""
+    if section == "indicators":
+        codes = Indicator.objects.values_list("code", flat=True)
+        return {f"indicator:{c}" for c in codes}
+    if section == "budget":
+        rows = BudgetCeiling.objects.values_list("ministry__code", "fiscal_year")
+        return {f"ceiling:{code}:{year}" for code, year in rows}
+    return {f"project:{c}" for c in ProjectProposal.objects.values_list("code", flat=True)}
+
+
+def status() -> dict[str, dict[str, str]]:
+    """For each entry: ``loaded``, ``changed`` (by a person since), ``taken``
+    (the system has another record in its place) or ``absent``."""
+    records = {r.key: r for r in OfficialRecord.objects.select_related("content_type")}
+    answer = {}
+    for section in SECTIONS:
+        taken = _in_the_way(section)
+        states = {}
+        for key, _ in _entries(section):
+            obj = _live(records.get(key))
+            if obj is not None:
+                states[key] = "loaded" if _content(obj) == records[key].loaded else "changed"
+            else:
+                states[key] = "taken" if key in taken else "absent"
+        answer[section] = states
+    return answer
+
+
+# --- References under the pages ----------------------------------------------
+
+MODELS = {"indicators": Indicator, "budget": BudgetCeiling, "projects": ProjectProposal}
+
+
+def _cited(section: str, entry: dict) -> list[dict]:
+    """Every document an entry was taken from, with the place in it."""
+    if section != "indicators":
+        return [{"source": entry["source"], "page": entry["page"], "url": ""}]
+    first = {"source": entry["source"], "locator": entry["locator"], "url": entry["url"]}
+    others = [v for v in entry["values"] if v["source"] != entry["source"]]
+    cited = [first] + [
+        {"source": v["source"], "locator": v["locator"], "url": "", "year": v["year"]} for v in others
+    ]
+    if target := entry["target"]:
+        cited.append(
+            {
+                "source": target["source"],
+                "locator": target["locator"],
+                "url": "",
+                "year": target["year"],
+            }
+        )
+    return cited
+
+
+def references(sections=SECTIONS, object_id: int | None = None) -> list[dict]:
+    """The documents behind the official figures that are in the system now.
+
+    With ``object_id``, of that one record and with the exact place."""
+    found: dict[tuple, dict] = {}
+    for section in sections:
+        model = MODELS[section]
+        records = OfficialRecord.objects.filter(
+            content_type=ContentType.objects.get_for_model(model)
+        )
+        if object_id is not None:
+            records = records.filter(object_id=object_id)
+        live = set(model.objects.values_list("pk", flat=True))
+        keys = {r.key for r in records if r.object_id in live}
+        for key, entry in _entries(section):
+            if key not in keys:
+                continue
+            for cite in _cited(section, entry):
+                place = {} if object_id is None else {k: v for k, v in cite.items() if k != "source"}
+                found[(cite["source"], *map(str, place.values()))] = {
+                    **{k: _source(cite["source"])[k] for k in ("id", "title", "publisher", "published", "status")},
+                    "url": _source(cite["source"])["url"],
+                    **{k: v for k, v in place.items() if v},
+                }
+    return list(found.values())
+
+
+# --- Loading ----------------------------------------------------------------
+
+
+class _Loader:
+    def __init__(self, user):
+        self.user = user
+        self.records = {r.key: r for r in OfficialRecord.objects.select_related("content_type")}
+        self.added, self.kept = Counter(), Counter()
+        self.institutions = {i["code"]: i for i in dataset()["institutions"]}
+        self.ministries: dict[str, Ministry] = {}
+
+    def remember(self, key: str, obj, **extra):
+        obj.refresh_from_db()  # as the database keeps it, e.g. 4.0000 for 4
+        self.records[key], _ = OfficialRecord.objects.update_or_create(
+            key=key,
+            defaults={
+                "content_type": ContentType.objects.get_for_model(obj),
+                "object_id": obj.pk,
+                "loaded": _content(obj),
+                "loaded_by": self.user,
+                **extra,
+            },
+        )
+        return obj
+
+    def ministry(self, code: str) -> Ministry:
+        if code in self.ministries:
+            return self.ministries[code]
+        entry, key = self.institutions[code], f"institution:{code}"
+        ministry = Ministry.objects.filter(code=code).first()
+        if ministry is None:
+            ministry = self.remember(
+                key,
+                Ministry.objects.create(
+                    code=code,
+                    name=entry["name"],
+                    sector=Sector.objects.filter(code=entry["sector"]).first(),
+                ),
+                previous_name="",
+            )
+            self.added["institutions"] += 1
+        elif ministry.name != entry["name"] and _live(self.records.get(key)) is None:
+            previous = ministry.name
+            ministry.name = entry["name"]
+            ministry.save()
+            self.remember(key, ministry, previous_name=previous)
+            self.added["renamed"] += 1
+        self.ministries[code] = ministry
+        return ministry
+
+    def funding(self) -> FundingSource:
+        source = FundingSource.objects.filter(code="government").first()
+        return source or self.remember(
+            "funding:government",
+            FundingSource.objects.create(
+                code="government",
+                name="Government of Timor-Leste",
+                source_type=FundingSource.SourceType.GOVERNMENT,
+            ),
+        )
+
+    def indicators(self, key: str, i: dict):
+        source, target = _source(i["source"]), i["target"] or {}
+        text = [i["description"], i["note"], f"Source: {source['publisher']}, {source['title']}, {i['locator']}."]
+        if target:
+            text.append(f"Target: {_source(target['source'])['title']}, {target['locator']}.")
+        indicator = self.remember(
+            key,
+            Indicator.objects.create(
+                code=i["code"],
+                name=i["name"],
+                description="\n".join(filter(None, text)),
+                unit=i["unit"],
+                direction=i["direction"],
+                ministry=self.ministry(i["institution"]),
+                baseline_value=i["baseline"]["value"],
+                baseline_year=i["baseline"]["year"],
+                target_value=target.get("value"),
+                target_year=target.get("year"),
+                valid_min=i["valid_min"],
+                valid_max=i["valid_max"],
+                created_by=self.user,
+            ),
+        )
+        for v in i["values"]:
+            value = IndicatorValue.objects.create(
+                indicator=indicator, period_year=v["year"], value=v["value"], recorded_by=self.user
+            )
+            self.remember(f"value:{i['code']}:{v['year']}", value)
+            self.added["values"] += 1
+
+    def budget(self, key: str, b: dict):
+        ministry, year = self.ministry(b["institution"]), b["year"]
+        source = _source(b["source"])
+        place = f"{ministry.code}:{year}"
+        self.remember(
+            key, BudgetCeiling.objects.create(ministry=ministry, fiscal_year=year, amount=b["final"])
+        )
+        allocation = self.remember(
+            f"allocation:{place}",
+            BudgetAllocation.objects.create(
+                title=f"State budget {year}, all expenditure",
+                ministry=ministry,
+                fiscal_year=year,
+                amount=b["final"],
+                funding_source=self.funding(),
+                created_by=self.user,
+            ),
+        )
+        expenditure = Expenditure.objects.create(
+            allocation=allocation,
+            date=date.fromisoformat(b["until"]),
+            amount=b["spent"],
+            description=f"Spent until {b['until']}. {source['title']}, page {b['page']}.",
+            recorded_by=self.user,
+        )
+        self.remember(f"expenditure:{place}", expenditure)
+
+    def projects(self, key: str, p: dict):
+        source = _source(p["source"])
+        money = lambda n: f"US$ {n:,}"  # noqa: E731
+        facts = [
+            f"Name in the source: {p['original_title']}",
+            f"Contractor: {p['contractor']}",
+            f"Contract signed: {p['signed']}",
+            f"Value at signing: {money(p['initial_value'])}; value now: {money(p['value'])}",
+            f"Paid by 31 December 2024: {money(p['paid'])}; still to pay: {money(p['balance'])}",
+            f"Source: {source['publisher']}, {source['title']}, page {p['page']}.",
+        ]
+        project = ProjectProposal.objects.create(
+            code=p["code"],
+            title=p["title"],
+            description="\n".join(facts),
+            ministry=self.ministry(p["institution"]),
+            municipality=Municipality.objects.filter(code=p["municipality"]).first(),
+            estimated_cost=Decimal(p["value"]),
+            created_by=self.user,
+        )
+        # The contract is signed, so the project does not wait for a decision.
+        definition = WorkflowDefinition.objects.filter(
+            entity_type="project_proposal", is_active=True
+        ).first()
+        approved = WorkflowState.objects.filter(definition=definition, is_approved=True).first()
+        if approved is None:
+            raise ValueError("The workflow of project proposals has no approved state.")
+        WorkflowInstance.objects.create(
+            definition=definition,
+            current_state=approved,
+            content_type=ContentType.objects.get_for_model(project),
+            object_id=project.pk,
+        )
+        self.remember(key, project)
+
+
+@transaction.atomic
+def load(user, sections=SECTIONS) -> dict:
+    loader = _Loader(user)
+    now = status()
+    for section in sections:
+        for key, entry in _entries(section):
+            if now[section][key] == "absent":
+                getattr(loader, section)(key, entry)
+                loader.added[section] += 1
+            else:
+                loader.kept[section] += 1
+    return {"added": dict(loader.added), "kept": dict(loader.kept)}
+
+
+# --- Removing ---------------------------------------------------------------
+
+# Records that rest on others go first. Institutions are left for the end.
+ORDER = {
+    "indicators": ["value", "indicator"],
+    "budget": ["expenditure", "allocation", "ceiling"],
+    "projects": ["project"],
+}
+
+
+def _in_use(obj) -> bool:
+    """Whether another record, also one in the recycle bin, refers to it."""
+    for rel in obj._meta.related_objects:
+        if rel.related_model is WorkflowInstance:
+            continue
+        if rel.related_model._base_manager.filter(**{rel.field.name: obj}).exists():
+            return True
+    kind = ContentType.objects.get_for_model(obj)
+    return Document.all_objects.filter(content_type=kind, object_id=obj.pk).exists()
+
+
+def _remove(record: OfficialRecord) -> str:
+    obj = _find(record)
+    if obj is None:
+        record.delete()
+        return "gone"
+    if record.previous_name:  # it was here before: give the name back
+        if obj.name == record.loaded["name"]:
+            obj.name = record.previous_name
+            obj.save()
+        record.delete()
+        return "renamed"
+    in_bin = getattr(obj, "is_deleted", False)
+    if _in_use(obj) or (not in_bin and _content(obj) != record.loaded):
+        return "kept"
+    obj.hard_delete()
+    record.delete()
+    return "removed"
+
+
+@transaction.atomic
+def purge(sections=SECTIONS) -> dict:
+    removed, kept = Counter(), Counter()
+
+    def clear(kind: str, name: str):
+        rows = OfficialRecord.objects.filter(key__startswith=f"{kind}:").select_related("content_type")
+        for record in rows:
+            result = _remove(record)
+            if result == "kept":
+                kept[name] += 1
+            elif result != "gone":
+                removed[name] += 1
+
+    for section in sections:
+        for kind in ORDER[section]:
+            clear(kind, section if kind in ("indicator", "ceiling", "project") else f"{kind}s")
+    clear("funding", "funding")
+    # A corrected name stays while official data still uses the institution.
+    if not OfficialRecord.objects.exclude(key__startswith="institution:").exists():
+        clear("institution", "institutions")
+    return {"removed": dict(removed), "kept": dict(kept)}

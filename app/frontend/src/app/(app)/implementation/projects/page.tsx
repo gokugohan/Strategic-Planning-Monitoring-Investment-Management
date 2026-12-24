@@ -13,11 +13,11 @@ import { ProgressBar, ScheduleBadge, StageStepper } from "@/components/projects/
 import { SortTh, useSorted } from "@/components/SortTh";
 import { YearSelect } from "@/components/YearSelect";
 import { apiFetch, type Paginated } from "@/lib/api";
-import { SCHEDULE_META, STAGES, day, money, type Project, type ScheduleStatus } from "@/lib/projects";
+import { SCHEDULE_META, STAGES, day, hasBudget, money, type Project, type ScheduleStatus } from "@/lib/projects";
 import { useI18n } from "@/lib/i18n";
 import { useYear, withYear } from "@/lib/year";
 
-const STATUS_ORDER: ScheduleStatus[] = ["delayed", "at_risk", "on_track", "not_started", "completed"];
+const STATUS_ORDER: ScheduleStatus[] = ["delayed", "at_risk", "on_track", "not_started", "not_reported", "completed"];
 
 export default function ProjectsPage() {
   const { t } = useI18n();
@@ -220,7 +220,7 @@ export default function ProjectsPage() {
                         marker={p.schedule.expected_progress}
                         markerLabel={t("Expected by now: {expected_progress}%", { expected_progress: p.schedule.expected_progress })}
                       />
-                      <ProgressBar label={`${t("Financial")}${year ? ` ${year}` : ""}`} value={p.financial_progress} />
+                      <ProgressBar label={`${t("Financial")}${year ? ` ${year}` : ""}`} value={hasBudget(p) ? p.financial_progress : null} />
                     </td>
                     <td>
                       <ScheduleBadge schedule={p.schedule} />
@@ -241,8 +241,14 @@ export default function ProjectsPage() {
                       )}
                     </td>
                     <td className="text-end text-nowrap small">
-                      {money(p.spent)}
-                      <span className="d-block text-secondary">{t("of")} {money(p.allocated)}</span>
+                      {hasBudget(p) ? (
+                        <>
+                          {money(p.spent)}
+                          <span className="d-block text-secondary">{t("of")} {money(p.allocated)}</span>
+                        </>
+                      ) : (
+                        <span className="text-secondary">{t("No budget line")}</span>
+                      )}
                     </td>
                   </tr>
                 ))}

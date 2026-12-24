@@ -11,7 +11,7 @@ export const STAGES = [
 
 export type StageCode = (typeof STAGES)[number]["code"];
 
-export type ScheduleStatus = "not_started" | "on_track" | "at_risk" | "delayed" | "completed";
+export type ScheduleStatus = "not_reported" | "not_started" | "on_track" | "at_risk" | "delayed" | "completed";
 
 export interface Schedule {
   status: ScheduleStatus;
@@ -83,8 +83,12 @@ export const SCHEDULE_META: Record<ScheduleStatus, { label: string; icon: string
   at_risk: { label: "At risk", icon: "bi-exclamation-triangle-fill", tone: "warning" },
   delayed: { label: "Delayed", icon: "bi-x-octagon-fill", tone: "danger" },
   not_started: { label: "Not started", icon: "bi-circle", tone: "secondary" },
+  not_reported: { label: "Not reported yet", icon: "bi-question-circle", tone: "secondary" },
   completed: { label: "Completed", icon: "bi-flag-fill", tone: "primary" },
 };
+
+/** Without any allocation or payment, 0% spent would say more than is known. */
+export const hasBudget = (p: Pick<Project, "allocated" | "spent">) => Number(p.allocated) > 0 || Number(p.spent) > 0;
 
 export function money(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === "") return "—";

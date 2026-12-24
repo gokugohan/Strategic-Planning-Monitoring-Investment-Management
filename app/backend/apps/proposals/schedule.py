@@ -19,7 +19,7 @@ def expected_progress(project, today: date) -> int | None:
 
 
 def schedule_status(project, milestones, today: date) -> dict:
-    """Classify a project as not_started / on_track / at_risk / delayed / completed.
+    """Classify a project as not_reported / not_started / on_track / at_risk / delayed / completed.
 
     ``milestones`` is the project's live milestones (passed in so list views can
     use a prefetch).
@@ -38,7 +38,8 @@ def schedule_status(project, milestones, today: date) -> dict:
             result["days_late"] = (project.actual_end - project.planned_end).days
         return result
     if not project.stage and not project.actual_start:
-        result["status"] = "not_started"
+        # Without a report and without a plan nobody told us whether it began.
+        result["status"] = "not_started" if project.planned_start else "not_reported"
         if project.planned_start and project.planned_start < today:
             result["status"] = "delayed"
             result["days_late"] = (today - project.planned_start).days

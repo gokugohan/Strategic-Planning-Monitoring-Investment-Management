@@ -112,6 +112,25 @@ the Approver for the final approval. A new name is shown as entered in every lan
 4. A ministry that must correct something contacts you. *Grant access* with a reason and
    an end date.
 
+## Official data
+
+**Official data** holds published figures of Timor-Leste for 2023 to 2026: indicators, the
+budget of each institution and large State contracts. Nothing enters the system until you say so.
+
+1. Read the page first: where each figure comes from, what it becomes, and what is missing.
+2. *Load everything into the system*, or one part. A record that is already there, for
+   example a budget ceiling for the same ministry and year, is never overwritten; the page
+   marks it "The system has its own record".
+3. *Remove everything that was loaded* deletes only what this page added. What people
+   entered or changed stays, and so do records that other records use.
+
+Once loaded, the pages that show these figures end with **References**, for every user: the
+documents, and for a single indicator or project the exact page.
+
+The demonstration data uses the same ministries and years. Remove it first (**System Health**)
+if you want all official figures, but note that this deletes all planning data. The ministry
+of each contract was chosen by subject and should be checked.
+
 ## Audit log, recycle bin, backups
 
 - **Audit Log**: sign-ins, changes with old and new value, downloads and exports.

@@ -1,0 +1,2001 @@
+{
+ "title": "Official data of Timor-Leste, 2023–2026",
+ "retrieved": "2026-12-24",
+ "sources": [
+  {
+   "id": "cge-2023",
+   "title": "Conta Geral do Estado 2023 (General State Accounts)",
+   "publisher": "Ministry of Finance of Timor-Leste",
+   "published": "2024-06",
+   "url": "https://www.laohamutuk.org/econ/OJE23/exec/240628CGE_2023.pdf",
+   "sha256": "59fa61390ea0e236fb27a0585f2daebf5506d6ebff8dc97abde4eb75d7dd6c7d",
+   "status": "final",
+   "used_for": "Budget and spending of each institution in 2023, statement of expenditure by programme."
+  },
+  {
+   "id": "cge-2024",
+   "title": "Conta Geral do Estado 2024 (General State Accounts)",
+   "publisher": "Ministry of Finance of Timor-Leste",
+   "published": "2025-07",
+   "url": "https://www.laohamutuk.org/econ/OGE24/exec/2507CGE_2024_9bf3170340.pdf",
+   "sha256": "d891b8bd050879d32b4b52ec300bcd90f869b3e16f6a4ce9186531332e6d87c1",
+   "status": "final",
+   "used_for": "Budget and spending of each institution in 2024, statement of expenditure by programme."
+  },
+  {
+   "id": "cge-2024-tables",
+   "title": "Conta Geral do Estado 2024, annexed tables: Projetos Plurianuais",
+   "publisher": "Ministry of Finance of Timor-Leste",
+   "published": "2025-07",
+   "url": "https://www.laohamutuk.org/econ/OGE24/exec/2507CGE2024tables.pdf",
+   "sha256": "881d27797cd1601b2c2cfbbfd1d9214c23330165af8c2ca507e6b766104d9371",
+   "status": "final",
+   "used_for": "A selection of large multi-year contracts, and what was paid by the end of 2024."
+  },
+  {
+   "id": "exec-2025",
+   "title": "Budget execution report, fourth quarter 2025, annex 3: execution by entity",
+   "publisher": "Ministry of Finance of Timor-Leste",
+   "published": "2026",
+   "url": "https://www.laohamutuk.org/econ/OGE25/exec/Anexo_3_EXECUCAO_POR_ENTIDADE_CATEGORIA_SUB_RUBRICA_3e4ecacfe4_Optimized.pdf",
+   "sha256": "65007033bba1dca625f8599077b19c339b6c43ff8f391632b41583ca0fa136f9",
+   "status": "preliminary",
+   "used_for": "Budget and spending of each institution in 2025, before the final State Accounts."
+  },
+  {
+   "id": "exec-2026-q2",
+   "title": "Budget execution report, second quarter 2026, table 24: expenditure by institution",
+   "publisher": "Ministry of Finance of Timor-Leste",
+   "published": "2026-08-27",
+   "url": "https://www.laohamutuk.org/econ/OGE26/exec/260827MFRelExec2q26.pdf",
+   "sha256": "af0609194de58a15f56aeecd1dbbf805145f278e58d0aef69497677d728629be",
+   "status": "part_year",
+   "used_for": "Budget after the changes of 2026, and spending from January to June 2026."
+  },
+  {
+   "id": "or-2026",
+   "title": "Rectification Budget 2026, budget report (English)",
+   "publisher": "Ministry of Finance of Timor-Leste",
+   "published": "2026-05",
+   "url": "https://www.laohamutuk.org/econ/OGE26/OR/RelatorioOR2026en.pdf",
+   "sha256": "d70c6c0983654aeb33d3c38987964f8137d593c2b55204b139d70daba703cd67",
+   "status": "final",
+   "used_for": "Growth of non-oil GDP (figure 2.2.2, from INETL) and balance of the Petroleum Fund in 2025 (table 2.5.2)."
+  },
+  {
+   "id": "inetl-gdp-2025",
+   "title": "Preliminary Non-Oil GDP 2025",
+   "publisher": "National Institute of Statistics (INETL)",
+   "published": "2026-03-10",
+   "url": "https://mail.laohamutuk.org/DVD/DGS/260313INETLGDPe2025_Preliminary-GDP-2025.pdf",
+   "sha256": "e5df05edac9def5f62503098fc959c339e13e5410db2855524ba71ef9f1782e5",
+   "status": "preliminary",
+   "used_for": "Growth of non-oil GDP in 2025."
+  },
+  {
+   "id": "pf-2024",
+   "title": "Petroleum Fund Annual Report 2024",
+   "publisher": "Ministry of Finance of Timor-Leste",
+   "published": "2025-09",
+   "url": "https://www.laohamutuk.org/Oil/PetFund/Reports/250904PFAR2024En.pdf",
+   "sha256": "1ce6be7f0b7cd7634c551e7259881abedb01c9775a60540b884fe3d8d55ed57b",
+   "status": "final",
+   "used_for": "Audited capital of the Petroleum Fund at the end of 2022, 2023 and 2024."
+  },
+  {
+   "id": "worldbank",
+   "title": "World Development Indicators, Timor-Leste",
+   "publisher": "World Bank",
+   "published": "2026-12-16",
+   "url": "https://data.worldbank.org/country/timor-leste",
+   "sha256": "",
+   "status": "international",
+   "used_for": "Prices, population, health, water, electricity, education, employment and investment."
+  },
+  {
+   "id": "un-sdg",
+   "title": "Sustainable Development Goals, targets for 2030",
+   "publisher": "United Nations",
+   "published": "2015-09-25",
+   "url": "https://sdgs.un.org/goals",
+   "sha256": "",
+   "status": "final",
+   "used_for": "Targets for 2030, where the goal sets a number."
+  }
+ ],
+ "institutions": [
+  {
+   "code": "mcae",
+   "name": "Coordinating Minister for Economic Affairs",
+   "sector": "economy",
+   "original_name": "Ministro Coordenador dos Assuntos Económicos",
+   "number": "007",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mof",
+   "name": "Ministry of Finance",
+   "sector": "economy",
+   "original_name": "Ministério das Finanças",
+   "number": "012",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mnec",
+   "name": "Ministry of Foreign Affairs and Cooperation",
+   "sector": "governance",
+   "original_name": "Ministério dos Negócios Estrangeiros e Cooperação",
+   "number": "014",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mj",
+   "name": "Ministry of Justice",
+   "sector": "governance",
+   "original_name": "Ministério da Justiça",
+   "number": "015",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mae",
+   "name": "Ministry of State Administration",
+   "sector": "governance",
+   "original_name": "Ministério da Administração Estatal",
+   "number": "016",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "moh",
+   "name": "Ministry of Health",
+   "sector": "health",
+   "original_name": "Ministério da Saúde",
+   "number": "017",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mescc",
+   "name": "Ministry of Higher Education, Science and Culture",
+   "sector": "education",
+   "original_name": "Ministério do Ensino Superior, Ciência e Cultura",
+   "number": "020",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "msssi",
+   "name": "Ministry of Social Solidarity and Inclusion",
+   "sector": "social",
+   "original_name": "Ministério da Solidariedade Social e da Inclusão",
+   "number": "021",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "macln",
+   "name": "Ministry for the Affairs of National Liberation Combatants",
+   "sector": "social",
+   "original_name": "Ministério para os Assuntos dos Combatentes da Libertação Nacional",
+   "number": "022",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mpw",
+   "name": "Ministry of Public Works",
+   "sector": "infrastructure",
+   "original_name": "Ministério das Obras Públicas",
+   "number": "024",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mtc",
+   "name": "Ministry of Transport and Communications",
+   "sector": "infrastructure",
+   "original_name": "Ministério dos Transportes e Comunicações",
+   "number": "025",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "md",
+   "name": "Ministry of Defence",
+   "sector": "governance",
+   "original_name": "Ministério da Defesa",
+   "number": "028",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mi",
+   "name": "Ministry of the Interior",
+   "sector": "governance",
+   "original_name": "Ministério do Interior",
+   "number": "030",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mprm",
+   "name": "Ministry of Petroleum and Mineral Resources",
+   "sector": "economy",
+   "original_name": "Ministério do Petróleo e Recursos Minerais",
+   "number": "032",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mta",
+   "name": "Ministry of Tourism and Environment",
+   "sector": "economy",
+   "original_name": "Ministério do Turismo e Ambiente",
+   "number": "110",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mcas",
+   "name": "Coordinating Minister for Social Affairs",
+   "sector": "social",
+   "original_name": "Ministro Coordenador dos Assuntos Sociais",
+   "number": "111",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "moe",
+   "name": "Ministry of Education",
+   "sector": "education",
+   "original_name": "Ministério da Educação",
+   "number": "112",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mci",
+   "name": "Ministry of Commerce and Industry",
+   "sector": "economy",
+   "original_name": "Ministério do Comércio e Indústria",
+   "number": "113",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "maf",
+   "name": "Ministry of Agriculture, Livestock, Fisheries and Forestry",
+   "sector": "agriculture",
+   "original_name": "Ministério da Agricultura, Pecuária, Pescas e Florestas",
+   "number": "114",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mjdac",
+   "name": "Ministry of Youth, Sport, Arts and Culture",
+   "sector": "education",
+   "original_name": "Ministério da Juventude, Desporto, Arte e Cultura",
+   "number": "115",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mpie",
+   "name": "Ministry of Planning and Strategic Investment",
+   "sector": "governance",
+   "original_name": "Ministério do Planeamento e Investimento Estratégico",
+   "number": "116",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "mdrhc",
+   "name": "Ministry of Rural Development and Community Housing",
+   "sector": "infrastructure",
+   "original_name": "Ministério do Desenvolvimento Rural e Habitação Comunitária",
+   "number": "117",
+   "source": "exec-2026-q2"
+  },
+  {
+   "code": "fi",
+   "name": "Infrastructure Fund",
+   "sector": "infrastructure",
+   "original_name": "Fundo das Infraestruturas",
+   "number": "080",
+   "source": "exec-2026-q2"
+  }
+ ],
+ "indicators": [
+  {
+   "code": "TL-GDP-NONOIL",
+   "name": "Growth of non-oil GDP",
+   "unit": "%",
+   "direction": "increase",
+   "institution": "mof",
+   "description": "Yearly change of gross domestic product without petroleum, in constant prices.",
+   "baseline": {
+    "year": 2022,
+    "value": "4.0"
+   },
+   "target": null,
+   "valid_min": null,
+   "valid_max": null,
+   "source": "or-2026",
+   "locator": "page 14, figure 2.2.2",
+   "url": "",
+   "note": "",
+   "values": [
+    {
+     "year": 2023,
+     "value": "2.4",
+     "source": "or-2026",
+     "locator": "page 14, figure 2.2.2",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "4.3",
+     "source": "or-2026",
+     "locator": "page 14, figure 2.2.2",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "4.5",
+     "source": "inetl-gdp-2025",
+     "locator": "page 3, table I",
+     "preliminary": true
+    }
+   ]
+  },
+  {
+   "code": "TL-GDP-USD",
+   "name": "Gross domestic product, with petroleum",
+   "unit": "US$ million",
+   "direction": "neutral",
+   "institution": "mof",
+   "description": "Value of all goods and services produced in a year, in current US dollars.",
+   "baseline": {
+    "year": 2022,
+    "value": "3217.6035"
+   },
+   "target": null,
+   "valid_min": null,
+   "valid_max": null,
+   "source": "worldbank",
+   "locator": "NY.GDP.MKTP.CD",
+   "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=TL",
+   "note": "",
+   "values": [
+    {
+     "year": 2023,
+     "value": "2092.0238",
+     "source": "worldbank",
+     "locator": "NY.GDP.MKTP.CD",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "1879.6202",
+     "source": "worldbank",
+     "locator": "NY.GDP.MKTP.CD",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "2000.5996",
+     "source": "worldbank",
+     "locator": "NY.GDP.MKTP.CD",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-INFLATION",
+   "name": "Inflation, consumer prices",
+   "unit": "%",
+   "direction": "decrease",
+   "institution": "mof",
+   "description": "Yearly average change of consumer prices.",
+   "baseline": {
+    "year": 2022,
+    "value": "7.0053"
+   },
+   "target": null,
+   "valid_min": null,
+   "valid_max": null,
+   "source": "worldbank",
+   "locator": "FP.CPI.TOTL.ZG",
+   "url": "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=TL",
+   "note": "",
+   "values": [
+    {
+     "year": 2023,
+     "value": "8.4204",
+     "source": "worldbank",
+     "locator": "FP.CPI.TOTL.ZG",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "2.0628",
+     "source": "worldbank",
+     "locator": "FP.CPI.TOTL.ZG",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "0.4283",
+     "source": "worldbank",
+     "locator": "FP.CPI.TOTL.ZG",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-PETROLEUM-FUND",
+   "name": "Petroleum Fund, balance at the end of the year",
+   "unit": "US$ million",
+   "direction": "neutral",
+   "institution": "mof",
+   "description": "Capital of the Petroleum Fund on 31 December.",
+   "baseline": {
+    "year": 2022,
+    "value": "17273.0017"
+   },
+   "target": null,
+   "valid_min": null,
+   "valid_max": null,
+   "source": "pf-2024",
+   "locator": "page 51, changes in capital",
+   "url": "",
+   "note": "",
+   "values": [
+    {
+     "year": 2023,
+     "value": "18288.4050",
+     "source": "pf-2024",
+     "locator": "page 51, changes in capital",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "18274.0564",
+     "source": "pf-2024",
+     "locator": "page 51, changes in capital",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "18609.1",
+     "source": "or-2026",
+     "locator": "page 45, table 2.5.2",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-FDI",
+   "name": "Foreign direct investment, net inflows",
+   "unit": "US$ million",
+   "direction": "increase",
+   "institution": "mpie",
+   "description": "Investment from abroad minus withdrawals, balance of payments.",
+   "baseline": {
+    "year": 2022,
+    "value": "53.6634"
+   },
+   "target": null,
+   "valid_min": null,
+   "valid_max": null,
+   "source": "worldbank",
+   "locator": "BX.KLT.DINV.CD.WD",
+   "url": "https://data.worldbank.org/indicator/BX.KLT.DINV.CD.WD?locations=TL",
+   "note": "",
+   "values": [
+    {
+     "year": 2023,
+     "value": "122.1862",
+     "source": "worldbank",
+     "locator": "BX.KLT.DINV.CD.WD",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "222.6405",
+     "source": "worldbank",
+     "locator": "BX.KLT.DINV.CD.WD",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "253.2382",
+     "source": "worldbank",
+     "locator": "BX.KLT.DINV.CD.WD",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-POPULATION",
+   "name": "Population",
+   "unit": "people",
+   "direction": "neutral",
+   "institution": "mof",
+   "description": "Estimated number of people in the middle of the year.",
+   "baseline": {
+    "year": 2022,
+    "value": "1369295"
+   },
+   "target": null,
+   "valid_min": null,
+   "valid_max": null,
+   "source": "worldbank",
+   "locator": "SP.POP.TOTL",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TL",
+   "note": "",
+   "values": [
+    {
+     "year": 2023,
+     "value": "1384286",
+     "source": "worldbank",
+     "locator": "SP.POP.TOTL",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "1400638",
+     "source": "worldbank",
+     "locator": "SP.POP.TOTL",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "1418517",
+     "source": "worldbank",
+     "locator": "SP.POP.TOTL",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-UNEMPLOYMENT",
+   "name": "Unemployment (ILO estimate)",
+   "unit": "%",
+   "direction": "decrease",
+   "institution": "mpie",
+   "description": "Share of the labour force without work and looking for it.",
+   "baseline": {
+    "year": 2022,
+    "value": "1.537"
+   },
+   "target": null,
+   "valid_min": 0,
+   "valid_max": 100,
+   "source": "worldbank",
+   "locator": "SL.UEM.TOTL.ZS",
+   "url": "https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS?locations=TL",
+   "note": "A model estimate of the International Labour Organization, not a national survey. Subsistence farmers count as employed, so it looks low.",
+   "values": [
+    {
+     "year": 2023,
+     "value": "1.525",
+     "source": "worldbank",
+     "locator": "SL.UEM.TOTL.ZS",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "1.523",
+     "source": "worldbank",
+     "locator": "SL.UEM.TOTL.ZS",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "1.592",
+     "source": "worldbank",
+     "locator": "SL.UEM.TOTL.ZS",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-U5-MORTALITY",
+   "name": "Mortality of children under five",
+   "unit": "per 1,000 live births",
+   "direction": "decrease",
+   "institution": "moh",
+   "description": "Children who die before the age of five.",
+   "baseline": {
+    "year": 2022,
+    "value": "50.7"
+   },
+   "target": {
+    "year": 2030,
+    "value": "25",
+    "source": "un-sdg",
+    "locator": "target 3.2"
+   },
+   "valid_min": null,
+   "valid_max": null,
+   "source": "worldbank",
+   "locator": "SH.DYN.MORT",
+   "url": "https://data.worldbank.org/indicator/SH.DYN.MORT?locations=TL",
+   "note": "",
+   "values": [
+    {
+     "year": 2023,
+     "value": "49.2",
+     "source": "worldbank",
+     "locator": "SH.DYN.MORT",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "47.6",
+     "source": "worldbank",
+     "locator": "SH.DYN.MORT",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-MATERNAL-MORTALITY",
+   "name": "Maternal mortality (UN estimate)",
+   "unit": "per 100,000 live births",
+   "direction": "decrease",
+   "institution": "moh",
+   "description": "Women who die from causes of pregnancy and birth.",
+   "baseline": {
+    "year": 2022,
+    "value": "235"
+   },
+   "target": {
+    "year": 2030,
+    "value": "70",
+    "source": "un-sdg",
+    "locator": "target 3.1"
+   },
+   "valid_min": null,
+   "valid_max": null,
+   "source": "worldbank",
+   "locator": "SH.STA.MMRT",
+   "url": "https://data.worldbank.org/indicator/SH.STA.MMRT?locations=TL",
+   "note": "A model estimate of the United Nations. The target of the goal is an average for the world.",
+   "values": [
+    {
+     "year": 2023,
+     "value": "192",
+     "source": "worldbank",
+     "locator": "SH.STA.MMRT",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-WATER",
+   "name": "People with at least basic drinking water",
+   "unit": "%",
+   "direction": "increase",
+   "institution": "mpw",
+   "description": "Share of people who fetch water from an improved source in 30 minutes or less.",
+   "baseline": {
+    "year": 2022,
+    "value": "84.4113"
+   },
+   "target": {
+    "year": 2030,
+    "value": "100",
+    "source": "un-sdg",
+    "locator": "target 6.1"
+   },
+   "valid_min": 0,
+   "valid_max": 100,
+   "source": "worldbank",
+   "locator": "SH.H2O.BASW.ZS",
+   "url": "https://data.worldbank.org/indicator/SH.H2O.BASW.ZS?locations=TL",
+   "note": "The goal asks for safely managed water for all, which is stricter than basic water.",
+   "values": [
+    {
+     "year": 2023,
+     "value": "85.9415",
+     "source": "worldbank",
+     "locator": "SH.H2O.BASW.ZS",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "87.3297",
+     "source": "worldbank",
+     "locator": "SH.H2O.BASW.ZS",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-SANITATION",
+   "name": "People with at least basic sanitation",
+   "unit": "%",
+   "direction": "increase",
+   "institution": "mpw",
+   "description": "Share of people with an improved toilet that is not shared with other households.",
+   "baseline": {
+    "year": 2022,
+    "value": "68.0361"
+   },
+   "target": {
+    "year": 2030,
+    "value": "100",
+    "source": "un-sdg",
+    "locator": "target 6.2"
+   },
+   "valid_min": 0,
+   "valid_max": 100,
+   "source": "worldbank",
+   "locator": "SH.STA.BASS.ZS",
+   "url": "https://data.worldbank.org/indicator/SH.STA.BASS.ZS?locations=TL",
+   "note": "The goal asks for safely managed sanitation for all, which is stricter than basic sanitation.",
+   "values": [
+    {
+     "year": 2023,
+     "value": "70.4877",
+     "source": "worldbank",
+     "locator": "SH.STA.BASS.ZS",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "72.9358",
+     "source": "worldbank",
+     "locator": "SH.STA.BASS.ZS",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-ELECTRICITY",
+   "name": "People with electricity",
+   "unit": "%",
+   "direction": "increase",
+   "institution": "mpw",
+   "description": "Share of people with electricity at home.",
+   "baseline": {
+    "year": 2022,
+    "value": "99.7"
+   },
+   "target": {
+    "year": 2030,
+    "value": "100",
+    "source": "un-sdg",
+    "locator": "target 7.1"
+   },
+   "valid_min": 0,
+   "valid_max": 100,
+   "source": "worldbank",
+   "locator": "EG.ELC.ACCS.ZS",
+   "url": "https://data.worldbank.org/indicator/EG.ELC.ACCS.ZS?locations=TL",
+   "note": "The drop in 2024 is in the source; it may come from a new survey rather than from lost connections.",
+   "values": [
+    {
+     "year": 2023,
+     "value": "100",
+     "source": "worldbank",
+     "locator": "EG.ELC.ACCS.ZS",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "94.3",
+     "source": "worldbank",
+     "locator": "EG.ELC.ACCS.ZS",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-PRIMARY-COMPLETION",
+   "name": "Completion of primary school",
+   "unit": "%",
+   "direction": "increase",
+   "institution": "moe",
+   "description": "Pupils who enter the last year of primary school, as a share of children of that age.",
+   "baseline": {
+    "year": 2022,
+    "value": "86.5452"
+   },
+   "target": {
+    "year": 2030,
+    "value": "100",
+    "source": "un-sdg",
+    "locator": "target 4.1"
+   },
+   "valid_min": null,
+   "valid_max": null,
+   "source": "worldbank",
+   "locator": "SE.PRM.CMPT.ZS",
+   "url": "https://data.worldbank.org/indicator/SE.PRM.CMPT.ZS?locations=TL",
+   "note": "Can be above 100 because older pupils count too.",
+   "values": [
+    {
+     "year": 2023,
+     "value": "93.2105",
+     "source": "worldbank",
+     "locator": "SE.PRM.CMPT.ZS",
+     "preliminary": false
+    }
+   ]
+  },
+  {
+   "code": "TL-WOMEN-PARLIAMENT",
+   "name": "Seats held by women in the National Parliament",
+   "unit": "%",
+   "direction": "increase",
+   "institution": "msssi",
+   "description": "Share of the 65 seats held by women.",
+   "baseline": {
+    "year": 2022,
+    "value": "40"
+   },
+   "target": null,
+   "valid_min": 0,
+   "valid_max": 100,
+   "source": "worldbank",
+   "locator": "SG.GEN.PARL.ZS",
+   "url": "https://data.worldbank.org/indicator/SG.GEN.PARL.ZS?locations=TL",
+   "note": "",
+   "values": [
+    {
+     "year": 2023,
+     "value": "36.9231",
+     "source": "worldbank",
+     "locator": "SG.GEN.PARL.ZS",
+     "preliminary": false
+    },
+    {
+     "year": 2024,
+     "value": "35.3846",
+     "source": "worldbank",
+     "locator": "SG.GEN.PARL.ZS",
+     "preliminary": false
+    },
+    {
+     "year": 2025,
+     "value": "35.3846",
+     "source": "worldbank",
+     "locator": "SG.GEN.PARL.ZS",
+     "preliminary": false
+    }
+   ]
+  }
+ ],
+ "budget": [
+  {
+   "institution": "fi",
+   "year": 2023,
+   "initial": 202744000,
+   "final": 177744000,
+   "spent": 135043000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 752
+  },
+  {
+   "institution": "macln",
+   "year": 2023,
+   "initial": 119621000,
+   "final": 115049000,
+   "spent": 112160000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 663
+  },
+  {
+   "institution": "mae",
+   "year": 2023,
+   "initial": 113183000,
+   "final": 52765000,
+   "spent": 49218000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 655
+  },
+  {
+   "institution": "maf",
+   "year": 2023,
+   "initial": 28346000,
+   "final": 29356000,
+   "spent": 23148000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 792
+  },
+  {
+   "institution": "mcae",
+   "year": 2023,
+   "initial": 2371000,
+   "final": 2371000,
+   "spent": 2331000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 643
+  },
+  {
+   "institution": "mcas",
+   "year": 2023,
+   "initial": 0,
+   "final": 111000,
+   "spent": 92000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 789
+  },
+  {
+   "institution": "mci",
+   "year": 2023,
+   "initial": 9306000,
+   "final": 9236000,
+   "spent": 8267000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 791
+  },
+  {
+   "institution": "md",
+   "year": 2023,
+   "initial": 22089000,
+   "final": 22089000,
+   "spent": 18937000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 673
+  },
+  {
+   "institution": "mdrhc",
+   "year": 2023,
+   "initial": 0,
+   "final": 2400000,
+   "spent": 2182000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 798
+  },
+  {
+   "institution": "mescc",
+   "year": 2023,
+   "initial": 4361000,
+   "final": 4415000,
+   "spent": 4150000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 661
+  },
+  {
+   "institution": "mi",
+   "year": 2023,
+   "initial": 9984000,
+   "final": 9759000,
+   "spent": 8675000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 675
+  },
+  {
+   "institution": "mj",
+   "year": 2023,
+   "initial": 13803000,
+   "final": 14390000,
+   "spent": 11736000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 654
+  },
+  {
+   "institution": "mjdac",
+   "year": 2023,
+   "initial": 6385000,
+   "final": 7529000,
+   "spent": 7201000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 794
+  },
+  {
+   "institution": "mnec",
+   "year": 2023,
+   "initial": 28370000,
+   "final": 29177000,
+   "spent": 27338000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 653
+  },
+  {
+   "institution": "moe",
+   "year": 2023,
+   "initial": 122458000,
+   "final": 122458000,
+   "spent": 117951000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 789
+  },
+  {
+   "institution": "mof",
+   "year": 2023,
+   "initial": 24318000,
+   "final": 25593000,
+   "spent": 17981000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 649
+  },
+  {
+   "institution": "moh",
+   "year": 2023,
+   "initial": 63159000,
+   "final": 68600000,
+   "spent": 66131000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 657
+  },
+  {
+   "institution": "mpie",
+   "year": 2023,
+   "initial": 9504000,
+   "final": 8129000,
+   "spent": 5558000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 795
+  },
+  {
+   "institution": "mprm",
+   "year": 2023,
+   "initial": 77121000,
+   "final": 63621000,
+   "spent": 61276000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 678
+  },
+  {
+   "institution": "mpw",
+   "year": 2023,
+   "initial": 182923000,
+   "final": 138423000,
+   "spent": 124062000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 665
+  },
+  {
+   "institution": "msssi",
+   "year": 2023,
+   "initial": 30717000,
+   "final": 30217000,
+   "spent": 25233000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 662
+  },
+  {
+   "institution": "mta",
+   "year": 2023,
+   "initial": 9275000,
+   "final": 8930000,
+   "spent": 7138000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 787
+  },
+  {
+   "institution": "mtc",
+   "year": 2023,
+   "initial": 11558000,
+   "final": 12458000,
+   "spent": 10337000,
+   "until": "2023-12-31",
+   "source": "cge-2023",
+   "page": 668
+  },
+  {
+   "institution": "fi",
+   "year": 2024,
+   "initial": 301355000,
+   "final": 301355000,
+   "spent": 224683000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 327
+  },
+  {
+   "institution": "macln",
+   "year": 2024,
+   "initial": 113010000,
+   "final": 113010000,
+   "spent": 110139000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 313
+  },
+  {
+   "institution": "mae",
+   "year": 2024,
+   "initial": 54410000,
+   "final": 64175000,
+   "spent": 57533000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 313
+  },
+  {
+   "institution": "maf",
+   "year": 2024,
+   "initial": 30694000,
+   "final": 30694000,
+   "spent": 26415000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 315
+  },
+  {
+   "institution": "mcae",
+   "year": 2024,
+   "initial": 4153000,
+   "final": 4153000,
+   "spent": 3366000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 312
+  },
+  {
+   "institution": "mcas",
+   "year": 2024,
+   "initial": 800000,
+   "final": 800000,
+   "spent": 788000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 315
+  },
+  {
+   "institution": "mci",
+   "year": 2024,
+   "initial": 8187000,
+   "final": 8218000,
+   "spent": 8015000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 315
+  },
+  {
+   "institution": "md",
+   "year": 2024,
+   "initial": 11192000,
+   "final": 11292000,
+   "spent": 11059000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 314
+  },
+  {
+   "institution": "mdrhc",
+   "year": 2024,
+   "initial": 13150000,
+   "final": 13150000,
+   "spent": 11951000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 316
+  },
+  {
+   "institution": "mescc",
+   "year": 2024,
+   "initial": 9132000,
+   "final": 9132000,
+   "spent": 8963000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 313
+  },
+  {
+   "institution": "mi",
+   "year": 2024,
+   "initial": 16193000,
+   "final": 16248000,
+   "spent": 15449000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 314
+  },
+  {
+   "institution": "mj",
+   "year": 2024,
+   "initial": 13527000,
+   "final": 14207000,
+   "spent": 12281000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 313
+  },
+  {
+   "institution": "mjdac",
+   "year": 2024,
+   "initial": 8452000,
+   "final": 8757000,
+   "spent": 7774000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 316
+  },
+  {
+   "institution": "mnec",
+   "year": 2024,
+   "initial": 30280000,
+   "final": 31800000,
+   "spent": 30500000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 313
+  },
+  {
+   "institution": "moe",
+   "year": 2024,
+   "initial": 114943000,
+   "final": 114943000,
+   "spent": 110085000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 315
+  },
+  {
+   "institution": "mof",
+   "year": 2024,
+   "initial": 22646000,
+   "final": 27057000,
+   "spent": 21280000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 313
+  },
+  {
+   "institution": "moh",
+   "year": 2024,
+   "initial": 67601000,
+   "final": 77296000,
+   "spent": 63791000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 313
+  },
+  {
+   "institution": "mpie",
+   "year": 2024,
+   "initial": 5590000,
+   "final": 5590000,
+   "spent": 4440000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 316
+  },
+  {
+   "institution": "mprm",
+   "year": 2024,
+   "initial": 57579000,
+   "final": 57579000,
+   "spent": 43334000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 315
+  },
+  {
+   "institution": "mpw",
+   "year": 2024,
+   "initial": 224279000,
+   "final": 224279000,
+   "spent": 207411000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 314
+  },
+  {
+   "institution": "msssi",
+   "year": 2024,
+   "initial": 20563000,
+   "final": 21037000,
+   "spent": 18384000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 313
+  },
+  {
+   "institution": "mta",
+   "year": 2024,
+   "initial": 11070000,
+   "final": 11070000,
+   "spent": 10374000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 315
+  },
+  {
+   "institution": "mtc",
+   "year": 2024,
+   "initial": 12148000,
+   "final": 12148000,
+   "spent": 11013000,
+   "until": "2024-12-31",
+   "source": "cge-2024",
+   "page": 314
+  },
+  {
+   "institution": "fi",
+   "year": 2025,
+   "initial": 312204000,
+   "final": 312204000,
+   "spent": 227913000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 297
+  },
+  {
+   "institution": "macln",
+   "year": 2025,
+   "initial": 207069000,
+   "final": 207069000,
+   "spent": 151422000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 51
+  },
+  {
+   "institution": "mae",
+   "year": 2025,
+   "initial": 25999000,
+   "final": 26099000,
+   "spent": 21144000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 35
+  },
+  {
+   "institution": "maf",
+   "year": 2025,
+   "initial": 25771000,
+   "final": 25771000,
+   "spent": 21932000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 98
+  },
+  {
+   "institution": "mcae",
+   "year": 2025,
+   "initial": 4503000,
+   "final": 4503000,
+   "spent": 4156000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 12
+  },
+  {
+   "institution": "mcas",
+   "year": 2025,
+   "initial": 1009000,
+   "final": 1009000,
+   "spent": 955000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 87
+  },
+  {
+   "institution": "mci",
+   "year": 2025,
+   "initial": 8731000,
+   "final": 8751000,
+   "spent": 8562000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 94
+  },
+  {
+   "institution": "md",
+   "year": 2025,
+   "initial": 10938000,
+   "final": 11469000,
+   "spent": 9946000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 63
+  },
+  {
+   "institution": "mdrhc",
+   "year": 2025,
+   "initial": 13001000,
+   "final": 13001000,
+   "spent": 9560000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 111
+  },
+  {
+   "institution": "mescc",
+   "year": 2025,
+   "initial": 6958000,
+   "final": 6958000,
+   "spent": 6895000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 44
+  },
+  {
+   "institution": "mi",
+   "year": 2025,
+   "initial": 15000000,
+   "final": 15169000,
+   "spent": 14544000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 69
+  },
+  {
+   "institution": "mj",
+   "year": 2025,
+   "initial": 12876000,
+   "final": 12876000,
+   "spent": 11540000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 31
+  },
+  {
+   "institution": "mjdac",
+   "year": 2025,
+   "initial": 9473000,
+   "final": 11900000,
+   "spent": 11463000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 103
+  },
+  {
+   "institution": "mnec",
+   "year": 2025,
+   "initial": 32109000,
+   "final": 32109000,
+   "spent": 29274000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 26
+  },
+  {
+   "institution": "moe",
+   "year": 2025,
+   "initial": 113349000,
+   "final": 113349000,
+   "spent": 110621000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 89
+  },
+  {
+   "institution": "mof",
+   "year": 2025,
+   "initial": 18889000,
+   "final": 18889000,
+   "spent": 14087000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 22
+  },
+  {
+   "institution": "moh",
+   "year": 2025,
+   "initial": 73931000,
+   "final": 83961000,
+   "spent": 72890000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 40
+  },
+  {
+   "institution": "mpie",
+   "year": 2025,
+   "initial": 4317000,
+   "final": 4866000,
+   "spent": 4397000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 108
+  },
+  {
+   "institution": "mprm",
+   "year": 2025,
+   "initial": 47240000,
+   "final": 47240000,
+   "spent": 42495000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 76
+  },
+  {
+   "institution": "mpw",
+   "year": 2025,
+   "initial": 270757000,
+   "final": 288757000,
+   "spent": 271448000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 54
+  },
+  {
+   "institution": "msssi",
+   "year": 2025,
+   "initial": 26189000,
+   "final": 26189000,
+   "spent": 23809000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 47
+  },
+  {
+   "institution": "mta",
+   "year": 2025,
+   "initial": 10964000,
+   "final": 12116000,
+   "spent": 11545000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 83
+  },
+  {
+   "institution": "mtc",
+   "year": 2025,
+   "initial": 13354000,
+   "final": 13354000,
+   "spent": 11503000,
+   "until": "2025-12-31",
+   "source": "exec-2025",
+   "page": 59
+  },
+  {
+   "institution": "fi",
+   "year": 2026,
+   "initial": 301678000,
+   "final": 241678000,
+   "spent": 64983000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 80
+  },
+  {
+   "institution": "macln",
+   "year": 2026,
+   "initial": 199906000,
+   "final": 199410000,
+   "spent": 81093000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "mae",
+   "year": 2026,
+   "initial": 22267000,
+   "final": 22396000,
+   "spent": 8099000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "maf",
+   "year": 2026,
+   "initial": 22451000,
+   "final": 22023000,
+   "spent": 4815000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "mcae",
+   "year": 2026,
+   "initial": 8874000,
+   "final": 8855000,
+   "spent": 1311000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "mcas",
+   "year": 2026,
+   "initial": 1004000,
+   "final": 986000,
+   "spent": 367000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "mci",
+   "year": 2026,
+   "initial": 8384000,
+   "final": 8284000,
+   "spent": 3129000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "md",
+   "year": 2026,
+   "initial": 16259000,
+   "final": 16247000,
+   "spent": 4478000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "mdrhc",
+   "year": 2026,
+   "initial": 13649000,
+   "final": 13489000,
+   "spent": 2450000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "mescc",
+   "year": 2026,
+   "initial": 6262000,
+   "final": 6246000,
+   "spent": 2343000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "mi",
+   "year": 2026,
+   "initial": 17477000,
+   "final": 19429000,
+   "spent": 7099000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "mj",
+   "year": 2026,
+   "initial": 14127000,
+   "final": 14061000,
+   "spent": 5583000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "mjdac",
+   "year": 2026,
+   "initial": 11858000,
+   "final": 11724000,
+   "spent": 4162000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "mnec",
+   "year": 2026,
+   "initial": 36335000,
+   "final": 36121000,
+   "spent": 15125000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "moe",
+   "year": 2026,
+   "initial": 117551000,
+   "final": 117173000,
+   "spent": 50621000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "mof",
+   "year": 2026,
+   "initial": 19888000,
+   "final": 19888000,
+   "spent": 5461000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "moh",
+   "year": 2026,
+   "initial": 76758000,
+   "final": 76591000,
+   "spent": 29222000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "mpie",
+   "year": 2026,
+   "initial": 4305000,
+   "final": 4281000,
+   "spent": 1574000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "mprm",
+   "year": 2026,
+   "initial": 128521000,
+   "final": 279263000,
+   "spent": 191689000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "mpw",
+   "year": 2026,
+   "initial": 237109000,
+   "final": 227109000,
+   "spent": 51702000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "msssi",
+   "year": 2026,
+   "initial": 24742000,
+   "final": 24262000,
+   "spent": 11591000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  },
+  {
+   "institution": "mta",
+   "year": 2026,
+   "initial": 9867000,
+   "final": 9765000,
+   "spent": 2874000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 76
+  },
+  {
+   "institution": "mtc",
+   "year": 2026,
+   "initial": 12800000,
+   "final": 12674000,
+   "spent": 3638000,
+   "until": "2026-06-30",
+   "source": "exec-2026-q2",
+   "page": 75
+  }
+ ],
+ "projects": [
+  {
+   "code": "TL-FIBRE-OPTIC",
+   "title": "Submarine fibre-optic cable: engineering, supply and construction",
+   "original_title": "Estudo e Instalação da Fibra Optica (Engineering procurement and Construction)",
+   "institution": "mtc",
+   "municipality": null,
+   "signed": "2022-05-31",
+   "contractor": "Alcatel Submarine Networks (ASN)",
+   "initial_value": 38658000,
+   "value": 38658000,
+   "paid": 31791000,
+   "paid_2024": 12462000,
+   "balance": 6867000,
+   "programme": "Telecomunicações",
+   "source": "cge-2024-tables",
+   "page": 35
+  },
+  {
+   "code": "TL-SUAI-AIRPORT",
+   "title": "Improvement of Suai Airport",
+   "original_title": "Melhoramento do Aeroporto de Suai",
+   "institution": "mtc",
+   "municipality": "covalima",
+   "signed": "2014-01-10",
+   "contractor": "PT Waskita Karya (Persero) Tbk",
+   "initial_value": 67691000,
+   "value": 67687000,
+   "paid": 63145000,
+   "paid_2024": null,
+   "balance": 4542000,
+   "programme": "Aeroporto",
+   "source": "cge-2024-tables",
+   "page": 47
+  },
+  {
+   "code": "TL-LIDAR-2",
+   "title": "LiDAR survey and mapping of the whole territory, phase II",
+   "original_title": "Plano Lidar e Mapeamento a todo o territorio, segunda fase (LiDAR – Phase II)",
+   "institution": "mpie",
+   "municipality": null,
+   "signed": "2016-08-23",
+   "contractor": "PT Karvak Nusa Geomatika, Indonesia",
+   "initial_value": 22631000,
+   "value": 22631000,
+   "paid": 21211000,
+   "paid_2024": 33000,
+   "balance": 1420000,
+   "programme": "Desenvolvimento Urbano e Rural",
+   "source": "cge-2024-tables",
+   "page": 8
+  },
+  {
+   "code": "TL-DILI-WASTE-SITE",
+   "title": "Dili solid waste: design, building and operation of waste disposal",
+   "original_title": "Dili Solid Waste Management Project: Design, Build, Rehabilitate and Operate Contract for Waste Disposal",
+   "institution": "mae",
+   "municipality": "dili",
+   "signed": "2022-02-03",
+   "contractor": "China Harbour Engineering Company LTD, with Pax Cleaning Services Unipessoal Lda and Pioneer Construction Unipessoal Lda",
+   "initial_value": 17900000,
+   "value": 17900000,
+   "paid": 1706000,
+   "paid_2024": 1365000,
+   "balance": 16194000,
+   "programme": "Desenvolvimento Urbano e Rural",
+   "source": "cge-2024-tables",
+   "page": 8
+  },
+  {
+   "code": "TL-DILI-WASTE-EQUIP",
+   "title": "Dili solid waste: equipment for collection and landfill",
+   "original_title": "Dili Solid Waste Management Project: Supply of Collection and Landfill Operations Equipment for Dili Solid Waste",
+   "institution": "mae",
+   "municipality": "dili",
+   "signed": "2022-01-01",
+   "contractor": "China Nuclear Industry 22nd Construction Co. Ltd",
+   "initial_value": 7600000,
+   "value": 7395000,
+   "paid": 6741000,
+   "paid_2024": 3885000,
+   "balance": 654000,
+   "programme": "Desenvolvimento Urbano e Rural",
+   "source": "cge-2024-tables",
+   "page": 8
+  },
+  {
+   "code": "TL-IRRIG-GALATA",
+   "title": "Galata irrigation scheme",
+   "original_title": "Construction of Galata Irrigation Scheme",
+   "institution": "maf",
+   "municipality": null,
+   "signed": "2022-09-26",
+   "contractor": "China Civil Engineering Construction Corporation",
+   "initial_value": 11030000,
+   "value": 11030000,
+   "paid": 8649000,
+   "paid_2024": 5251000,
+   "balance": 2381000,
+   "programme": "Agrícultura",
+   "source": "cge-2024-tables",
+   "page": 2
+  },
+  {
+   "code": "TL-IRRIG-LAIVAI",
+   "title": "Laivai irrigation scheme",
+   "original_title": "Construction of Laivai Irrigation Scheme",
+   "institution": "maf",
+   "municipality": null,
+   "signed": "2022-09-21",
+   "contractor": "Chongqing International Construction Corporation",
+   "initial_value": 7508000,
+   "value": 9362000,
+   "paid": 5538000,
+   "paid_2024": 2665000,
+   "balance": 3824000,
+   "programme": "Agrícultura",
+   "source": "cge-2024-tables",
+   "page": 2
+  },
+  {
+   "code": "TL-IRRIG-MALIANA-2",
+   "title": "Maliana II irrigation scheme",
+   "original_title": "Construction of Maliana II Irrigation Scheme",
+   "institution": "maf",
+   "municipality": "bobonaro",
+   "signed": "2024-10-28",
+   "contractor": "PT. Minarta Dutahutama",
+   "initial_value": 9887000,
+   "value": 9887000,
+   "paid": 1483000,
+   "paid_2024": 1483000,
+   "balance": 8404000,
+   "programme": "Agrícultura",
+   "source": "cge-2024-tables",
+   "page": 3
+  },
+  {
+   "code": "TL-IRRIG-DARDAU",
+   "title": "Dardau irrigation scheme",
+   "original_title": "Construção da Irrigação de Dardau",
+   "institution": "maf",
+   "municipality": null,
+   "signed": "2019-01-18",
+   "contractor": "Pembinaan Pulau Sebang SDN. BHD",
+   "initial_value": 3912000,
+   "value": 4447000,
+   "paid": 4243000,
+   "paid_2024": 212000,
+   "balance": 204000,
+   "programme": "Agrícultura",
+   "source": "cge-2024-tables",
+   "page": 2
+  },
+  {
+   "code": "TL-HOSPITAL-BAUCAU",
+   "title": "Baucau Referral Hospital",
+   "original_title": "Construction of Baucau Referal Hospital",
+   "institution": "moh",
+   "municipality": "baucau",
+   "signed": "2010-12-06",
+   "contractor": "Ensul Esphera Engenharia Corporation Ltd.",
+   "initial_value": 8381000,
+   "value": 9898000,
+   "paid": 8476000,
+   "paid_2024": 0,
+   "balance": 1423000,
+   "programme": "Saude",
+   "source": "cge-2024-tables",
+   "page": 39
+  },
+  {
+   "code": "TL-HNGV-PAEDIATRIC",
+   "title": "Paediatric and intensive care building, Guido Valadares National Hospital",
+   "original_title": "New Construction of Paediatric and ICU Building of Guido Valadares National Hospital",
+   "institution": "moh",
+   "municipality": "dili",
+   "signed": "2022-11-09",
+   "contractor": "China Civil Engineering Construction Corporation Timor, Lda",
+   "initial_value": 9342000,
+   "value": 9342000,
+   "paid": 1868000,
+   "paid_2024": 1849000,
+   "balance": 7473000,
+   "programme": "Saude",
+   "source": "cge-2024-tables",
+   "page": 40
+  },
+  {
+   "code": "TL-PNTL-HQ",
+   "title": "Headquarters of the National Police (PNTL) in Dili",
+   "original_title": "Contrução do Quartel Geral da PNTL em Dili",
+   "institution": "mi",
+   "municipality": "dili",
+   "signed": "2018-01-26",
+   "contractor": "Shanghai Construction Group Co.",
+   "initial_value": 10178000,
+   "value": 10178000,
+   "paid": 2036000,
+   "paid_2024": 0,
+   "balance": 8142000,
+   "programme": "",
+   "source": "cge-2024-tables",
+   "page": 41
+  },
+  {
+   "code": "TL-COURT-DILI",
+   "title": "Dili District Court building",
+   "original_title": "Construção Edificio Tribunal Municípios (Tribunal Distrital Dili)",
+   "institution": "mj",
+   "municipality": "dili",
+   "signed": "2019-05-12",
+   "contractor": "China Shandong International Economic And Technical Cooperation Group, LTD",
+   "initial_value": 10991000,
+   "value": 10991000,
+   "paid": 7113000,
+   "paid_2024": 0,
+   "balance": 3878000,
+   "programme": "Aproximar os serviços dos Tribunais à População",
+   "source": "cge-2024-tables",
+   "page": 67
+  }
+ ]
+}

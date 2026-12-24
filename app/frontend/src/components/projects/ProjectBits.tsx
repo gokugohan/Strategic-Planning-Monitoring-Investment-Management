@@ -73,7 +73,7 @@ export function StageStepper({ stage, compact = false }: { stage: string; compac
   if (compact) {
     return (
       <span className="small">
-        {current >= 0 ? STAGES[current].label : t("Not started")}
+        {current >= 0 ? t(STAGES[current].label) : "—"}
         <span className="text-secondary"> {current >= 0 ? `${current + 1}/6` : ""}</span>
       </span>
     );

@@ -29,6 +29,7 @@ import { useCan, type Scope } from "@/lib/permissions";
 import {
   STAGES,
   day,
+  hasBudget,
   money,
   todayIso,
   type Milestone,
@@ -177,6 +178,15 @@ export default function ProjectDetailPage() {
         </div>
       )}
 
+      {project.description && (
+        <div className="card mb-3">
+          <div className="card-body">
+            <h2 className="h6">{t("c.description")}</h2>
+            <p className="small mb-0 text-break" style={{ whiteSpace: "pre-line" }}>{project.description}</p>
+          </div>
+        </div>
+      )}
+
       <div className="row g-3 mb-3">
         <div className="col-md-4">
           <div className="card h-100">
@@ -193,7 +203,7 @@ export default function ProjectDetailPage() {
                   {t("The mark shows where an even pace would be today: {n}%.", { n: s.expected_progress })}
                 </p>
               )}
-              <ProgressBar label={t("Financial (spent of allocated)")} value={project.financial_progress} />
+              <ProgressBar label={t("Financial (spent of allocated)")} value={hasBudget(project) ? project.financial_progress : null} />
             </div>
           </div>
         </div>
@@ -205,11 +215,11 @@ export default function ProjectDetailPage() {
                 <dt className="col-6 fw-normal text-secondary">{t("Estimated")}</dt>
                 <dd className="col-6 text-end">{money(project.estimated_cost)}</dd>
                 <dt className="col-6 fw-normal text-secondary">{t("Allocated")}</dt>
-                <dd className="col-6 text-end">{money(project.allocated)}</dd>
+                <dd className="col-6 text-end">{hasBudget(project) ? money(project.allocated) : t("No budget line")}</dd>
                 <dt className="col-6 fw-normal text-secondary">{t("Committed, not yet paid")}</dt>
-                <dd className="col-6 text-end">{money(project.committed)}</dd>
+                <dd className="col-6 text-end">{hasBudget(project) ? money(project.committed) : "—"}</dd>
                 <dt className="col-6 fw-normal text-secondary">{t("Spent (actual cost)")}</dt>
-                <dd className="col-6 text-end fw-semibold">{money(project.spent)}</dd>
+                <dd className="col-6 text-end fw-semibold">{hasBudget(project) ? money(project.spent) : "—"}</dd>
               </dl>
               <p className="small text-secondary mb-0 mt-2">
                 {t("From budget allocations linked to this project and the expenditures recorded against them.")}

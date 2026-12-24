@@ -16,6 +16,7 @@ import { AccessNotice } from "@/components/AccessNotice";
 import { AskProvider } from "@/components/AskProvider";
 import { PasswordForm } from "@/components/auth/PasswordForm";
 import { Modal } from "@/components/Modal";
+import { References } from "@/components/References";
 import packageInfo from "../../../package.json";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -204,6 +205,11 @@ function Shell({ children }: { children: ReactNode }) {
           href: "/admin/workflows",
           label: t("nav.adminWorkflows"),
           icon: "bi-diagram-2",
+        },
+        {
+          href: "/admin/official-data",
+          label: t("Official data"),
+          icon: "bi-database",
         },
         {
           href: "/admin/system-health",
@@ -542,6 +548,7 @@ function Shell({ children }: { children: ReactNode }) {
             <>
               <AccessNotice />
               <PageNameContext.Provider value={setPageName}>{children}</PageNameContext.Provider>
+              <References path={pathname} />
             </>
           )}
         </main>

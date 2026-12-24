@@ -3,6 +3,20 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.2.0 — 24 December 2026
+
+Official figures of Timor-Leste. The update adds one database table, by the usual migration.
+
+- Administration has a new page, **Official data**: published indicators, budgets by
+  institution and large State contracts for 2023 to 2026. Every figure shows its document and
+  page, and the page says what is missing or preliminary.
+- Every page that shows loaded official figures ends with **References**: the documents they
+  were taken from, and on the page of one indicator or project the exact page.
+- An administrator loads the figures with a button, all or by part, and removes them again.
+  Loading never overwrites a record; removing keeps what people entered or changed.
+- A project without any report says "Not reported yet" instead of "Not started", and one
+  without a budget says "No budget line" instead of "$0 of $0".
+
 ## 1.1.0 — 24 December 2026
 
 Easier and safer to use. No special care is needed when updating.
