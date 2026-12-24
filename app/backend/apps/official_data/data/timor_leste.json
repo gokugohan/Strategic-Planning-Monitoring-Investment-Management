@@ -1009,7 +1009,7 @@
   },
   {
    "code": "TL-POPULATION",
-   "name": "Population",
+   "name": "Population (World Bank estimate)",
    "unit": "people",
    "direction": "neutral",
    "institution": "mof",

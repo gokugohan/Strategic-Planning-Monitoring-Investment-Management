@@ -3,6 +3,7 @@ import { COMMON_TEXT } from "./common";
 import { OFFICIAL_DATA } from "./officialData";
 import { PAGES_TEXT } from "./pages";
 import { PHRASES } from "./phrases";
+import { PUBLIC_INDICATORS } from "./publicIndicators";
 import { SHELL_TEXT } from "./shell";
 import type { Texts } from "./types";
 
@@ -14,7 +15,7 @@ function inLanguage(index: 0 | 1 | 2): Record<string, string> {
   if (index === 0) return byCode; // an English phrase is its own text
   return {
     ...Object.fromEntries(Object.values(COMMON_TEXT).map((words) => [words[0], words[index]])),
-    ...Object.fromEntries(Object.entries({ ...PHRASES, ...OFFICIAL_DATA }).map(([english, words]) => [english, words[index - 1]])),
+    ...Object.fromEntries(Object.entries({ ...PUBLIC_INDICATORS, ...PHRASES, ...OFFICIAL_DATA }).map(([english, words]) => [english, words[index - 1]])),
     ...byCode,
   };
 }

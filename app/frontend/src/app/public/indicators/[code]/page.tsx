@@ -7,6 +7,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 
 import ExportButtons from "@/components/export/ExportButtons";
 import { AchievementBar } from "@/components/public/AchievementBar";
+import styles from "@/components/public/public.module.css";
 import { StatusChip } from "@/components/public/StatusChip";
 import { API_BASE, ApiError, apiFetch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -42,79 +43,74 @@ export default function PublicIndicatorPage() {
       ← {t("back")}
     </Link>
   );
-  if (error)
+  if (error || !data)
     return (
-      <div>
+      <div className="container-xl py-4">
         {back}
-        <div className="alert alert-warning mt-3">{t(error === "missing" ? "notFound" : "loadError")}</div>
+        <div className={`${styles.panel} mt-3`} role={error ? "alert" : "status"}>
+          {error ? t(error === "missing" ? "notFound" : "loadError") : phrase("common.loading")}
+        </div>
       </div>
     );
-  if (!data) return <div className="text-secondary">…</div>;
 
   const facts: [string, string | null][] = [
     [t("ministry"), data.ministry],
-    [t("sector"), data.sector],
+    [t("sector"), data.sector && phrase(data.sector)],
     [t("framework"), data.framework && data.goal ? `${data.framework}: ${data.goal}` : data.framework],
     [t("formula"), data.formula || null],
+    [t("code"), data.code],
     [t("yearlyTargets"), data.yearly_targets && `${data.yearly_targets}; ${data.final_target_year ?? ""}: ${fmt(data.final_target, locale)}`],
   ];
 
+  const name = phrase(data.name);
+  const unit = phrase(data.unit);
+  const number = (value: number | null) => `${fmt(value, locale)}${value !== null && data.unit === "%" ? "%" : ""}`;
+  const figures: [string, number | null, string | number | null][] = [
+    [t("latest"), data.latest, data.latest_period],
+    [t("baseline"), data.baseline, data.baseline_year],
+    [t("target"), data.target, data.target_year],
+  ];
+
   return (
-    <div>
+    <div className="container-xl py-4">
       {back}
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mt-2 mb-3">
-        <div>
-          <h1 className="h3 fw-semibold mb-1">{data.name}</h1>
-          <div className="small text-secondary">
-            {data.code} · {data.unit} · {phrase(data.frequency)} · {phrase(data.direction)}
-          </div>
+        <div className={styles.text}>
+          <h1 className="h3 fw-bold mb-1">{name}</h1>
+          {data.description.split("\n").map((line, n) => (
+            <p key={n} className={n ? "small text-secondary mb-0" : "mb-1"}>{phrase(line)}</p>
+          ))}
         </div>
         <a className="btn btn-sm btn-outline-secondary" href={`${API_BASE}/api/open-data/values/?fmt=csv&indicator=${encodeURIComponent(data.code)}`}>
-          <i className="bi bi-filetype-csv me-1" aria-hidden="true" />
+          <i className="bi bi-download me-1" aria-hidden="true" />
           {t("downloadCsv")}
         </a>
       </div>
 
-      <div className="row g-3 mb-3">
-        <div className="col-lg-4">
-          <div className="card h-100">
-            <div className="card-body d-flex flex-column gap-3">
-              <StatusChip status={data.status} />
-              <div className="row g-2 text-center">
-                {[
-                  [t("baseline"), data.baseline, data.baseline_year],
-                  [t("latest"), data.latest, data.latest_period],
-                  [t("target"), data.target, data.target_year],
-                ].map(([label, value, when]) => (
-                  <div key={String(label)} className="col-4">
-                    <div className="small text-secondary">{label}</div>
-                    <div className="fs-5 fw-semibold">{fmt(value as number | null, locale)}</div>
-                    <div className="small text-secondary">{when ?? ""}</div>
-                  </div>
-                ))}
-              </div>
-              <AchievementBar achievement={data.achievement} expected={data.expected} status={data.status} />
-              {data.description && <p className="small mb-0">{data.description}</p>}
-              <dl className="small mb-0">
-                {facts
-                  .filter(([, v]) => v)
-                  .map(([k, v]) => (
-                    <div key={k} className="mb-1">
-                      <dt className="fw-normal text-secondary d-inline">{k}: </dt>
-                      <dd className="d-inline">{v}</dd>
-                    </div>
-                  ))}
-              </dl>
+      <div className={`${styles.panel} mb-3`}>
+        <div className="row g-3 align-items-center">
+          {figures.filter(([, value], n) => n === 0 || value !== null).map(([label, value, when]) => (
+            <div key={label} className="col-6 col-md">
+              <div className="small text-secondary">{label}{when ? ` (${when})` : ""}</div>
+              <span className={styles.big}>{number(value)}</span>
+              {data.unit !== "%" && value !== null && <span className="small"> {unit}</span>}
             </div>
+          ))}
+          <div className="col-12 col-md-4">
+            <StatusChip status={data.status} />
+            <AchievementBar achievement={data.achievement} expected={data.expected} status={data.status} />
           </div>
         </div>
+      </div>
+
+      <div className="row g-3 mb-3">
         <div className="col-lg-8">
           <div className="card h-100" ref={chartRef}>
             <div className="card-body">
               <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                 <h2 className="h6 mb-0">
                   {t("trend")}
-                  <span className="d-none exporting-only"> · {data.name} ({data.unit})</span>
+                  <span className="d-none exporting-only"> · {name} ({unit})</span>
                 </h2>
                 {data.series.length > 1 && <ExportButtons target={chartRef} title={`${data.code}`} formats={["png", "jpg"]} label={t("chart")} />}
               </div>
@@ -129,7 +125,7 @@ export default function PublicIndicatorPage() {
                       <YAxis tick={{ fontSize: 12, fill: "var(--bs-secondary-color)" }} tickLine={false} axisLine={false} width={48} domain={["auto", "auto"]} />
                       <Tooltip
                         labelFormatter={(_, payload) => payload?.[0]?.payload?.period ?? ""}
-                        formatter={(v) => [`${fmt(Number(v), locale)} ${data.unit}`, t("value")]}
+                        formatter={(v) => [`${fmt(Number(v), locale)} ${unit}`, t("value")]}
                         contentStyle={{ background: "var(--bs-body-bg)", borderColor: "var(--bs-border-color)", fontSize: 12 }}
                       />
                       {data.baseline !== null && (
@@ -148,13 +144,10 @@ export default function PublicIndicatorPage() {
             </div>
           </div>
         </div>
-      </div>
-
-      <div className="row g-3">
         <div className="col-lg-4">
-          <div className="card">
+          <div className="card h-100">
             <div className="card-body">
-              <h2 className="h6">{t("trend")}</h2>
+              <h2 className="h6">{t("value")}{data.unit !== "%" && ` (${unit})`}</h2>
               <table className="table table-sm small mb-0">
                 <thead>
                   <tr>
@@ -166,11 +159,31 @@ export default function PublicIndicatorPage() {
                   {[...data.series].reverse().map((p) => (
                     <tr key={p.period}>
                       <td>{p.period}</td>
-                      <td className="text-end">{fmt(p.value, locale)}</td>
+                      <td className="text-end">{number(p.value)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="row g-3">
+        <div className="col-12">
+          <div className="card">
+            <div className="card-body">
+              <h2 className="h6">{t("facts")}</h2>
+              <dl className="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3 small mb-0">
+                {facts
+                  .filter(([, v]) => v)
+                  .map(([k, v]) => (
+                    <div key={k} className="col">
+                      <dt className="fw-normal text-secondary">{k}</dt>
+                      <dd className="mb-0">{v}</dd>
+                    </div>
+                  ))}
+              </dl>
             </div>
           </div>
         </div>
@@ -192,7 +205,7 @@ export default function PublicIndicatorPage() {
                     {b.rows.map((r) => (
                       <tr key={r.category}>
                         <td>{r.category}</td>
-                        <td className="text-end">{r.value === null ? <span className="text-secondary">{t("hidden")}</span> : fmt(r.value, locale)}</td>
+                        <td className="text-end">{r.value === null ? <span className="text-secondary">{t("hidden")}</span> : number(r.value)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -204,8 +217,8 @@ export default function PublicIndicatorPage() {
       </div>
 
       <p className="small text-secondary mt-4 mb-0">
-        <strong>{t("methodTitle")}.</strong> {t("method")} {t("checked")}
-        {(data.totals_hidden || data.breakdowns.some((b) => b.rows.some((r) => r.value === null))) && ` ${t("hiddenNote").replace("{n}", String(data.small_group_threshold))}`}
+        {(data.totals_hidden || data.breakdowns.some((b) => b.rows.some((r) => r.value === null))) && `${t("hiddenNote").replace("{n}", String(data.small_group_threshold))} `}
+        <Link href="/public/about#status">{t("readAbout")}</Link>
       </p>
     </div>
   );

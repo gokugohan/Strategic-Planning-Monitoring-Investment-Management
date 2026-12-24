@@ -3,6 +3,18 @@
 Numbers follow MAJOR.MINOR.PATCH: a correction raises the last number, a new function the
 middle one, and a change that needs special care when updating the first.
 
+## 1.8.0 — 25 December 2026
+
+New public pages. No special care is needed when updating.
+
+- The start page introduces the site, shows six key figures, and then every indicator under
+  its topic in short rows. Indicators without a target say so quietly.
+- New page **About the figures**: where they come from, how the status is decided, privacy,
+  accessibility and open data. The support e-mail of the system settings is shown as contact.
+- One menu, also on a phone; the name of the ministry, the topics and the official indicators
+  are shown in the language chosen.
+- The World Bank's population figure says so in its name, once it is loaded again.
+
 ## 1.7.1 — 25 December 2026
 
 - The public pages and their data (`/api/open-data/`) no longer list the documents behind the

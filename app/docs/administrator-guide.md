@@ -84,6 +84,8 @@ write proposals, or proposals will wait at the last step.
 - **Review indicator values.** On: new and corrected values count only after a
   second person approved them. Values that already wait stay on *Data review* when
   it is switched off.
+- **Institution, logo and support e-mail** also appear on the public pages; the e-mail is the
+  contact given there. Without one, the public pages show no contact.
 - **Smallest group in public data.** Public pages and open data hide numbers of people
   below this (5), and what they could be calculated from. See
   [data-protection.md](data-protection.md).

@@ -66,6 +66,7 @@ the area viewed.
 ## To be decided by the institution
 
 1. Legal basis and privacy notice, and a link to it on the sign-in page.
+   *About the figures* on the public pages only states facts about the site.
 2. How long the audit log, notifications, deleted records and inactive accounts are
    kept. The system deletes none of these by itself.
 3. Who is responsible for data protection and for reporting incidents.

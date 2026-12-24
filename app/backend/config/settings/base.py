@@ -294,7 +294,7 @@ MFA_REQUIRED_ROLES = env.list(
 SPECTACULAR_SETTINGS = {
     "TITLE": "SPIMIS API",
     "DESCRIPTION": "Strategic Planning, Monitoring & Investment Management Information System",
-    "VERSION": "1.7.1",
+    "VERSION": "1.8.0",
     "SERVE_INCLUDE_SCHEMA": False,
     # The description of the API is for people with an account.
     "SERVE_PERMISSIONS": ["apps.rbac.access.HasInternalAccess"],
